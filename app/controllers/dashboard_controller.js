@@ -4,28 +4,25 @@ import { sendManyMsgs } from '../helper/handleSMS.js';
 import Recharge from '#models/recharge';
 import Admin from '#models/admin';
 import Wallet from '#models/wallet';
+import { istToday, istLastDays, whereInWindow } from '../helper/dateRange.js';
 export default class DashboardController {
     async adminDashboardController({ view }) {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const todayISO = today.toISOString();
-        const now = new Date();
-        const nowISO = now.toISOString();
-        const pastSevenDays = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-        const users = await db.from('users').count('* as total').whereBetween('created_at', [pastSevenDays, now]);
+        // IST windows: today = 00:00 IST today → 00:00 IST tomorrow,
+        // last 7 days = today + previous 6 days.
+        const today = istToday();
+        const lastSeven = istLastDays(7);
+        const users = await whereInWindow(db.from('users').count('* as total'), 'created_at', lastSeven);
         const operators = await db.from('operators').count('* as total');
         const apis = await db.from('recharge_apis').count('* as total');
         const banks = await db.from('bank_masters').count('* as total');
-        const revenue = await db
+        const revenue = await whereInWindow(db
             .from('recharges')
-            .sum('amount as total')
-            .whereBetween('created_at', [todayISO, nowISO]);
-        const barChartData1 = await db
+            .sum('amount as total'), 'created_at', today);
+        const barChartData1 = await whereInWindow(db
             .from('recharges')
             .select('status')
             .count('* as total')
-            .whereBetween('created_at', [todayISO, nowISO])
-            .groupBy('status');
+            .groupBy('status'), 'created_at', today);
         return view.render('pages/admin/dashboard', {
             title: "Dashboard",
             revenue: revenue[0].total === null ? 0 : revenue[0].total,
@@ -40,34 +37,26 @@ export default class DashboardController {
         try {
             const user = auth.getUserOrFail();
             if (user) {
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
-                const todayISO = today.toISOString();
-                const now = new Date();
-                const nowISO = now.toISOString();
-                const pastSevenDays = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-                const revenue = await db
+                const today = istToday();
+                const lastSeven = istLastDays(7);
+                const revenue = await whereInWindow(db
                     .from('recharges')
                     .sum('debited_amount as total')
-                    .where('user_id', user.id)
-                    .whereBetween('created_at', [todayISO, nowISO]);
-                const revenueSeven = await db
+                    .where('user_id', user.id), 'created_at', today);
+                const revenueSeven = await whereInWindow(db
                     .from('recharges')
                     .sum('debited_amount as total')
-                    .where('user_id', user.id)
-                    .whereBetween('created_at', [pastSevenDays, nowISO]);
-                const totalRecharges = await db
+                    .where('user_id', user.id), 'created_at', lastSeven);
+                const totalRecharges = await whereInWindow(db
                     .from('recharges')
                     .select('status')
                     .count('* as total')
                     .where('user_id', user.id)
-                    .whereBetween('created_at', [todayISO, nowISO])
-                    .groupBy('status');
-                const totalRechargesSeven = await db
+                    .groupBy('status'), 'created_at', today);
+                const totalRechargesSeven = await whereInWindow(db
                     .from('recharges')
                     .count('* as total')
-                    .where('user_id', user.id)
-                    .whereBetween('created_at', [pastSevenDays, nowISO]);
+                    .where('user_id', user.id), 'created_at', lastSeven);
                 const walletBalance = await Wallet.findBy('user_id', user.id);
                 const balance = walletBalance?.balance;
                 return view.render('pages/apis/dashboard', {

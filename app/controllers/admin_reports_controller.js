@@ -7,6 +7,7 @@ import axios from 'axios';
 import Wallet from '#models/wallet';
 import db from '@adonisjs/lucid/services/db';
 import locks from '@adonisjs/lock/services/main';
+import { istDayRange, whereInWindow } from '../helper/dateRange.js';
 export default class AdminReportsController {
     async rechargeReport({ request, response, view, session }) {
         try {
@@ -60,16 +61,18 @@ export default class AdminReportsController {
                 }
             }
             if (start && end) {
-                if (end < start) {
+                // IST calendar days, start..end inclusive
+                const range = istDayRange(start, end);
+                if (!range) {
                     session.flash('notification', {
                         message: 'Wrong date input',
                         type: 'error'
                     });
+                    // invalid range → show nothing instead of an unfiltered list
+                    query.whereRaw('1 = 0');
                 }
                 else {
-                    const fromStart = new Date(`${start}T00:00:00.000Z`).toISOString();
-                    const toEnd = new Date(`${end}T23:59:59.999Z`).toISOString();
-                    query.whereBetween('created_at', [fromStart, toEnd]);
+                    whereInWindow(query, 'created_at', range);
                 }
             }
             const finalResult = await query.select(['id', 'outlet_name', 'mobile_number', 'operator_name', 'request_id', 'live_id', 'response_id', 'vendor_id', 'status', 'api_request_number', 'debited_amount', 'commission', 'api_id', 'amount', 'response_time', 'createdAt', 'updatedAt'])
@@ -440,22 +443,27 @@ export default class AdminReportsController {
     }
 
     
-    async daybookOperatorWise({ request, response, view }) {
+    async daybookOperatorWise({ request, response, view, session }) {
         try {
             const { date } = request.only(['date']);
             let recharge = [];
             if (date) {
-                const fromStart = new Date(`${date}T00:00:00.000Z`).toISOString();
-                const toEnd = new Date(`${date}T23:59:59.999Z`).toISOString();
-                recharge = await db.from('recharges')
-                    .select('operator_name', 'status')
-                    .count('* as total')
-                    .sum('debited_amount as total_amount_debited')
-                    .sum('amount as total_rechrge_amount')
-                    .avg('response_time as average_response_time')
-                    .groupBy('status')
-                    .groupBy('operator_name')
-                    .whereBetween('created_at', [fromStart, toEnd]);
+                const range = istDayRange(date);
+                if (!range) {
+                    session.flash('notification', { message: 'Wrong date input', type: 'error' });
+                }
+                else {
+                    recharge = await whereInWindow(db.from('recharges')
+                        .select(
+                            'operator_name',
+                            'status',
+                            db.raw('COUNT(*) as total'),
+                            db.raw('SUM(CAST(debited_amount AS DECIMAL(15,2))) as total_amount_debited'),
+                            db.raw('SUM(CAST(amount AS DECIMAL(15,2))) as total_rechrge_amount'),
+                            db.raw('ROUND(AVG(CAST(response_time AS DECIMAL(15,4))), 3) as average_response_time')
+                        )
+                        .groupBy('status', 'operator_name'), 'created_at', range);
+                }
             }
             return view.render('pages/admin/daybook_op_wise', {
                 title: "Operator day book",
@@ -466,22 +474,30 @@ export default class AdminReportsController {
             return response.redirect().back();
         }
     }
-    async daybookApiWise({ request, response, view }) {
+    async daybookApiWise({ request, response, view, session }) {
         try {
             const { date } = request.only(['date']);
             let recharge = [];
             if (date) {
-                const fromStart = new Date(`${date}T00:00:00.000Z`).toISOString();
-                const toEnd = new Date(`${date}T23:59:59.999Z`).toISOString();
-                recharge = await db.from('recharges')
-                    .join('recharge_apis', 'recharges.api_id', 'recharge_apis.id')
-                    .select('recharges.api_id', 'recharge_apis.name as api_name', 'recharges.status')
-                    .count('* as total')
-                    .sum('recharges.debited_amount as total_amount_debited')
-                    .sum('recharges.amount as total_recharge_amount')
-                    .avg('recharges.response_time as average_response_time')
-                    .groupBy('recharges.api_id', 'recharges.status', 'recharge_apis.name')
-                    .whereBetween('recharges.created_at', [fromStart, toEnd]);
+                const range = istDayRange(date);
+                if (!range) {
+                    session.flash('notification', { message: 'Wrong date input', type: 'error' });
+                }
+                else {
+                    recharge = await whereInWindow(db.from('recharges')
+                        .join('recharge_apis', 'recharges.api_id', 'recharge_apis.id')
+                        .select(
+                            'recharges.api_id',
+                            'recharge_apis.name as api_name',
+                            'recharges.status',
+                            db.raw('COUNT(*) as total'),
+                            db.raw('SUM(CAST(recharges.debited_amount AS DECIMAL(15,2))) as total_amount_debited'),
+                            // alias must match the template: data.total_rechrge_amount
+                            db.raw('SUM(CAST(recharges.amount AS DECIMAL(15,2))) as total_rechrge_amount'),
+                            db.raw('ROUND(AVG(CAST(recharges.response_time AS DECIMAL(15,4))), 3) as average_response_time')
+                        )
+                        .groupBy('recharges.api_id', 'recharges.status', 'recharge_apis.name'), 'recharges.created_at', range);
+                }
             }
             return view.render('pages/admin/daybook_api_wise', {
                 title: "API day book",
@@ -492,21 +508,26 @@ export default class AdminReportsController {
             return response.redirect().back();
         }
     }
-    async daybookDateWise({ request, response, view }) {
+    async daybookDateWise({ request, response, view, session }) {
         try {
             const { date } = request.only(['date']);
             let recharge = [];
             if (date) {
-                const fromStart = new Date(`${date}T00:00:00.000Z`).toISOString();
-                const toEnd = new Date(`${date}T23:59:59.999Z`).toISOString();
-                recharge = await db.from('recharges')
-                    .select('status')
-                    .count('* as total')
-                    .sum('debited_amount as total_amount_debited')
-                    .sum('amount as total_rechrge_amount')
-                    .avg('response_time as average_response_time')
-                    .groupBy('status')
-                    .whereBetween('created_at', [fromStart, toEnd]);
+                const range = istDayRange(date);
+                if (!range) {
+                    session.flash('notification', { message: 'Wrong date input', type: 'error' });
+                }
+                else {
+                    recharge = await whereInWindow(db.from('recharges')
+                        .select(
+                            'status',
+                            db.raw('COUNT(*) as total'),
+                            db.raw('SUM(CAST(debited_amount AS DECIMAL(15,2))) as total_amount_debited'),
+                            db.raw('SUM(CAST(amount AS DECIMAL(15,2))) as total_rechrge_amount'),
+                            db.raw('ROUND(AVG(CAST(response_time AS DECIMAL(15,4))), 3) as average_response_time')
+                        )
+                        .groupBy('status'), 'created_at', range);
+                }
             }
             return view.render('pages/admin/daybook_date_wise', {
                 title: "API day book",
@@ -517,21 +538,30 @@ export default class AdminReportsController {
             return response.redirect().back();
         }
     }
-    async fundReqReport({ request, response, view }) {
+    async fundReqReport({ request, response, view, session }) {
         try {
             const { date } = request.only(['date']);
             let recharge = [];
             if (date) {
-                const fromStart = new Date(`${date}T00:00:00.000Z`).toISOString();
-                const toEnd = new Date(`${date}T23:59:59.999Z`).toISOString();
-                recharge = await db.from('fund_requests')
-                    .join('bank_masters', 'fund_requests.bank_id', 'bank_masters.id')
-                    .select('fund_requests.status as s', 'bank_masters.bank_name as name')
-                    .count('* as total')
-                    .sum('fund_requests.requested_amount as req_amount')
-                    .sum('fund_requests.amount_to_transfer as trans_amount')
-                    .groupBy('fund_requests.status', 'bank_masters.bank_name')
-                    .whereBetween('fund_requests.requested_at', [fromStart, toEnd]);
+                const range = istDayRange(date);
+                if (!range) {
+                    session.flash('notification', { message: 'Wrong date input', type: 'error' });
+                }
+                else {
+                    // LEFT JOIN so requests whose bank_id is NULL are still counted;
+                    // fall back to the bank name stored on the request itself.
+                    recharge = await whereInWindow(db.from('fund_requests')
+                        .leftJoin('bank_masters', 'fund_requests.bank_id', 'bank_masters.id')
+                        .select(
+                            'fund_requests.status as s',
+                            db.raw('COALESCE(bank_masters.bank_name, fund_requests.bank_name) as name'),
+                            db.raw('COUNT(*) as total'),
+                            db.raw('SUM(CAST(fund_requests.requested_amount AS DECIMAL(15,2))) as req_amount'),
+                            db.raw('SUM(CAST(fund_requests.amount_to_transfer AS DECIMAL(15,2))) as trans_amount')
+                        )
+                        .groupBy('fund_requests.status')
+                        .groupByRaw('COALESCE(bank_masters.bank_name, fund_requests.bank_name)'), 'fund_requests.requested_at', range);
+                }
             }
             return view.render('pages/admin/fun_req_report', {
                 title: "API day book",

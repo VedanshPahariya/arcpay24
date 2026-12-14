@@ -4,6 +4,7 @@ import RechargeApi from "#models/recharge_api";
 import { recharge_status } from "../enums/enums.js";
 import axios from "axios";
 import db from "@adonisjs/lucid/services/db";
+import { istDayRange, whereInWindow } from "../helper/dateRange.js";
 export default class UserReportsController {
     async rechargeReport({ request, response, view, session, auth }) {
         try {
@@ -59,16 +60,18 @@ export default class UserReportsController {
                 }
             }
             if (start && end) {
-                if (end < start) {
+                // IST calendar days, start..end inclusive
+                const range = istDayRange(start, end);
+                if (!range) {
                     session.flash('notification', {
                         message: 'Wrong date input',
                         type: 'error'
                     });
+                    // invalid range → show nothing instead of an unfiltered list
+                    query.whereRaw('1 = 0');
                 }
                 else {
-                    const fromStart = new Date(`${start}T00:00:00.000Z`).toISOString();
-                    const toEnd = new Date(`${end}T23:59:59.999Z`).toISOString();
-                    query.whereBetween('created_at', [fromStart, toEnd]);
+                    whereInWindow(query, 'created_at', range);
                 }
             }
             const finalResult = await query.select(['id', 'outlet_name', 'mobile_number', 'operator_name', 'request_id', 'live_id', 'response_id', 'status', 'debited_amount', 'amount', 'commission', 'createdAt', 'updatedAt'])
@@ -166,42 +169,31 @@ export default class UserReportsController {
             return response.redirect().back();
         }
     }
-    async daybookReport({ request, response, view, auth }) {
+    async daybookReport({ request, response, view, auth, session }) {
         try {
             const { date } = request.only(['date']);
             const userId = auth.getUserOrFail()?.id;
             let recharge = [];
             if (date) {
-                // const fromStart = new Date(`${date}T00:00:00.000Z`).toISOString();
-                // const toEnd = new Date(`${date}T23:59:59.999Z`).toISOString();
-
-                const fromStart = new Date(`${date}T00:00:00.000+05:30`).toISOString();
-                const toEnd     = new Date(`${date}T23:59:59.999+05:30`).toISOString();
-
-                // recharge = await db.from('recharges')
-                //     .select('operator_name', 'status')
-                //     .count('* as total')
-                //     .sum('debited_amount as total_amount_debited')
-                //     .sum('amount as total_rechrge_amount')
-                //     .avg('response_time as average_response_time')
-                //     .groupBy('status')
-                //     .groupBy('operator_name')
-                //     .where('user_id', userId)
-                //     .whereBetween('created_at', [fromStart, toEnd]);
-
-
-                recharge = await db.from('recharges')
-                    .select('operator_name', 'status')
-                    .count('* as total')
-                    .sum(db.raw('CAST(debited_amount AS DECIMAL(15,2))') + ' as total_amount_debited')
-                    .sum(db.raw('CAST(amount AS DECIMAL(15,2))') + ' as total_rechrge_amount')
-                    .avg(db.raw('CAST(response_time AS DECIMAL(15,4))') + ' as average_response_time')
-                    .groupBy('status')
-                    .groupBy('operator_name')
-                    .where('user_id', userId)
-                    .whereBetween('created_at', [fromStart, toEnd]);
-
-
+                const range = istDayRange(date);
+                if (!range) {
+                    session.flash('notification', { message: 'Wrong date input', type: 'error' });
+                }
+                else {
+                    // Previously `.sum(db.raw(...) + ' as x')` produced "sum(`[object Object]`)"
+                    // → SQL error → silent redirect. Aggregates are now proper raw selects.
+                    recharge = await whereInWindow(db.from('recharges')
+                        .select(
+                            'operator_name',
+                            'status',
+                            db.raw('COUNT(*) as total'),
+                            db.raw('SUM(CAST(debited_amount AS DECIMAL(15,2))) as total_amount_debited'),
+                            db.raw('SUM(CAST(amount AS DECIMAL(15,2))) as total_rechrge_amount'),
+                            db.raw('ROUND(AVG(CAST(response_time AS DECIMAL(15,4))), 3) as average_response_time')
+                        )
+                        .where('user_id', userId)
+                        .groupBy('status', 'operator_name'), 'created_at', range);
+                }
             }
             return view.render('pages/apis/user_daybook', {
                 title: "Operator day book",

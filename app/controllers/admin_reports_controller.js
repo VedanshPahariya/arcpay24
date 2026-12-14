@@ -8,9 +8,11 @@ import Wallet from '#models/wallet';
 import db from '@adonisjs/lucid/services/db';
 import locks from '@adonisjs/lock/services/main';
 import { istDayRange, whereInWindow } from '../helper/dateRange.js';
+import { flashNow } from '../helper/flashNow.js';
 export default class AdminReportsController {
     async rechargeReport({ request, response, view, session }) {
         try {
+            let notice = null;
             const reqData = request.only(['op', 'status', 'rec', 'criteria', 'val', 'page', 'limit', 'f', 't']);
             const op = reqData.op;
             const status = reqData.status;
@@ -64,10 +66,7 @@ export default class AdminReportsController {
                 // IST calendar days, start..end inclusive
                 const range = istDayRange(start, end);
                 if (!range) {
-                    session.flash('notification', {
-                        message: 'Wrong date input',
-                        type: 'error'
-                    });
+                    notice = { message: 'Wrong date input', type: 'error' };
                     // invalid range → show nothing instead of an unfiltered list
                     query.whereRaw('1 = 0');
                 }
@@ -90,6 +89,7 @@ export default class AdminReportsController {
                 next += 1;
             }
             return view.render('pages/admin/recharge_report_table', {
+                ...flashNow(session, notice),
                 title: "Recharge report",
                 ops: operators,
                 recs: rechargeAPIs,
@@ -445,12 +445,13 @@ export default class AdminReportsController {
     
     async daybookOperatorWise({ request, response, view, session }) {
         try {
+            let notice = null;
             const { date } = request.only(['date']);
             let recharge = [];
             if (date) {
                 const range = istDayRange(date);
                 if (!range) {
-                    session.flash('notification', { message: 'Wrong date input', type: 'error' });
+                    notice = { message: 'Wrong date input', type: 'error' };
                 }
                 else {
                     recharge = await whereInWindow(db.from('recharges')
@@ -466,6 +467,7 @@ export default class AdminReportsController {
                 }
             }
             return view.render('pages/admin/daybook_op_wise', {
+                ...flashNow(session, notice),
                 title: "Operator day book",
                 val: recharge
             });
@@ -476,12 +478,13 @@ export default class AdminReportsController {
     }
     async daybookApiWise({ request, response, view, session }) {
         try {
+            let notice = null;
             const { date } = request.only(['date']);
             let recharge = [];
             if (date) {
                 const range = istDayRange(date);
                 if (!range) {
-                    session.flash('notification', { message: 'Wrong date input', type: 'error' });
+                    notice = { message: 'Wrong date input', type: 'error' };
                 }
                 else {
                     recharge = await whereInWindow(db.from('recharges')
@@ -500,6 +503,7 @@ export default class AdminReportsController {
                 }
             }
             return view.render('pages/admin/daybook_api_wise', {
+                ...flashNow(session, notice),
                 title: "API day book",
                 val: recharge
             });
@@ -510,12 +514,13 @@ export default class AdminReportsController {
     }
     async daybookDateWise({ request, response, view, session }) {
         try {
+            let notice = null;
             const { date } = request.only(['date']);
             let recharge = [];
             if (date) {
                 const range = istDayRange(date);
                 if (!range) {
-                    session.flash('notification', { message: 'Wrong date input', type: 'error' });
+                    notice = { message: 'Wrong date input', type: 'error' };
                 }
                 else {
                     recharge = await whereInWindow(db.from('recharges')
@@ -530,6 +535,7 @@ export default class AdminReportsController {
                 }
             }
             return view.render('pages/admin/daybook_date_wise', {
+                ...flashNow(session, notice),
                 title: "API day book",
                 val: recharge
             });
@@ -540,12 +546,13 @@ export default class AdminReportsController {
     }
     async fundReqReport({ request, response, view, session }) {
         try {
+            let notice = null;
             const { date } = request.only(['date']);
             let recharge = [];
             if (date) {
                 const range = istDayRange(date);
                 if (!range) {
-                    session.flash('notification', { message: 'Wrong date input', type: 'error' });
+                    notice = { message: 'Wrong date input', type: 'error' };
                 }
                 else {
                     // LEFT JOIN so requests whose bank_id is NULL are still counted;
@@ -564,6 +571,7 @@ export default class AdminReportsController {
                 }
             }
             return view.render('pages/admin/fun_req_report', {
+                ...flashNow(session, notice),
                 title: "API day book",
                 val: recharge
             });

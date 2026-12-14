@@ -5,9 +5,11 @@ import { recharge_status } from "../enums/enums.js";
 import axios from "axios";
 import db from "@adonisjs/lucid/services/db";
 import { istDayRange, whereInWindow } from "../helper/dateRange.js";
+import { flashNow } from "../helper/flashNow.js";
 export default class UserReportsController {
     async rechargeReport({ request, response, view, session, auth }) {
         try {
+            let notice = null;
             const reqData = request.only(['op', 'status', 'rec', 'criteria', 'val', 'page', 'limit', 'f', 't']);
             const op = reqData.op;
             const status = reqData.status;
@@ -63,10 +65,7 @@ export default class UserReportsController {
                 // IST calendar days, start..end inclusive
                 const range = istDayRange(start, end);
                 if (!range) {
-                    session.flash('notification', {
-                        message: 'Wrong date input',
-                        type: 'error'
-                    });
+                    notice = { message: 'Wrong date input', type: 'error' };
                     // invalid range → show nothing instead of an unfiltered list
                     query.whereRaw('1 = 0');
                 }
@@ -88,6 +87,7 @@ export default class UserReportsController {
                 next += 1;
             }
             return view.render('pages/apis/user_report_controller', {
+                ...flashNow(session, notice),
                 title: "Recharge report",
                 ops: operators,
                 recs: rechargeAPIs,
@@ -171,13 +171,14 @@ export default class UserReportsController {
     }
     async daybookReport({ request, response, view, auth, session }) {
         try {
+            let notice = null;
             const { date } = request.only(['date']);
             const userId = auth.getUserOrFail()?.id;
             let recharge = [];
             if (date) {
                 const range = istDayRange(date);
                 if (!range) {
-                    session.flash('notification', { message: 'Wrong date input', type: 'error' });
+                    notice = { message: 'Wrong date input', type: 'error' };
                 }
                 else {
                     // Previously `.sum(db.raw(...) + ' as x')` produced "sum(`[object Object]`)"
@@ -196,6 +197,7 @@ export default class UserReportsController {
                 }
             }
             return view.render('pages/apis/user_daybook', {
+                ...flashNow(session, notice),
                 title: "Operator day book",
                 val: recharge
             });

@@ -5,6 +5,7 @@ import Recharge from '#models/recharge';
 import Admin from '#models/admin';
 import Wallet from '#models/wallet';
 import { istToday, istLastDays, whereInWindow } from '../helper/dateRange.js';
+import { recharge_status } from '../enums/enums.js';
 export default class DashboardController {
     async adminDashboardController({ view }) {
         // IST windows: today = 00:00 IST today → 00:00 IST tomorrow,
@@ -15,9 +16,11 @@ export default class DashboardController {
         const operators = await db.from('operators').count('* as total');
         const apis = await db.from('recharge_apis').count('* as total');
         const banks = await db.from('bank_masters').count('* as total');
+        // Revenue = successful recharges only (Failed / Pending / Refunded / Disputed are not revenue)
         const revenue = await whereInWindow(db
             .from('recharges')
-            .sum('amount as total'), 'created_at', today);
+            .sum('amount as total')
+            .where('status', recharge_status[1]), 'created_at', today);
         const barChartData1 = await whereInWindow(db
             .from('recharges')
             .select('status')

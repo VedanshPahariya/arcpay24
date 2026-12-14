@@ -1,0 +1,35 @@
+{
+  "resources/css/app.css": {
+    "file": "app-DNQXWC3u.css",
+    "src": "resources/js/app.js"
+  },
+  "resources/images/android-chrome-192x192.png": {
+    "file": "android-chrome-192x192-KSTrYcD9.png",
+    "src": "resources/images/android-chrome-192x192.png"
+  },
+  "resources/images/android-chrome-512x512.png": {
+    "file": "android-chrome-512x512-DFrdRqft.png",
+    "src": "resources/images/android-chrome-512x512.png"
+  },
+  "resources/images/apple-touch-icon.png": {
+    "file": "apple-touch-icon-CAevUNxd.png",
+    "src": "resources/images/apple-touch-icon.png"
+  },
+  "resources/images/favicon.ico": {
+    "file": "favicon-C-EGFKFJ.ico",
+    "src": "resources/images/favicon.ico"
+  },
+  "resources/images/logo.png": {
+    "file": "logo-C1XzRqXj.png",
+    "src": "resources/images/logo.png"
+  },
+  "resources/js/app.js": {
+    "file": "app-D6IhRiA2.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true,
+    "css": [
+      "app-DNQXWC3u.css"
+    ]
+  }
+}

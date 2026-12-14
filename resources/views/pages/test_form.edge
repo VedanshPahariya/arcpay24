@@ -1,0 +1,33 @@
+@include('pages/components/header')
+@!component('pages/components/createForm/form_header', {
+firstTitle: "First Title",
+secondTitle: "Second Title",
+subTitle: "Sub Title"
+})
+@!component('pages/components/createForm/form_head', {
+method: "GET",
+route: route('route.temp')
+})
+@!component('pages/components/createForm/form_input', {
+label: "Input 1",
+type: "text",
+id: "id",
+name: "name",
+placeholder: "Hello placeholder",
+required: ''
+})
+@!component('pages/components/createForm/form_input', {
+label: "Input 2",
+type: "text",
+id: "id2",
+name: "name2",
+placeholder: "Hello placeholder2",
+required: "required"
+})
+@!component('pages/components/createForm/radio_button', {
+options: ["1", "2", "3", "4", "5"],
+label: "radio",
+})
+@!component('pages/components/createForm/form_bottom')
+@!component('pages/components/createForm/form_footer')
+@include('pages/components/footer')

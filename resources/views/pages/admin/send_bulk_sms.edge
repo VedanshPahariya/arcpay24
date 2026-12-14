@@ -1,0 +1,97 @@
+@include('pages/components/header')
+<style>
+    /* Apply gray background color to odd rows */
+    tbody tr:nth-child(odd) {
+        background-color: #ffffff;
+    }
+
+    /* Apply white background color to even rows */
+    tbody tr:nth-child(even) {
+        /* background-color: #F3F4F6; */
+        background-color: #f2f4f8;
+    }
+
+    @keyframes shake {
+        0% {
+            transform: translate(0, 0) scale(1);
+        }
+
+        25% {
+            transform: translate(5px, 5px) scale(1.1);
+        }
+
+        50% {
+            transform: translate(0, 0) scale(1);
+        }
+
+        75% {
+            transform: translate(-5px, 5px) scale(1.1);
+        }
+
+        100% {
+            transform: translate(0, 0) scale(1);
+        }
+    }
+
+    .shake-img {
+        animation: shake 1s ease-in-out infinite;
+    }
+</style>
+<section class="mt-5 mb-5 py-3  mx-auto">
+
+    <div class="mt-1 py-5">
+        @flashMessage('notification')
+        @!component('pages/components/toast', { message: $message.message, type: $message.type })
+        @end
+    </div>
+
+
+    <div class="h-screen bg-gray-100 py-20 p-4 md:p-20 lg:p-32">
+        <div class="max-w-sm bg-white rounded-lg overflow-hidden shadow-lg mx-auto">
+            <div class="p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">Send Bulk SMS!</h2>
+                <p class="text-gray-700 mb-2">Seperate numbers with comma.</p>
+                <p class="text-rose-300 mb-6">This takes a while to run in background.</p>
+                <form method="POST" action="{{ route('admin.send-bulk-sms') }}">
+                    {{ csrfField() }}
+                    <div class="mb-4">
+                        <label class="block text-gray-700 font-bold mb-2" for="username">
+                            Numbers, seperate with comma
+                        </label>
+                        {{-- <textarea id="numbers" rows="4" name="numbers[]"
+                            class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
+                            placeholder="Write numers here..."></textarea> --}}
+                        {{--  <input
+                            class="w-full px-8 py-4 rounded-lg font-medium bg-gray-100 border border-gray-200 placeholder-gray-500 text-sm focus:outline-none focus:border-gray-400 focus:bg-white"
+                            type="string" id="numbers" name="numbers[]" maxlength="1000" minlength="10"
+                            pattern="[0-9,]*" inputmode="numeric" required />  --}}
+
+                        <input type="tel" id="numbers" name="numbers[]"
+                            class="w-full px-8 py-4 rounded-lg font-medium bg-gray-100 border border-gray-200 placeholder-gray-500 text-sm focus:outline-none focus:border-gray-400 focus:bg-white"
+                            maxlength="1000" minlength="1" pattern="[0-9, ]*" inputmode="numeric" />
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-gray-700 font-bold mb-2" for="password">
+                            Message
+                        </label>
+                        <textarea id="msg" rows="1" name="msg"
+                            class="w-full px-8 py-4 rounded-lg font-medium bg-gray-100 border border-gray-200 placeholder-gray-500 text-sm focus:outline-none focus:border-gray-400 focus:bg-white"
+                            placeholder="Your message..."></textarea>
+                    </div>
+                    <div class="flex flex-row items-center justify-end">
+                        <button
+                            class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+                            type="submit">
+                            Send
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+</section>
+
+
+
+@include('pages/components/footer')

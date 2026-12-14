@@ -1,0 +1,135 @@
+<tbody class="bg-white divide-y divide-gray-200">
+    @each((d, index) in data)
+    <tr>
+        <td class="px-4 py-4 text-sm font-medium whitespace-nowrap">
+            <div>
+                <h2 class="font-medium text-gray-800 ">{{ index+1 }}</h2>
+            </div>
+        </td>
+
+        <td class="px-4 py-4 text-sm font-medium whitespace-nowrap">
+            <div>
+                <h2 class="font-medium text-gray-800 ">{{ operator.operator_name }}</h2>
+            </div>
+        </td>
+        {{-- toggle switch start --}}
+        <td class="px-12 py-4 text-sm font-medium whitespace-nowrap">
+            <div x-data="{ switchOn: {{ operator.operator_down }}, operatorId: {{ operator.id }} }"
+                class="flex content-center items-center justify-center space-x-2">
+                <input id="thisId" type="checkbox" name="switch" class="hidden" :checked="switchOn">
+
+                <form method="POST" action="{{ route('admin.operator.edit') }}">
+                    {{ csrfField() }}
+                    <input type="hidden" name="id" value="{{ operator.id }}">
+                    <button x-ref="switchButton" type="submit" :class="switchOn ? 'bg-red-500' : 'bg-green-500'"
+                        class="relative inline-flex h-6 py-0.5 ml-4 focus:outline-none rounded-full w-10" x-cloak>
+                        <span :class="switchOn ? 'translate-x-[18px]' : 'translate-x-0.5'"
+                            class="w-5 h-5 duration-200 ease-in-out bg-white rounded-full shadow-md"></span>
+                    </button>
+                </form>
+
+                <label @click="$refs.switchButton.click(); $refs.switchButton.focus()" :id="$id('switch')"
+                    :class="{ 'text-red-500': switchOn, 'text-green-500': !switchOn }" class="text-sm select-none"
+                    x-cloak>
+                    <b>
+                        {{ operator.operator_down === 1 ? 'down 🥺' : 'up 😁' }}
+                    </b>
+                </label>
+            </div>
+        </td>
+        {{-- toggle switch end --}}
+
+        <td class="px-4 py-4 text-sm whitespace-nowrap">
+            <div>
+                <h3 class="text-gray-900 px-10"><b>{{ operator.operator_code }}</b></h3>
+            </div>
+        </td>
+
+        <td class="px-4 py-4 text-sm whitespace-nowrap">
+            <div>
+                <h3 class="px-10 text-blue-500"><b>{{ operator.operator_type }}</b>
+                </h3>
+            </div>
+        </td>
+
+        <td class="px-4 py-4 text-sm whitespace-nowrap">
+            {{-- edit --}}
+            <div x-data="{ modalOpen: false }" @keydown.escape.window="modalOpen = false" :class="{ 'z-40': modalOpen }"
+                class="relative h-3/4">
+                <button @click="modalOpen=true"
+                    class="inline-flex items-center justify-center h-10 px-4 py-2 text-sm font-medium transition-colors bg-white border rounded-md hover:bg-neutral-100 active:bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-neutral-200/60 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none">
+                    <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="25" height="25" viewBox="0 0 48 48">
+                        <path fill="#e57373"
+                            d="M42.6,9.1l-3.7-3.7c-0.6-0.6-1.5-0.6-2,0l-1.7,1.7l5.7,5.7l1.7-1.7C43.1,10.5,43.1,9.6,42.6,9.1">
+                        </path>
+                        <path fill="#ff9800" d="M38,15.6L12.6,41.1l-5.7-5.7L32.4,10L38,15.6z"></path>
+                        <path fill="#b0bec5" d="M32.4,10l2.8-2.8l5.7,5.7L38,15.6L32.4,10z">
+                        </path>
+                        <path fill="#ffc107" d="M6.9,35.4L5,43l7.6-1.9L6.9,35.4z">
+                        </path>
+                        <path fill="#37474f" d="M6,39.2L5,43l3.8-1L6,39.2z"></path>
+                    </svg>
+                </button>
+                <template x-teleport="body">
+                    <div x-show="modalOpen"
+                        class="fixed top-0 left-0 z-[99] flex items-center justify-center w-screen h-screen" x-cloak>
+                        <div x-show="modalOpen" x-transition:enter="ease-out duration-300"
+                            x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+                            x-transition:leave="ease-in duration-300" x-transition:leave-start="opacity-100"
+                            x-transition:leave-end="opacity-0" @click="modalOpen=false"
+                            class="absolute inset-0 w-full bg-gray-900 bg-opacity-50 backdrop-blur-sm rounded shadow-lg overflow-y-auto">
+                        </div>
+                        <div x-show="modalOpen" x-trap.inert.noscroll="modalOpen"
+                            x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 scale-90"
+                            x-transition:enter-end="opacity-100 scale-100" x-transition:leave="ease-in duration-200"
+                            x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-90"
+                            class="relative w-full py-6 bg-white shadow-md px-7 bg-opacity-90 drop-shadow-md backdrop-blur-sm sm:max-w-lg sm:rounded-lg">
+                            <div class="flex items-center justify-between pb-3">
+                                <h3 class="text-lg font-semibold">Modal Title</h3>
+                                <button @click="modalOpen=false"
+                                    class="absolute top-0 right-0 flex items-center justify-center w-8 h-8 mt-5 mr-5 text-gray-600 rounded-full hover:text-gray-800 hover:bg-gray-50">
+                                    <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none"
+                                        viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="relative min-w-3/4 pb-8  overflow-auto h-80 ">
+                                {{-- @include('pages/components/form/test.form') --}}
+                                @!component('pages/components/form/float_form_header', {
+                                heading: "Heading",
+                                actionURL: route('route.test'),
+                                method: "GET"
+                                })
+                                @!component('pages/components/form/input.form', {
+                                id: "Id",
+                                name: "Name",
+                                type: "text",
+                                label: "Label",
+                                value: "value"
+                                })
+                                @!component('pages/components/form/float_form_footer')
+                                <div class="flex flex-col-reverse sm:flex-row sm:justify-between sm:space-x-2">
+                                    <button @click="modalOpen=false" type="button"
+                                        class="inline-flex items-center justify-center h-10 px-4 py-2 text-sm font-medium transition-colors border rounded-md focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:ring-offset-2">Previous</button>
+                                    <button @click="modalOpen=false" type="button"
+                                        class="inline-flex items-center justify-center h-10 px-4 py-2 text-sm font-medium text-white transition-colors border border-transparent rounded-md focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2 bg-neutral-950 hover:bg-neutral-900">Next</button>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </template>
+            </div>
+            {{-- edit --}}
+        </td>
+    </tr>
+    @end
+
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+</div>

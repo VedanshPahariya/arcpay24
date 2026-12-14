@@ -1,0 +1,405 @@
+@include('pages/components/header')
+
+<section class="m-1 mb-10 rounded-lg py-5 bg-white  mx-auto">
+
+    @flashMessage('notification')
+    <div class="mt-1 py-5">
+        @!component('pages/components/toast', { message: $message.message, type: $message.type })
+    </div>
+    @end
+
+
+
+    @if(data.isEmpty)
+    @!component('pages/components/table/01_table_empty', {
+    isEmpty: data.isEmpty
+    })
+    @else
+
+    <div class="flex flex-col justify-center items-center w-full">
+        <div class="flex flex-col justify-center items-center bg-white rounded-lg w-72 m-2 shadow-lg shadow-gray-700">
+            <div class="flex flex-row w-full justify-between m-1 px-3 py-1">
+                <p class="w-1/2 order-1 mr-1 text-gray-500 text-lg font-semibold text-right">Name:</p>
+                <p class="w-1/2 order-1 ml-1 text-green-500 text-lg font-semibold text-left">{{ data.name }}</p>
+            </div>
+            <div class="flex flex-row w-full justify-between m-1 px-3 py-1">
+                <p class="w-1/2 order-1 mr-1 text-gray-500 text-lg font-semibold text-right">Status:</p>
+                <p class="w-1/2 order-1 ml-1 text-orange-500 text-lg font-semibold text-left">{{ data.kyc.kyc_status }}
+                </p>
+            </div>
+            <div class="flex flex-row w-full justify-between m-1 px-3 py-1">
+                <p class="w-1/2 order-1 mr-1 text-gray-500 text-lg font-semibold text-right">Aadhar:</p>
+                <p class="w-1/2 order-1 ml-1 text-green-500 text-lg font-semibold text-left">{{ data.kyc.aadhar_verified
+                    === 1 ? "Verified" : "Not verified" }}</p>
+            </div>
+            <div class="flex flex-row w-full justify-between m-1 px-3 py-1">
+                <p class="w-1/2 order-1 mr-1 text-gray-500 text-lg font-semibold text-right">Pan:</p>
+                <p class="w-1/2 order-1 ml-1 text-yellow-500 text-lg font-semibold text-left">{{ data.kyc.pan_verified
+                    === 1 ? "Verified" : "Not verified" }}</p>
+            </div>
+            <div class="flex flex-row w-full justify-between m-1 px-3 py-1">
+                <p class="w-1/2 order-1 mr-1 text-gray-500 text-lg text-right">GST:</p>
+                <p class="w-1/2 order-1 text-lg font-semibold ml-1 text-green-500 text-left">{{ data.kyc.gst_verified
+                    === 1 ? "Verified" : "Not verified" }}</p>
+            </div>
+        </div>
+
+        <div class="flex flex-col mt-5 mx-2 w-full justify-center items-center border border-gray-300 rounded-lg">
+            <h1 class="py-3 text-xl font-bold text-gray-600">
+                User KYC Form
+            </h1>
+            <p class="text-sm font-semibold text-gray-500">
+                To see images, please scroll below
+            </p>
+
+            <div x-data="{
+            aadhar: {{ data.kyc.aadhar_verified }}, 
+            pan: {{ data.kyc.pan_verified }},
+            gst: {{ data.kyc.gst_verified }},
+            }" class="mx-2 w-4/5">
+                <form action="{{ route('admin.user.changeKYC') }}" method="post">
+                    {{ csrfField() }}
+                    <input type="hidden" name="reqId" value="{{ data.kyc.id }}">
+                    <input type="hidden" name="index" value="{{ data.id }}">
+                    <div class="px-4 py-2 flex flex-col">
+                        <p class="text-gray-600 font-semibold text-xl"> Aadhar Status </p>
+                        <div class="flex flex-col md:flex-row">
+                            <div
+                                class="flex items-center w-full m-2 md:w-1/2 ps-4 border border-gray-200 rounded dark:border-gray-700">
+                                <input :checked="aadhar === 1" id="bordered-radio-1" type="radio" value="true"
+                                    name="aadhar"
+                                    class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 focus:ring-green-500 focus:ring-2">
+                                <label for="bordered-radio-1"
+                                    class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                    Verified
+                                </label>
+                            </div>
+                            <div
+                                class="flex items-center w-full m-2 md:w-1/2 ps-4 border border-gray-200 rounded dark:border-gray-700">
+                                <input :checked="aadhar === 0" id="bordered-radio-2" type="radio" value="false"
+                                    name="aadhar"
+                                    class="w-4 h-4 text-red-600 bg-gray-100 border-gray-300 focus:ring-red-500 focus:ring-2">
+                                <label for="bordered-radio-2"
+                                    class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                    Not Verified
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="px-4 py-2 flex flex-col">
+                        <p class="text-gray-600 font-semibold text-xl"> Pan Status </p>
+                        <div class="flex flex-col md:flex-row">
+                            <div
+                                class="flex items-center w-full m-2 md:w-1/2 ps-4 border border-gray-200 rounded dark:border-gray-700">
+                                <input :checked="pan === 1" id="bordered-radio-3" type="radio" value="true" name="pan"
+                                    class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 focus:ring-green-500 focus:ring-2">
+                                <label for="bordered-radio-1"
+                                    class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                    Verified
+                                </label>
+                            </div>
+                            <div
+                                class="flex items-center w-full m-2 md:w-1/2 ps-4 border border-gray-200 rounded dark:border-gray-700">
+                                <input :checked="pan === 0" id="bordered-radio-4" type="radio" value="false" name="pan"
+                                    class="w-4 h-4 text-red-600 bg-gray-100 border-gray-300 focus:ring-red-500 focus:ring-2">
+                                <label for="bordered-radio-2"
+                                    class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                    Not Verified
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="px-4 py-2 flex flex-col">
+                        <p class="text-gray-600 font-semibold text-xl"> GST Status </p>
+                        <div class="flex flex-col md:flex-row">
+                            <div
+                                class="flex items-center w-full m-2 md:w-1/2 ps-4 border border-gray-200 rounded dark:border-gray-700">
+                                <input :checked="gst === 1" id="bordered-radio-5" type="radio" value="true" name="gst"
+                                    class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 focus:ring-green-500 focus:ring-2">
+                                <label for="bordered-radio-1"
+                                    class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                    Verified
+                                </label>
+                            </div>
+                            <div
+                                class="flex items-center w-full m-2 md:w-1/2 ps-4 border border-gray-200 rounded dark:border-gray-700">
+                                <input :checked="gst === 0" id="bordered-radio-6" type="radio" value="false" name="gst"
+                                    class="w-4 h-4 text-red-600 bg-gray-100 border-gray-300 focus:ring-red-500 focus:ring-2">
+                                <label for="bordered-radio-2"
+                                    class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                    Not Verified
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="px-4 py-2 flex flex-col">
+                        <p class="text-gray-600 font-semibold text-xl"> KYC Status </p>
+                        <div class="flex flex-col md:flex-row">
+                            <div
+                                class="flex items-center w-full m-2 md:w-1/4 ps-4 border border-gray-200 rounded dark:border-gray-700">
+                                @if(data.kyc.kyc_status === "not verified")
+                                <input checked id="bordered-radio-11" type="radio" value="not verified" name="status"
+                                    class="w-4 h-4 text-indigo-600 bg-gray-100 border-gray-300 focus:ring-indigo-500 focus:ring-2">
+                                @else
+                                <input id="bordered-radio-11" type="radio" value="not verified" name="status"
+                                    class="w-4 h-4 text-indigo-600 bg-gray-100 border-gray-300 focus:ring-indigo-500 focus:ring-2">
+                                @endif
+                                <label for="bordered-radio-1"
+                                    class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                    Not Verified
+                                </label>
+                            </div>
+                            <div
+                                class="flex items-center w-full m-2 md:w-1/4 ps-4 border border-gray-200 rounded dark:border-gray-700">
+                                @if(data.kyc.kyc_status === "verified")
+                                <input checked id="bordered-radio-12" type="radio" value="verified" name="status"
+                                    class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 focus:ring-green-500 focus:ring-2">
+                                @else
+                                <input id="bordered-radio-12" type="radio" value="verified" name="status"
+                                    class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 focus:ring-green-500 focus:ring-2">
+                                @endif
+                                <label for="bordered-radio-1"
+                                    class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                    Verified
+                                </label>
+                            </div>
+                            <div
+                                class="flex items-center w-full m-2 md:w-1/4 ps-4 border border-gray-200 rounded dark:border-gray-700">
+                                @if(data.kyc.kyc_status === "pending")
+                                <input checked id="bordered-radio-13" type="radio" value="pending" name="status"
+                                    class="w-4 h-4 text-yellow-600 bg-gray-100 border-gray-300 focus:ring-yellow-500 focus:ring-2">
+                                @else
+                                <input id="bordered-radio-13" type="radio" value="pending" name="status"
+                                    class="w-4 h-4 text-yellow-600 bg-gray-100 border-gray-300 focus:ring-yellow-500 focus:ring-2">
+                                @endif
+                                <label for="bordered-radio-1"
+                                    class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                    Pending
+                                </label>
+                            </div>
+                            <div
+                                class="flex items-center w-full m-2 md:w-1/4 ps-4 border border-gray-200 rounded dark:border-gray-700">
+                                @if(data.kyc.kyc_status === "rejected")
+                                <input checked id="bordered-radio-14" type="radio" value="rejected" name="status"
+                                    class="w-4 h-4 text-red-600 bg-gray-100 border-gray-300 focus:ring-red-500 focus:ring-2">
+                                @else
+                                <input id="bordered-radio-14" type="radio" value="rejected" name="status"
+                                    class="w-4 h-4 text-red-600 bg-gray-100 border-gray-300 focus:ring-red-500 focus:ring-2">
+                                @endif
+                                <label for="bordered-radio-1"
+                                    class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                    Rejected
+                                </label>
+                            </div>
+                            {{-- <div
+                                class="flex items-center w-full m-2 md:w-1/2 ps-4 border border-gray-200 rounded dark:border-gray-700">
+                                <input :checked="gst === 0" id="bordered-radio-6" type="radio" value="false" name="gst"
+                                    class="w-4 h-4 text-red-600 bg-gray-100 border-gray-300 focus:ring-red-500 focus:ring-2">
+                                <label for="bordered-radio-2"
+                                    class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                    Not Verified
+                                </label>
+                            </div> --}}
+                        </div>
+                    </div>
+                    <div class="flex justify-end items-end m-2">
+                        <button class="m-1 px-4 py-2 rounded-lg bg-blue-600 text-base text-white" type="submit">
+                            Submit
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+
+        <div class="flex w-full flex-col mt-5 justify-center items-center" x-data="load()">
+            <div class="flex w-full flex-col items-center justify-between sm:flex-row m-1">
+                <div class="sm:w-1/3 w-full order-1 mr-1 text-center md:text-right">
+                    <p class="text-lg">AADHAR</p>
+                </div>
+                <div class="sm:w-2/3 w-full order-last ml-1" x-show="loadAadhar === null">
+                    <button type="button" x-on:click="fetchAadhar()" id="showAadhar"
+                        class="text-white text-balance bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 me-2 mb-2 focus:outline-none">
+                        Show Aadhar
+                    </button>
+                </div>
+                <div x-show="loadAadhar" class="sm:w-2/3 w-full order-last ml-1 text-center md:text-right">
+                    <div role="status">
+                        <svg aria-hidden="true"
+                            class="inline w-8 h-8 text-gray-200 animate-spin dark:text-gray-600 fill-green-500"
+                            viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path
+                                d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
+                                fill="currentColor" />
+                            <path
+                                d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
+                                fill="currentFill" />
+                        </svg>
+                        <span class="sr-only">Loading...</span>
+                    </div>
+                </div>
+
+                <div x-show="loadAadhar === false" class="sm:w-2/3 w-full order-last ml-1 text-center md:text-right flex flex-row justify-start items-center">
+                    <img src="" alt="Aadhar" id="aadharImg" width="250" height="250" target="_blank">
+                    <p class="text-gray-700 px-2 font-mono hidden" id="aadharErr" >No aadhar image found</p>
+                </div>
+
+            </div>
+
+            <div class="flex w-full flex-col items-center justify-between sm:flex-row m-1">
+                <div class="sm:w-1/3 w-full order-1 mr-1 text-center md:text-right">
+                    <p class="text-lg">PAN</p>
+                </div>
+                <div class="sm:w-2/3 w-full order-last ml-1" x-show="loadPan === null">
+                    <button type="button" x-on:click="fetchPan()"
+                        class="text-white text-balance bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 me-2 mb-2 focus:outline-none">
+                        Show Pan
+                    </button>
+                </div>
+                <div x-show="loadPan" class="sm:w-2/3 w-full order-last ml-1 text-center md:text-right">
+                    <div role="status">
+                        <svg aria-hidden="true"
+                            class="inline w-8 h-8 text-gray-200 animate-spin dark:text-gray-600 fill-green-500"
+                            viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path
+                                d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
+                                fill="currentColor" />
+                            <path
+                                d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
+                                fill="currentFill" />
+                        </svg>
+                        <span class="sr-only">Loading...</span>
+                    </div>
+                </div>
+
+                <div x-show="loadPan === false" class="sm:w-2/3 w-full order-last ml-1 text-center md:text-right flex flex-row justify-start items-center">
+                    <img src="" alt="pan" id="panImg" width="250" height="250">
+                    <p class="text-gray-700 px-2 font-mono hidden" id="panErr" >No pan image found</p>
+                </div>
+
+            </div>
+
+            <div class="flex w-full flex-col items-center justify-between sm:flex-row m-1">
+                <div class="sm:w-1/3 w-full order-1 mr-1 text-center md:text-right">
+                    <p class="text-lg">GST</p>
+                </div>
+                <div class="sm:w-2/3 w-full order-last ml-1" x-show="loadGST === null">
+                    <button type="button" x-on:click="fetchGST()"
+                        class="text-white text-balance bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 me-2 mb-2 focus:outline-none">
+                        Show gst
+                    </button>
+                </div>
+                <div x-show="loadGST" class="sm:w-2/3 w-full order-last ml-1 text-center md:text-right">
+                    <div role="status">
+                        <svg aria-hidden="true"
+                            class="inline w-8 h-8 text-gray-200 animate-spin dark:text-gray-600 fill-green-500"
+                            viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path
+                                d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
+                                fill="currentColor" />
+                            <path
+                                d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
+                                fill="currentFill" />
+                        </svg>
+                        <span class="sr-only">Loading...</span>
+                    </div>
+                </div>
+
+                <div x-show="loadGST === false" class="sm:w-2/3 w-full order-last ml-1 text-center md:text-right flex flex-row justify-start items-center">
+                    <img src="" alt="GST" id="gstImg" width="250" height="250">
+                    <p class="text-gray-700 px-2 font-mono hidden" id="gstErr" >No gst image found</p>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    @endif
+
+
+</section>
+</main>
+
+<script>
+    function load() {
+        return {
+            showData: false,
+            loadAadhar: null,
+            loadPan: null,
+            loadGST: null,
+            fetchAadhar() {
+                this.loadAadhar = true;
+                const reqId = '{{ data.kyc.id }}'
+                fetch(`{{ route('admin.user.show')}}?reqId=${reqId}&data=aadhar`)
+                    .then(response => response.json())
+                    .then(data => {
+                        const str = data.img;
+                        const type = data.info;
+                        if (type !== null) {
+                            document.getElementById('aadharImg').src = `data:${type};base64,${str}`
+                        } else {
+                            document.getElementById('aadharImg').style.width = "50px";
+                            document.getElementById('aadharImg').style.height = "50px";
+                            document.getElementById('aadharImg').src = `https://img.icons8.com/bubbles/50/no-image.png`
+                            document.getElementById('aadharErr').classList.remove('hidden')
+                        }
+                        this.loadAadhar = false
+                    })
+                    .catch(error => {
+                        console.log('Error fetching data: ');
+                        this.loadAadhar = false;
+                    })
+            },
+            fetchPan() {
+                this.loadPan = true;
+                const reqId = '{{ data.kyc.id }}'
+                fetch(`{{ route('admin.user.show')}}?reqId=${reqId}&data=pan`)
+                    .then(response => response.json())
+                    .then(data => {
+                        const str = data.img;
+                        const type = data.info;
+                        if (type !== null) {
+                            document.getElementById('panImg').src = `data:${type};base64,${str}`
+                        } else {
+                            document.getElementById('panImg').style.width = "50px";
+                            document.getElementById('panImg').style.height = "50px";
+                            document.getElementById('panImg').src = `https://img.icons8.com/bubbles/50/no-image.png`
+                            document.getElementById('panErr').classList.remove('hidden')
+                        }
+                        this.loadPan = false
+                    })
+                    .catch(error => {
+                        console.log('Error fetching data: ');
+                        this.loadPan = false;
+                    })
+            },
+            fetchGST() {
+                this.loadGST = true;
+                const reqId = '{{ data.kyc.id }}'
+                fetch(`{{ route('admin.user.show')}}?reqId=${reqId}&data=gst`)
+                    .then(response => response.json())
+                    .then(data => {
+                        const str = data.img;
+                        const type = data.info;
+                        
+                        if (type !== null) {
+                            document.getElementById('gstImg').src = `data:${type};base64,${str}`
+                        } else {
+                            document.getElementById('gstImg').style.width = "50px";
+                            document.getElementById('gstImg').style.height = "50px";
+                            document.getElementById('gstImg').src = `https://img.icons8.com/bubbles/50/no-image.png`
+                            document.getElementById('gstErr').classList.remove('hidden')
+                        }
+                        this.loadGST = false
+                    })
+                    .catch(error => {
+                        console.log('Error fetching data: ');
+                        this.loadGST = false;
+                    })
+            }
+        }
+    }
+</script>
+
+@include('pages/components/footer')

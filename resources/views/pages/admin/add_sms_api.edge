@@ -1,0 +1,116 @@
+@include('pages/components/header')
+<div class="container min-w-full bg-gray-200">
+
+    <div class="container mt-1">
+        @flashMessage('notification')
+            @!component('pages/components/toast', { message: $message.message, type: $message.type })
+        @end
+    </div>
+
+    <section>
+        <div class="px-8 py-24 bg-gray-300 mx-auto md:px-12 lg:px-32 max-w-7xl">
+            <div class="grid items-center gap-12 lg:grid-cols-2 lg:gap-24">
+                <div class="flex flex-col">
+                    <h1 class="text-4xl font-semibold tracking-tighter text-gray-900 lg:text-5xl">
+                        Hii, add your sms apis here
+                        <span class="text-gray-600">for all purposes</span>
+                    </h1>
+                    <p class="mt-4 text-base font-medium text-gray-500 text-pretty">
+                        A rapid approach to collaborate in staging and provisional settings.
+                    </p>
+                </div>
+                <div class="p-2 border bg-gray-50 rounded-3xl">
+                    <div class="p-10 bg-white border shadow-lg rounded-3xl">
+                        <form method="POST" action="{{ route('admin.smsapi.create') }}">
+                            {{ csrfField() }}
+                            <div class="space-y-3">
+                                
+                                {{-- SMS API URL --}}
+                                <div>
+                                    <label for="name" class="block mb-3 text-sm font-medium text-black">
+                                        SMS API URL
+                                    </label>
+                                    <input type="text" id="api_url" name="api_url" placeholder="api url here"
+                                        class="block w-full h-12 px-4 py-2 text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                        required>
+                                </div>
+
+                                {{-- SMS types --}}
+                                <div class="my-2">
+                                    <p class="text-md mb-5 text-gray-600 font-bold" >Choose sms type</p>
+                                    @each(item in smsTypes)
+                                    <div class="flex items-center px-3 py-3 border border-gray-500 rounded-md mb-4">
+                                        <input id="default-radio-1" type="radio" value="{{ item }}" name="transcation_types"
+                                            class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                        <label for="default-radio-1"
+                                            class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                            {{ item }}
+                                        </label>
+                                    </div>
+                                    @end
+                                </div>
+
+                                {{-- API types --}}
+                                <div class="my-2">
+                                    <p class="text-md mb-5 text-gray-600 font-bold" >Choose operator type</p>
+                                    @each(item in apiMethods)
+                                    <div class="flex items-center px-3 py-3 border border-gray-500 rounded-md mb-4">
+                                        <input id="default-radio-2" type="radio" value="{{ item }}" name="api_method"
+                                            class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                        <label for="default-radio-2"
+                                            class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                            {{ item }}
+                                        </label>
+                                    </div>
+                                    @end
+                                </div>
+
+                                {{-- response key --}}
+                                <div>
+                                    <label for="name" class="block mb-3 text-sm font-medium text-black">
+                                        Response key
+                                    </label>
+                                    <input type="text" id="response_key" name="response_key"
+                                        placeholder="response key here" required
+                                        class="block w-full h-12 px-4 py-2 text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm">
+                                </div>
+
+                                {{-- Success Codes --}}
+                                <div>
+                                    <label for="name" class="block mb-3 text-sm font-medium text-black">
+                                        Success codes
+                                    </label>
+                                    <input type="text" id="success_codes" name="success_codes[]" required
+                                        placeholder="Success keys here, seperate with comma"
+                                        class="block w-full h-12 px-4 py-2 text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm">
+                                </div>
+
+                                {{-- failed codes --}}
+                                <div>
+                                    <label for="name" class="block mb-3 text-sm font-medium text-black">
+                                        Failed keys
+                                    </label>
+                                    <input type="text" id="failed_codes" name="failed_codes[]" required
+                                        placeholder="Failed keys here, seperate with comma"
+                                        class="block w-full h-12 px-4 py-2 text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm">
+                                </div>
+
+
+
+                                <div class="col-span-full">
+                                    <button type="submit"
+                                        class="inline-flex items-center mt-2 justify-center w-full h-12 gap-3 px-5 py-3 font-medium text-white duration-200 bg-gray-900 rounded-xl hover:bg-gray-700 focus:ring-2 focus:ring-offset-2 focus:ring-black">
+                                        Add SMS Api
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+@include('pages/components/footer')

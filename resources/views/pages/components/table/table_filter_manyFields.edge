@@ -1,0 +1,44 @@
+{{-- filter start here --}}
+<div class="container mx-5">
+    <form class="mx-auto" action="{{ route('admin.operator.list') }}" method="GET">
+        <div class="flex flex-row items-center">
+            @!component('pages/components/select', {
+            label: "Page Limit",
+            name: "pageLimit",
+            id: "pageLimit",
+            w: "w-1/4",
+            data: [10, 20, 30]
+            })
+            @!component('pages/components/select', {
+            label: "Operator Type",
+            name: "opType",
+            id: "opType",
+            w: "w-1/4",
+            data: ['All','Prepaid', 'Postpaid', 'DTH']
+            })
+            @!component('pages/components/select', {
+            label: "Operator - up/down",
+            name: "opStatus",
+            id: "opStatus",
+            w: "w-1/4",
+            data: ['All','Up', 'Down']
+            })
+            <input type="hidden" name="page" value="{{ operators.currentPage }}">
+            <div class="min-h-20 flex flex-col-reverse items-baseline">
+                <button type="submit"
+                    class="flex mb-3 mx-5 my-15 items-center px-4 py-2 font-medium tracking-wide text-white capitalize transition-colors duration-300 transform bg-blue-600 rounded-lg hover:bg-blue-500 focus:outline-none focus:ring focus:ring-blue-300 focus:ring-opacity-80">
+                    <svg class="w-5 h-5 mx-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
+                        fill="currentColor">
+                        <path fill-rule="evenodd"
+                            d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"
+                            clip-rule="evenodd" />
+                    </svg>
+
+                    <span class="mx-1">Refresh</span>
+                </button>
+            </div>
+
+    </form>
+
+</div>
+{{-- filter close here --}}

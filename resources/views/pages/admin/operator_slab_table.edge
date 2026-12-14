@@ -1,0 +1,184 @@
+@include('pages/components/header')
+<style>
+    /* Apply gray background color to odd rows */
+    tbody tr:nth-child(odd) {
+        background-color: #ffffff;
+    }
+
+    /* Apply white background color to even rows */
+    tbody tr:nth-child(even) {
+        background-color: #F3F4F6;
+        /* background-color: #DBEAFE; */
+    }
+</style>
+
+<main>
+    <section class="mt-1 mb-10 py-5 px-2 mx-auto">
+
+        @flashMessage('notification')
+        <div class="container mt-1 py-5">
+            @!component('pages/components/toast', { message: $message.message, type: $message.type })
+        </div>
+        @end
+
+        @!component('pages/components/table/table_heading', {
+        heading: "Slab master table",
+        subheading: "You can manage all your slabs from here",
+        urlCreate: route('admin.slabmaster.form')
+        })
+
+        @if(list.isEmpty)
+        <hr class="bg-gray-700 h-0.5">
+        <div
+            class="container rounded-lg mt-3 bg-white min-w-full relative mx-auto flex justify-center items-center min-h-screen">
+            @include('pages/components/empty')
+        </div>
+        @else
+
+        @!component('pages/components/table/table_filter', {
+        urlRefresh: route('admin.slabmaster.list'),
+        filters: [{
+        label: "Page Limit",
+        id: "limit",
+        name: "limit",
+        width: 'w-2/3',
+        data: [10, 20, 30]
+        }],
+        currentPage: list.currentPage
+        })
+
+
+        {{-- new table --}}
+        <div class="relative overflow-x-auto shadow-md sm:rounded-lg mt-5">
+            <table class="w-full text-sm text-left rtl:text-right text-gray-900 dark:text-gray-300">
+                <thead class="text-md text-white uppercase bg-gray-700 dark:bg-gray-700 dark:text-gray-400">
+                    <tr>
+                        <th scope="col" class="px-6 py-3">
+                            S. No.
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Package Name
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            updated At
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Edit
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            More
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @each((data, index) in list)
+                    <tr class="odd:bg-white odd:dark:bg-gray-900 even:bg-gray-150 even:dark:bg-gray-800 border-b dark:border-gray-700">
+                        <td class="px-6 py-4 text-md">
+                            {{ index + 1 }}.
+                        </td>
+                        <td class="px-6 py-4 text-blue-500">
+                            <b> <u> {{ data.package_name }} </u> </b>
+                        </td>
+                        <td class="px-6 py-4 font-medium">
+                            {{ new Date(data.updatedAt).toLocaleDateString('en-US', { day: '2-digit', month: 'short',
+                            year: 'numeric' }) + ' ' + new Date(data.updatedAt).toLocaleTimeString('en-US', { hour12: true, hour:
+                            '2-digit', minute: '2-digit', second: '2-digit' }) }}
+                        </td>
+                        <td class="px-6 py-4">
+                            @!component('pages/components/modal_form/01_modal_header')
+                            @!component('pages/components/modal_form/header_form', {
+                            actionUrl: route('admin.smsapi.edit'),
+                            method: "POST",
+                            form_header: "Edit sms api here"
+                            })
+                            @!component('pages/components/modal_form/simple_input', {
+                            label: "URL",
+                            type: "text",
+                            id: "api_url",
+                            name: "api_url",
+                            value: data.api_url
+                            })
+                            @!component('pages/components/select', {
+                            label: "SMS types",
+                            name: "transcation_types",
+                            id: "transcation_types",
+                            w: "w-full",
+                            data: ['All','General','OTP'],
+                            selectedValue: data.transcation_types
+                            })
+                            @!component('pages/components/select', {
+                            label: "Api Method",
+                            name: "api_method",
+                            id: "api_method",
+                            w: "w-full",
+                            data: ['GET','POST'],
+                            selectedValue: data.api_method
+                            })
+                            @!component('pages/components/modal_form/simple_input', {
+                            id: "response_key",
+                            name: "response_key",
+                            type: "text",
+                            label: "Response key",
+                            value: data.response_key
+                            })
+                            @!component('pages/components/modal_form/simple_input', {
+                            id: "success_codes",
+                            name: "success_codes[]",
+                            type: "text",
+                            label: "Success Codes",
+                            value: data.success_codes
+                            })
+                            @!component('pages/components/modal_form/simple_input', {
+                            id: "failed_codes",
+                            name: "failed_codes[]",
+                            type: "text",
+                            label: "Failed Codes",
+                            value: data.failed_codes
+                            })
+                            @!component('pages/components/modal_form/footer_form', {
+                            id: data.id
+                            })
+                            @!component('pages/components/modal_form/01_modal_footer')
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex justify-center content-center px-2 py-2 rounded-md hover:bg-gray-300">
+                                <a href="{{ route('admin.slabmaster.slab')}}{{ '?id='+data.id }}">
+                                <button class="min-w-full max-h-full flex justify-center content-center" type="button">
+                                    <img src="https://img.icons8.com/?size=128&id=33934&format=png" width="25"
+                                        height="25" alt="view more" srcset="">
+                                </button>
+                            </a>
+                            </div>
+
+                        </td>
+                    </tr>
+                    @end
+                </tbody>
+            </table>
+        </div>
+
+
+        @!component('pages/components/table/table_bottom_button', {
+        currentPage: list.currentPage,
+        firstPage: list.firstPage,
+        hasMorePages: list.hasMorePages
+        })
+
+        @end
+
+
+    </section>
+</main>
+
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
+<script src="//unpkg.com/alpinejs" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.bundle.min.js"
+    integrity="sha256-xKeoJ50pzbUGkpQxDYHD7o7hxe0LaOGeguUidbq6vis=" crossorigin="anonymous"></script>
+
+</body>
+
+
+
+</html>

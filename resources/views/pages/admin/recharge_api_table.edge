@@ -1,0 +1,315 @@
+@include('pages/components/header')
+
+<style>
+    /* Apply gray background color to odd rows */
+    tbody tr:nth-child(odd) {
+        background-color: #ffffff;
+    }
+
+    /* Apply white background color to even rows */
+    tbody tr:nth-child(even) {
+        background-color: #F3F4F6;
+        /* background-color: #DBEAFE; */
+    }
+</style>
+
+<main>
+    <section class="mt-2 mb-10 py-5 px-2 mx-auto">
+
+        <div class="container mt-1 py-5">
+            @flashMessage('notification')
+            @!component('pages/components/toast', { message: $message.message, type: $message.type })
+            @end
+        </div>
+
+        @!component('pages/components/table/table_heading', {
+        heading: "Recharge Api Table",
+        subheading: "You can manage all your sms apis from here",
+        urlCreate: route('admin.rechargeApi.form')
+        })
+
+
+        @!component('pages/components/table/table_filter', {
+        urlRefresh: route('admin.rechargeApi.list'),
+        filters: [{
+        label: "Page Limit",
+        id: "pageLimit",
+        name: "pageLimit",
+        width: 'w-2/3',
+        data: [10, 20, 30]
+        }],
+        currentPage: list.currentPage
+        })
+
+
+        <div class="relative mt-2 overflow-x-auto shadow-lg sm:rounded-lg">
+            <table class="w-full flex-nowrap text-sm text-left rtl:text-right text-gray-500 border border-gray-400">
+                <thead class="text-md text-white uppercase bg-gray-800">
+                    <tr>
+                        <th scope="col" class="px-16 py-3">
+                            S. No.
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Name
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Method
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Request Url
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Status Check
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Dispute Url
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Balance Check
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Edit
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y-1 divide-x-1 divide-black bg-white">
+                    @if(list.isEmpty)
+                    <div
+                        class="container bg-white rounded-lg mt-1 relative mx-auto flex justify-center items-center min-h-screen">
+                        <br>
+                        @include('pages/components/empty')
+                    </div>
+                    @else
+                    @each((data, index) in list)
+                    <tr
+                        class="bg-white w-full border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+                        <td class="p-4 w-1/12">
+                            <p class="px-4 font-bold"> {{ index+1 }}. </p>
+                        </td>
+                        <td class="px-6 py-4 font-semibold text-gray-900 dark:text-white">
+                            <p> <u> {{ data.name }} </u> </p>
+                        </td>
+                        <td class="px-6 py-4 font-semibold text-blue-700 dark:text-white">
+                            <p> {{ data.api_method }} </p>
+                        </td>
+                        <td class="px-6 py-4 w-4 font-normal text-gray-800 dark:text-white">
+                            <p class="text-balance" > {{ data.recharge_request_url }} </p>
+                        </td>
+                        <td class="px-6 py-4 font-normal text-gray-800 flex-nowrap dark:text-white">
+                            <p class="break-words" > {{ data.status_check_url !== null || undefined ? data.status_check_url : "not added" }} </p>
+                        </td>
+                        <td class="px-6 py-4 font-normal text-red-600 dark:text-white">
+                            <p> {{ data.dispute_request_url !== null || undefined ? data.dispute_request_url : "not added" }} </p>
+                        </td>
+                        <td class="px-6 py-4 font-normal text-gray-800 dark:text-white">
+                            <p> {{ data.balance_check_url !== null || undefined ? data.balance_check_url : "not added" }} </p>
+                        </td>
+                        <td class=" px-2 py-2 text-sm font-medium whitespace-nowrap">
+                            {{-- edit --}}
+                            @!component('pages/components/modal_form/01_modal_header', {
+                            id: data.id
+                            })
+                            @!component('pages/components/modal_form/header_form', {
+                            actionUrl: route('admin.rechargeApi.edit'),
+                            method: "POST",
+                            form_header: "Edit Api here"
+                            })
+                            <div class="w-full">
+                                <div class="mx-1 px-2 py-3">
+                                    <label for="Api Provider" class="text-sm font-medium text-gray-900">
+                                        Api Provider
+                                    </label>
+
+                                    <div class="relative">
+                                        <input type="text" id="name" name="name"
+                                            class="w-full rounded-lg border-gray-200 p-4 pe-12 text-sm shadow-sm"
+                                            value="{{ data.name }}" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="min-w-full flex flex-col md:flex-row">
+                                <div class="md:w-5/12 w-full">
+                                    @!component('pages/components/select', {
+                                        label: "Api Method",
+                                        name: "api_method",
+                                        id: "api_method",
+                                        w: "w-full",
+                                        data: ['GET', 'POST'],
+                                        selectedValue: data.api_method
+                                        })
+                                </div>
+                                <div class="md:w-5/12 w-full">
+                                    @!component('pages/components/modal_form/simple_input', {
+                                    id: "status_key",
+                                    name: "status_key",
+                                    type: "text",
+                                    label: "Status Key",
+                                    value: data.status_key
+                                    })
+                                </div>
+                            </div>
+                            <div class="min-w-full flex flex-col md:flex-row">
+                                <div class="md:w-5/12 w-full">
+                                    @!component('pages/components/modal_form/simple_input', {
+                                    id: "liveid_key",
+                                    name: "liveid_key",
+                                    type: "text",
+                                    label: "Live Id Key",
+                                    value: data.liveid_key
+                                    })
+                                </div>
+                                <div class="md:w-5/12 w-full">
+                                    @!component('pages/components/modal_form/simple_input', {
+                                    id: "message_key",
+                                    name: "message_key",
+                                    type: "text",
+                                    label: "Message Key",
+                                    value: data.message_key
+                                    })
+                                </div>
+                            </div>
+                            <div class="min-w-full flex flex-col md:flex-row">
+                                <div class="md:w-5/12 w-full">
+                                    @!component('pages/components/modal_form/simple_input', {
+                                    id: "response_id_key",
+                                    name: "response_id_key",
+                                    type: "text",
+                                    label: "Response Id",
+                                    value: data.response_id_key
+                                    })
+                                </div>
+                                <div class="md:w-5/12 w-full">
+                                    <div class="mx-1 px-2 py-3">
+                                        <label for="Failed Codes" class="text-sm font-medium text-gray-900">
+                                            Success Codes
+                                        </label>
+
+                                        <div class="relative">
+                                            <input type="text" id="success_codes" name="success_codes[]"
+                                                class="w-full rounded-lg border-gray-200 p-4 pe-12 text-sm shadow-sm"
+                                                value="{{ data.success_codes }}" required />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="min-w-full flex flex-col md:flex-row">
+                                <div class="md:w-5/12 w-full">
+                                    <div class="mx-1 px-2 py-3">
+                                        <label for="Failed Codes" class="text-sm font-medium text-gray-900">Failed
+                                            Codes</label>
+
+                                        <div class="relative">
+                                            <input type="text" id="failed_codes" name="failed_codes[]"
+                                                class="w-full rounded-lg border-gray-200 p-4 pe-12 text-sm shadow-sm"
+                                                value="{{ data.failed_codes }}" required />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="md:w-5/12 w-full">
+                                    @!component('pages/components/modal_form/simple_input', {
+                                    id: "balance_key",
+                                    name: "balance_key",
+                                    type: "text",
+                                    label: "Balance Key",
+                                    value: data.balance_key
+                                    })
+                                </div>
+                            </div>
+                            <div class="w-full">
+                                <div class="mx-1 px-2 py-3">
+                                    <label for="product-details" class="text-sm font-medium text-gray-900 block mb-2">
+                                        Recharge request url
+                                    </label>
+                                    <textarea id="recharge_request_url" rows="2" name="recharge_request_url"
+                                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-4"
+                                        required>{{ data.recharge_request_url }}</textarea>
+                                </div>
+                            </div>
+                            <div class="w-full">
+                                <div class="mx-1 px-2 py-3">
+                                    <label for="product-details" class="text-sm font-medium text-gray-900 block mb-2">
+                                        Balance Check Url
+                                    </label>
+                                    <textarea id="balance_check_url" rows="2" name="balance_check_url"
+                                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-4"
+                                        >{{ data.balance_check_url !== null || undefined ? data.balance_check_url : "" }}</textarea>
+                                </div>
+                            </div>
+                            <div class="w-full">
+                                <div class="mx-1 px-2 py-3">
+                                    <label for="product-details" class="text-sm font-medium text-gray-900 block mb-2">
+                                        Status Check Url
+                                    </label>
+                                    <textarea id="status_check_url" rows="2" name="status_check_url"
+                                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-4"
+                                        >{{ data.status_check_url !== null || undefined ? data.status_check_url : "" }}</textarea>
+                                </div>
+                            </div>
+                            <div class="w-full">
+                                <div class="mx-1 px-2 py-3">
+                                    <label for="product-details" class="text-sm font-medium text-gray-900 block mb-2">
+                                        Dispute Request Url
+                                    </label>
+                                    <textarea id="dispute_request_url" rows="2" name="dispute_request_url"
+                                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-4"
+                                        >{{ data.dispute_request_url !== null || undefined ? data.dispute_request_url : "" }}</textarea>
+                                </div>
+                            </div>
+                            @!component('pages/components/modal_form/footer_form', {
+                            id: data.id
+                            })
+                            @!component('pages/components/modal_form/01_modal_footer')
+                            {{-- edit --}}
+                        </td>
+                    </tr>
+                    @end
+
+                    @end
+
+                </tbody>
+            </table>
+        </div>
+
+
+
+        <div class=" flex items-center justify-between mt-6">
+            <a href="?page={{ previous }}"
+                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                    stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 15.75L3 12m0 0l3.75-3.75M3 12h18" />
+                </svg>
+
+                <span>
+                    previous
+                </span>
+            </a>
+
+            <a href="?page={{ next }}"
+                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+                <span>
+                    Next
+                </span>
+
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                    stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 8.25L21 12m0 0l-3.75 3.75M21 12H3" />
+                </svg>
+            </a>
+        </div>
+
+    </section>
+</main>
+
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
+<script src="//unpkg.com/alpinejs" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.bundle.min.js"
+    integrity="sha256-xKeoJ50pzbUGkpQxDYHD7o7hxe0LaOGeguUidbq6vis=" crossorigin="anonymous"></script>
+
+</body>
+
+
+
+</html>

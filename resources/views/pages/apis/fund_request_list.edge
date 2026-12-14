@@ -1,0 +1,306 @@
+@include('pages/apis/page_header')
+<style>
+    /* Apply gray background color to odd rows */
+    tbody tr:nth-child(odd) {
+        background-color: #ffffff;
+    }
+
+    /* Apply white background color to even rows */
+    tbody tr:nth-child(even) {
+        /* background-color: #F3F4F6; */
+        background-color: #f2f4f8;
+    }
+
+    @keyframes shake {
+        0% {
+            transform: translate(0, 0) scale(1);
+        }
+
+        25% {
+            transform: translate(5px, 5px) scale(1.1);
+        }
+
+        50% {
+            transform: translate(0, 0) scale(1);
+        }
+
+        75% {
+            transform: translate(-5px, 5px) scale(1.1);
+        }
+
+        100% {
+            transform: translate(0, 0) scale(1);
+        }
+    }
+
+    .shake-img {
+        animation: shake 1s ease-in-out infinite;
+    }
+</style>
+<section class="mt-5 mb-5 py-3  mx-auto">
+
+    <div class="mt-1 py-5">
+        @flashMessage('notification')
+        @!component('pages/components/toast', { message: $message.message, type: $message.type })
+        @end
+    </div>
+
+
+    <div class="flex mx-8 flex-row justify-between">
+        <div class="order-1">
+            <h1 class="text-lg font-medium text-gray-800">Bank & Fund request</h1>
+
+            <p class="mt-1 text-sm text-gray-500"> You can manage bank and fund request from here. </p>
+            <p class="mt-1 text-md font-semibold font-mono text-gray-700"> Total requests :<span class="text-green-700">
+                    {{ list.total }}
+                </span> </p>
+
+        </div>
+    </div>
+
+
+    <div class="mx-5 my-2 mb-5">
+        <form class="mx-auto" action="{{ route('api.bank.fundRequestList') }}" method="GET">
+            <div class="flex flex-row w-full justify-center items-center">
+
+                @!component('pages/components/select', {
+                label: "Payment Methods",
+                name: "paymentMethods",
+                id: "paymentMethods",
+                w: "w-1/3",
+                data: ["All", "UPI", "IMPS", "NEFT", "RTGS", "CDM", "Third Party Transfer"]
+                })
+
+                @!component('pages/components/select', {
+                label: "Status",
+                name: "status",
+                id: "status",
+                w: "w-1/3",
+                data: ["All", "Pending", "Approved", "Rejected"]
+                })
+
+                <div class="min-h-20 flex flex-col-reverse items-baseline">
+                    <button type="submit"
+                        class="flex mb-1 mx-5 my-15 items-center px-4 py-2 font-medium tracking-wide text-white capitalize transition-colors duration-300 transform bg-blue-600 rounded-lg hover:bg-blue-500 focus:outline-none focus:ring focus:ring-blue-300 focus:ring-opacity-80">
+                        <svg class="w-5 h-5 mx-1 rotate-svg transition transform" xmlns="http://www.w3.org/2000/svg"
+                            viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd"
+                                d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"
+                                clip-rule="evenodd" />
+                        </svg>
+
+                        <span class="mx-1">Refresh</span>
+                    </button>
+                </div>
+
+        </form>
+
+    </div>
+
+
+    <div class="relative mx-2 overflow-x-auto shadow-lg shadow-white rounded-lg mb-5">
+        <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700 overflow-x-auto">
+            <thead class="text-md text-white uppercase bg-gray-800">
+                <tr>
+                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                        <div class=" flex justify-center content-center">
+                            S. No.
+                        </div>
+                    </th>
+
+                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                        <div class=" flex justify-center content-center">
+                            Bank Name
+                        </div>
+                    </th>
+
+                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                        <div class=" flex justify-center content-center">
+                            Payment Method
+                        </div>
+                    </th>
+
+                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white ">
+                        <div class=" flex justify-center content-center">
+                            Amount
+                        </div>
+                    </th>
+
+                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <div class=" flex justify-center content-center">
+                            UTR
+                        </div>
+                    </th>
+
+                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                        <div class=" flex justify-center content-center">
+                            Status
+                        </div>
+                    </th>
+
+                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                        <div class=" flex justify-center content-center">
+                            Remark
+                        </div>
+                    </th>
+
+                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                        <div class=" flex justify-center content-center">
+                            Requested At
+                        </div>
+                    </th>
+
+                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                        <div class=" flex justify-center content-center">
+                            Admin response
+                        </div>
+                    </th>
+
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                @if(list.length > 0)
+                @each((data, index) in list)
+                <tr>
+
+                    <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                        <div class=" flex justify-center content-center">
+                            <p class="font-medium text-gray-900 ">{{ index+1 }}.</p>
+                        </div>
+                    </td>
+
+                    <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                        <div class=" flex justify-center content-center">
+                            <p class="font-medium text-blue-500 ">{{ data.bank_name }}</p>
+                        </div>
+                    </td>
+
+                    <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                        <div class=" flex justify-center content-center">
+                            @if(data.payment_method === 'upi') 
+                            <p class="font-medium text-green-700 text-pretty">UPI</p>
+                            @elseif(data.payment_method === 'imps')
+                            <p class="font-medium text-blue-700 text-pretty">IMPS</p>
+                            @elseif(data.payment_method === 'neft')
+                            <p class="font-medium text-orange-700 text-pretty">NEFT</p>
+                            @elseif(data.payment_method === 'rtgs')
+                            <p class="font-medium text-cyan-700 text-pretty">RTGS</p>
+                            @elseif(data.payment_method === 'cdm')
+                            <p class="font-medium text-indigo-700 text-pretty">CDM</p
+                            @elseif(data.payment_method === 'third_party_transfer')
+                            <p class="font-medium text-slate-700 text-pretty">Third Party Transfer</p
+                            @elseif(data.payment_method === 'cash_deposit')
+                            <p class="font-medium text-amber-700 text-pretty">Cash Deposite</p
+                            @else
+                            <p class="font-medium text-rose-500 text-pretty">{{ data.payment_method }}</p
+                            @endif
+                        </div>
+                    </td>
+
+                    <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                        <div class=" flex justify-center content-center">
+                            <p class="font-bold text-pretty text-green-500 ">{{ data.requested_amount }}</p>
+                        </div>
+                    </td>
+
+                    <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                        <div class=" flex justify-center content-center">
+                            <p class="font-medium text-gray-700 ">{{ data.utr }}</p>
+                        </div>
+                    </td>
+
+                    <td class="px-3 py-2 text-sm font-medium whitespace-nowrap">
+                        <div class=" flex justify-center content-center">
+                            <p class="font-medium px-2 py-2 rounded-lg w-20 text-white flex justify-center items-center 
+                            {{ data.status==="Pending" ? 'bg-yellow-400' : data.status==="Approved" ? "bg-green-400" :
+                                data.status==="Rejected" ? "bg-red-500" : "text-gray-600" }} ">{{ data.status }}</p>
+                        </div>
+                    </td>
+
+
+                    <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-gray-700 ">{{ data.remark === null ? "" : data.remark }}</p>
+                            </div>
+                    </td>
+
+                    <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                        <div class=" flex justify-center content-center">
+                            <p class="font-medium text-gray-700 ">{{ new
+                                Date(data.requested_at).toLocaleString() }}</p>
+                        </div>
+                    </td>
+
+                    <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                        <div class=" flex justify-center content-center">
+                            <p class="font-medium text-gray-700 ">{{ data.admin_response_at === null ? "" : new
+                                Date(data.admin_response_at).toLocaleString() }}</p>
+                        </div>
+                    </td>
+
+                </tr>
+                @end
+                @else
+                <tr>
+                    <td colspan="9" class="h-20">
+                        <div class="bg-gray-300 flex flex-col justify-center items-center">
+                            <div class="w-12 my-2 py-5 h-12 mx-1 shake-img transition transform">
+                                <img src="https://img.icons8.com/color/64/search--v1.png" alt="search--v1" />
+                            </div>
+
+                            <div class="py-5 my-2">
+                                <p class="text-xl text-gray-500">
+                                    Requested data not found!!
+                                </p>
+                                <p class="text-2xl text-gray-700">
+                                    Please try another options.
+                                </p>
+                            </div>
+
+                        </div>
+                    </td>
+                </tr>
+                @endif
+
+            </tbody>
+        </table>
+
+    </div>
+
+    <div class=" flex items-center justify-between mt-6">
+        <a href="?page={{ previous }}"
+            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 15.75L3 12m0 0l3.75-3.75M3 12h18" />
+            </svg>
+
+            <span>
+                previous
+            </span>
+        </a>
+
+        <a href="?page={{ next }}"
+            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+            <span>
+                Next
+            </span>
+
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 8.25L21 12m0 0l-3.75 3.75M21 12H3" />
+            </svg>
+        </a>
+    </div>
+
+
+</section>
+
+<script>
+    document.querySelector('.rotate-svg').addEventListener('click', function () {
+        this.classList.toggle('rotate-infinite');
+    });
+
+</script>
+
+@include('pages/apis/page_footer')

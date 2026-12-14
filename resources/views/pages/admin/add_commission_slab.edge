@@ -1,0 +1,86 @@
+@include('pages/components/header')
+<div class="container min-w-full bg-gray-200">
+
+    <div class="container mt-1 float-right py-5">
+        @flashMessage('notification')
+        @!component('pages/components/toast', { message: $message.message, type: $message.type })
+        @end
+    </div>
+
+    <section>
+        <div class="px-8 py-24 bg-gray-300 mx-auto md:px-12 lg:px-32 max-w-7xl">
+            <div class="grid items-center gap-12 lg:grid-cols-2 lg:gap-24">
+                <div class="flex flex-col">
+                    <h1 class="text-4xl font-semibold tracking-tighter text-gray-900 lg:text-5xl">
+                        Hii, add commsion slab here
+                        <span class="text-gray-600">in your slab master</span>
+                    </h1>
+                    <p class="mt-4 text-base font-medium text-gray-500 text-pretty">
+                        A rapid approach to collaborate in staging and provisional settings.
+                    </p>
+                </div>
+                <div class="p-2 border bg-gray-50 rounded-3xl">
+                    <div class="p-10 bg-white border shadow-lg rounded-3xl">
+                        <form method="POST" action="{{ route('admin.slabmaster.commission') }}">
+                            {{ csrfField() }}
+                            <div class="space-y-3">
+
+                                <input type="hidden" id="slab_master_id" name="slab_master_id" value="1"
+                                    class="block w-full h-12 px-4 py-2 text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                    required>
+
+                                {{-- SMS API URL --}}
+                                <div>
+                                    <div class="mx-1 px-2 py-3">
+                                        <label class="block mb-2 text-sm font-medium text-gray-900" for="lang">
+                                            Choose operator
+                                        </label>
+                                        <select name="operator_name" id="operator_name"
+                                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 ">
+                                            @each(value in operators)
+                                            <option>
+                                                {{ value.operator_name }}
+                                            </option>
+                                            @end
+                                        </select>
+                                    </div>
+                                </div>
+
+                                {{-- commission --}}
+                                <div>
+                                    <label for="commission" class="block mb-3 text-sm font-medium text-black">
+                                        Commission
+                                    </label>
+                                    <input type="text" id="commission" name="commission" placeholder="commission"
+                                        required
+                                        class="block w-full h-12 px-4 py-2 text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm">
+                                </div>
+
+                                {{-- Surcharge --}}
+                                <div>
+                                    <label for="surcharge" class="block mb-3 text-sm font-medium text-black">
+                                        Surcharge
+                                    </label>
+                                    <input type="text" id="surcharge" name="surcharge" placeholder="Surcharge" required
+                                        class="block w-full h-12 px-4 py-2 text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm">
+                                </div>
+
+
+
+                                <div class="col-span-full">
+                                    <button type="submit"
+                                        class="inline-flex items-center mt-2 justify-center w-full h-12 gap-3 px-5 py-3 font-medium text-white duration-200 bg-gray-900 rounded-xl hover:bg-gray-700 focus:ring-2 focus:ring-offset-2 focus:ring-black">
+                                        Add SMS Api
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+@include('pages/components/footer')

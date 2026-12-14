@@ -1,0 +1,431 @@
+@include('pages/components/header')
+<style>
+    /* Apply gray background color to odd rows */
+    tbody tr:nth-child(odd) {
+        background-color: #ffffff;
+    }
+
+    /* Apply white background color to even rows */
+    tbody tr:nth-child(even) {
+        background-color: #F3F4F6;
+        /* background-color: #DBEAFE; */
+    }
+
+    @keyframes shake {
+        0% {
+            transform: translate(0, 0) scale(1);
+        }
+
+        25% {
+            transform: translate(5px, 5px) scale(1.1);
+        }
+
+        50% {
+            transform: translate(0, 0) scale(1);
+        }
+
+        75% {
+            transform: translate(-5px, 5px) scale(1.1);
+        }
+
+        100% {
+            transform: translate(0, 0) scale(1);
+        }
+    }
+
+    .shake-img {
+        animation: shake 1s ease-in-out infinite;
+    }
+</style>
+
+<main>
+    <section class="mt-2 mb-10 py-2 px-5 mx-auto">
+
+        <div class="container mt-1 py-2">
+            @flashMessage('notification')
+            @!component('pages/components/toast', { message: $message.message, type: $message.type })
+            @end
+        </div>
+
+        @if(data.isEmpty)
+        <div class="container bg-white rounded-lg mt-1 relative mx-auto flex justify-center items-center min-h-screen">
+            <br>
+            @include('pages/components/empty')
+        </div>
+        @else
+
+        {{-- <form action="{{ route('admin.bank.list') }}" method="get">
+            <div class="w-full py-4 md:mb-4 flex md:flex-row flex-col justify-center items-center">
+                <label class="block mx-1 px-2 py-1 mb-2 text-md font-medium text-gray-900" for="lang">
+                    <u> Bank </u>
+                </label>
+                <div class="w-1/3">
+                    <div class="mx-1 px-2 py-1 max-w-full">
+                        <select name="reqId" id="reqId"
+                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 ">
+                            @each(data in data)
+                            @if(bank.id == selectedValue)
+                            <option selected value="{{ bank.id }}">
+                                <p class="text-gray-700 text-md">{{ bank.bank_name }}</p> : <span
+                                    class="text-blue-600 text-lg">{{ bank.account_holder_name }}</span>
+                            </option>
+                            @else
+                            <option value="{{ bank.id }}">
+                                <p class="text-gray-700 text-md">{{ bank.bank_name}}</p> : <p
+                                    class="text-blue-600 text-lg">{{ bank.account_holder_name }}</p>
+                            </option>
+                            @endif
+                            @end
+                        </select>
+                    </div>
+                </div>
+                <div class="bg-blue-500 text-white rounded-lg font-medium text-lg">
+                    <button type="submit" class="mx-1 px-2 py-1">GET</button>
+                </div>
+            </div>
+        </form> --}}
+
+        <div class="relative overflow-x-auto shadow-md rounded-lg mb-5">
+            <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700 overflow-x-auto">
+                <thead class="text-md text-white uppercase bg-gray-800">
+                    <tr>
+                        <th scope="col" class="px-6 py-3">
+                            Name
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Outlet Name
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Name in Account
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Bank Name
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Payment Method
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Requested Amount
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Fund Requested Time
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Status
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Admin action at
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Action
+                        </th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if(data.length > 0)
+                    @each(d in data)
+                    <tr class="odd:bg-white even:bg-gray-150 border-b dark:border-gray-700">
+                        <td class="px-6 py-4 text-md">
+                            <span class="font-medium text-base text-blue-600 hover:text-gray-700">
+                                {{ d.user.name }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-md">
+                            <span class="text-base text-gray-700">
+                                {{ d.outlet_name }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-md">
+                            <span class="text-base font-semibold text-purple-500">
+                                {{ d.name_in_account }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-md">
+                            <span class="text-base text-orange-500">
+                                {{ d.bank_name }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-md">
+                            <span class="text-base text-indigo-500">
+                                @if(d.payment_method === 'upi')
+                                UPI
+                                @elseif(d.payment_method === 'imps')
+                                IMPS
+                                @elseif(d.payment_method === 'neft')
+                                NEFT
+                                @elseif(d.payment_method === 'rtgs')
+                                RTGS
+                                @elseif(d.payment_method === 'cdm')
+                                CDM
+                                @elseif(d.payment_method === 'third_party_transfer')
+                                Third Party Transfer
+                                @elseif(d.payment_method === 'cash_deposit')
+                                Cash Deposite
+                                @end
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-md">
+                            <span class="text-base text-green-500">
+                                {{ d.requested_amount }}
+                            </span>
+                        </td>
+
+                        <td class="px-6 py-4 text-md">
+                            <span class="text-sm text-yellow-400">
+                                {{ new Date(d.requested_at).toLocaleDateString('en-US', { day: '2-digit', month:
+                                'short',
+                                year: 'numeric' }) + ' ' + new Date(d.requested_at).toLocaleTimeString('en-US', {
+                                hour12: true, hour:
+                                '2-digit', minute: '2-digit', second: '2-digit' }) }}
+                            </span>
+                        </td>
+
+                        <td class="px-2 py-2 text-md">
+                            @if(d.status === 'Approved')
+                            <span class="text-base px-2 py-2 bg-green-500 rounded-lg text-white">
+                                {{ d.status }}
+                            </span>
+                            @elseif(d.status === 'Rejected')
+                            <span class="text-base px-2 py-2 bg-red-500 rounded-lg text-white">
+                                {{ d.status }}
+                            </span>
+                            @elseif(d.status === 'Pending')
+                            <span class="text-base px-2 py-2 bg-yellow-500 rounded-lg text-white">
+                                {{ d.status }}
+                            </span>
+                            @end
+                        </td>
+
+                        <td class="px-6 py-4 text-md">
+                            @if(d.admin_response_at !== null)
+                            <span class="text-sm text-teal-400">
+                                {{ new Date(d.admin_response_at).toLocaleDateString('en-US', { day: '2-digit', month:
+                                'short',
+                                year: 'numeric' }) + ' ' + new Date(d.admin_response_at).toLocaleTimeString('en-US', {
+                                hour12: true, hour:
+                                '2-digit', minute: '2-digit', second: '2-digit' }) }}
+                            </span>
+                            @else
+                            <span class="text-base text-red-600">
+                                Action pending
+                            </span>
+                            @end
+                        </td>
+
+                        <td class=" px-2 py-2 text-sm font-medium whitespace-nowrap">
+                            @if(d.status === "Pending")
+                            <div class="flex justify-center content-center px-2 py-2 rounded-md hover:bg-gray-300">
+                                <!-- Modal toggle -->
+                                <button data-modal-target="select-modal-pass-{{ d.id }}"
+                                    data-modal-toggle="select-modal-pass-{{ d.id }}"
+                                    class="min-w-full max-h-full flex justify-center content-center" type="button">
+                                    <img width="32" height="32"
+                                        src="https://img.icons8.com/external-flaticons-lineal-color-flat-icons/64/external-request-computer-programming-icons-flaticons-lineal-color-flat-icons.png"
+                                        alt="external-request-computer-programming-icons-flaticons-lineal-color-flat-icons" />
+                                </button>
+
+                                <!-- Main modal -->
+                                <div id="select-modal-pass-{{ d.id }}" tabindex="-1" aria-hidden="true"
+                                    class="hidden overflow-y-scroll overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
+                                    <div class="relative p-4 w-full max-w-2xl max-h-full">
+                                        <!-- Modal content -->
+                                        <div class="relative shadow-lg bg-white rounded-lg">
+                                            <!-- Modal header -->
+                                            <div
+                                                class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
+                                                <p class="text-lg font-bold text-orange-500">
+                                                    Approve/Reject fund request
+                                                </p>
+                                                <button type="button"
+                                                    class="text-gray-400 bg-transparent hover:bg-gray-300 hover:text-gray-900 rounded-lg text-sm h-8 w-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white"
+                                                    data-modal-toggle="select-modal-pass-{{ d.id }}">
+                                                    <svg class="w-3 h-3" aria-hidden="true"
+                                                        xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                        viewBox="0 0 14 14">
+                                                        <path stroke="currentColor" stroke-linecap="round"
+                                                            stroke-linejoin="round" stroke-width="2"
+                                                            d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6" />
+                                                    </svg>
+                                                    <span class="sr-only">Close modal</span>
+                                                </button>
+                                            </div>
+                                            <!-- Modal body -->
+                                            <div class="p-4 md:p-5">
+                                                <div class="flex flex-row justify-between m-2 w-full">
+                                                    <p
+                                                        class="text-gray-400 w-1/2 order-1 mr-0 text-lg font-semibold dark:text-gray-400">
+                                                        User:
+                                                    </p>
+                                                    <p
+                                                        class="text-indigo-500 w-1/2 order-last ml-0 text-lg font-semibold underline">
+                                                        {{ d.user.name }}
+                                                    </p>
+                                                </div>
+
+                                                <div class="flex flex-row justify-between m-2 w-full">
+                                                    <p
+                                                        class="text-gray-400 w-1/2 order-1 mr-0 text-lg font-semibold dark:text-gray-400">
+                                                        UTR:
+                                                    </p>
+                                                    <p
+                                                        class="text-teal-500 w-1/2 order-last ml-0 text-lg font-semibold underline">
+                                                        {{ d.utr }}
+                                                    </p>
+                                                </div>
+
+                                                <div class="flex flex-row justify-between m-2 w-full">
+                                                    <p
+                                                        class="text-gray-400 w-1/2 order-1 mr-0 text-lg font-semibold dark:text-gray-400">
+                                                        Requested Amount:
+                                                    </p>
+                                                    <p
+                                                        class="text-rose-400 w-1/2 order-last ml-0 text-lg font-semibold underline">
+                                                        ₹{{ d.requested_amount }}
+                                                    </p>
+                                                </div>
+
+                                                <div class="flex flex-row justify-between m-2 w-full">
+                                                    <p
+                                                        class="text-gray-400 w-1/2 order-1 mr-0 text-lg font-semibold dark:text-gray-400">
+                                                        Mobile no. in bank:
+                                                    </p>
+                                                    <p
+                                                        class="text-cyan-500 w-1/2 order-last ml-0 text-lg font-semibold underline">
+                                                        {{ d.mobile_number_in_bank }}
+                                                    </p>
+                                                </div>
+
+                                                <div class="flex flex-row justify-between m-2 w-full">
+                                                    <p
+                                                        class="text-gray-400 w-1/2 order-1 mr-0 text-lg font-semibold dark:text-gray-400">
+                                                        Amount to transfer:
+                                                    </p>
+                                                    <p
+                                                        class="text-purple-500 w-1/2 order-last ml-0 text-lg font-semibold underline">
+                                                        ₹{{ d.amount_to_transfer }}
+                                                    </p>
+                                                </div>
+
+                                                <form action="{{ route('admin.bank.fund-action') }}" method="post">
+                                                    {{ csrfField() }}
+                                                    <input type="hidden" name="fid" value="{{ d.id }}">
+                                                    <input type="hidden" name="uid" value="{{ d.user_id }}">
+
+                                                    <div class="my-2">
+                                                        <label for="remark"
+                                                            class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Remark</label>
+                                                        <input type="text" id="remark" name="remark"
+                                                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
+                                                            placeholder="Remark" />
+                                                    </div>
+
+                                                    <div class="my-2">
+                                                        <label for="pin"
+                                                            class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Admin
+                                                            Pin</label>
+                                                        <input type="tel" id="pin" name="pin"
+                                                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
+                                                            minlength="6" maxlength="6" pattern="[0-9]*"
+                                                            inputmode="numeric" placeholder="Admin pin" required />
+                                                    </div>
+
+                                                    <div class="m-2">
+                                                        <p
+                                                            class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
+                                                            Status
+                                                        </p>
+                                                        <div class="flex flex-row justify-around items-center">
+                                                            <div class="flex w-16 items-center mb-2">
+                                                                <input id="default-radio-1" type="radio"
+                                                                    value="Rejected" name="status"
+                                                                    class="w-4 h-4 text-red-600 bg-gray-100 border-gray-300 focus:ring-red-500 focus:ring-2">
+                                                                <label for="default-radio-1"
+                                                                    class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                                                    Reject
+                                                                </label>
+                                                            </div>
+                                                            <div class="flex w-16 items-center">
+                                                                <input checked id="default-radio-2" type="radio"
+                                                                    value="Approved" name="status"
+                                                                    class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 focus:ring-green-500 focus:ring-2">
+                                                                <label for="default-radio-2"
+                                                                    class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                                                    Accept
+                                                                </label>
+                                                            </div>
+                                                        </div>
+
+                                                    </div>
+
+                                                    <div class="flex justify-end items-end">
+                                                        <button
+                                                            class="mr-5 m-2 px-5 py-3 bg-blue-600 rounded-lg text-white"
+                                                            type="submit">Submit</button>
+                                                    </div>
+                                                </form>
+
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+
+                            </div>
+                            @else
+                            <div class="flex justify-center content-center px-2 py-2 rounded-md hover:bg-gray-300">
+                                <!-- Modal toggle -->
+                                <button class="min-w-full max-h-full flex justify-center content-center" type="button">
+                                    <img width="32" height="32"
+                                        src="https://img.icons8.com/external-flaticons-lineal-color-flat-icons/64/external-request-computer-programming-icons-flaticons-lineal-color-flat-icons.png"
+                                        alt="external-request-computer-programming-icons-flaticons-lineal-color-flat-icons" />
+                                </button>
+                            </div>
+                            @end
+                        </td>
+
+                    </tr>
+                    @end
+                    @else
+                    <tr>
+                        <td colspan="7" class="h-20">
+                            <div class="bg-gray-300 flex flex-col justify-center items-center">
+                                <div class="w-12 my-2 py-5 h-12 mx-1 shake-img transition transform">
+                                    <img src="https://img.icons8.com/color/64/search--v1.png" alt="search--v1" />
+                                </div>
+
+                                <div class="py-5 my-2">
+                                    <p class="text-xl text-gray-500">
+                                        Requested data not found!!
+                                    </p>
+                                    <p class="text-2xl text-gray-700">
+                                        Please try another options.
+                                    </p>
+                                </div>
+
+                            </div>
+                        </td>
+                    </tr>
+                    @endif
+
+                </tbody>
+
+            </table>
+        </div>
+
+        @endif
+    </section>
+</main>
+
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
+<script src="//unpkg.com/alpinejs" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.bundle.min.js"
+    integrity="sha256-xKeoJ50pzbUGkpQxDYHD7o7hxe0LaOGeguUidbq6vis=" crossorigin="anonymous"></script>
+
+</body>
+
+
+
+</html>

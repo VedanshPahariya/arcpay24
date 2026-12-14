@@ -1,0 +1,214 @@
+@include('pages/apis/page_header')
+<style>
+    /* Apply gray background color to odd rows */
+    tbody tr:nth-child(odd) {
+        background-color: #ffffff;
+    }
+
+    /* Apply white background color to even rows */
+    tbody tr:nth-child(even) {
+        /* background-color: #F3F4F6; */
+        background-color: #f2f4f8;
+    }
+
+    @keyframes shake {
+        0% {
+            transform: translate(0, 0) scale(1);
+        }
+
+        25% {
+            transform: translate(5px, 5px) scale(1.1);
+        }
+
+        50% {
+            transform: translate(0, 0) scale(1);
+        }
+
+        75% {
+            transform: translate(-5px, 5px) scale(1.1);
+        }
+
+        100% {
+            transform: translate(0, 0) scale(1);
+        }
+    }
+
+    .shake-img {
+        animation: shake 1s ease-in-out infinite;
+    }
+</style>
+<section class="mt-5 mb-5 py-3  mx-auto">
+
+    <div class="mt-1 py-5">
+        @flashMessage('notification')
+        @!component('pages/components/toast', { message: $message.message, type: $message.type })
+        @end
+    </div>
+
+    <form action="{{ route('api.report.daybook') }}" method="get">
+        <div class="w-full py-4 md:mb-4 flex md:flex-row flex-col justify-center items-center">
+            <label class="block mx-1 px-2 py-1 mb-2 text-md font-medium text-gray-900" for="lang">
+                <u> Choose date </u>
+            </label>
+            <div class="w-1/3">
+                <div class="mx-1 px-2 py-1 max-w-full">
+
+                    <!-- component -->
+                    <div class="flex flex-row justify-center items-center">
+                        <div class="ml-1" x-data x-init="
+                        flatpickr($refs.dateInput, {
+                        altInput: true,
+                        altFormat: 'F j, Y',
+                        dateFormat: 'Y-m-d'
+                        })">
+                            <input x-ref="dateInput" required type="text" name="date" placeholder="yyyy-mm-dd"
+                                class="w-full rounded-lg border border-gray-200" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-blue-500 text-white rounded-lg font-medium text-lg">
+                <button type="submit" class="mx-1 px-2 py-1">GET</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="mx-2 my-2">
+        <div class="relative mx-2 overflow-x-auto shadow-lg shadow-white rounded-lg mb-5">
+            <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700 overflow-x-auto">
+                <thead class="text-md text-white uppercase bg-gray-800">
+                    <tr>
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                            <div class=" flex justify-center content-center">
+                                S. No.
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                            <div class=" flex justify-center content-center">
+                                Operator name
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                            <div class=" flex justify-center content-center">
+                                Status
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white ">
+                            <div class=" flex justify-center content-center">
+                                Total recharges
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Total amount debited
+                            </div>
+                        </th>
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Total recharge amount
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Avg response time
+                            </div>
+                        </th>
+
+
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @if(val.length > 0)
+                    @each((data, index) in val)
+                    <tr>
+
+                        <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-gray-900 ">{{ index+1 }}.</p>
+                            </div>
+                        </td>
+
+                        <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-purple-500 ">{{ data.operator_name }}</p>
+                            </div>
+                        </td>
+
+                        <td class="px-3 py-2 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium px-2 py-2 rounded-lg text-white 
+                                {{ data.status==="Success"? 'bg-green-400' :data.status==="Pending" ? 'bg-yellow-400'
+                                    : 'bg-rose-500' }} ">{{ data.status }}</p>
+                        </div>
+                    </td>
+
+                    <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
+                                <div class=" flex justify-center content-center">
+                                    <p class="font-medium ">{{ data.total }}</p>
+                                </div>
+                        </td>
+
+                        <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-yellow-400 ">{{ data.total_amount_debited }}</p>
+                            </div>
+                        </td>
+
+                        <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium">{{ data.total_rechrge_amount }}</p>
+                            </div>
+                        </td>
+
+                        <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-gray-700 ">{{ data.average_response_time }} sec</p>
+                            </div>
+                        </td>
+
+
+
+                    </tr>
+                    @end
+                    @else
+                    <tr>
+                        <td colspan="7" class="h-20">
+                            <div class="bg-gray-300 flex flex-col justify-center items-center">
+                                <div class="w-12 my-2 py-5 h-12 mx-1 shake-img transition transform">
+                                    <img src="https://img.icons8.com/color/64/search--v1.png" alt="search--v1" />
+                                </div>
+
+                                <div class="py-5 my-2">
+                                    <p class="text-xl text-gray-500">
+                                        Requested data not found!!
+                                    </p>
+                                    <p class="text-2xl text-gray-700">
+                                        Please try another options.
+                                    </p>
+                                </div>
+
+                            </div>
+                        </td>
+                    </tr>
+                    @endif
+
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+</section>
+
+<script>
+    document.querySelector('.rotate-svg').addEventListener('click', function () {
+        this.classList.toggle('rotate-infinite');
+    });
+
+</script>
+@include('pages/apis/page_footer')

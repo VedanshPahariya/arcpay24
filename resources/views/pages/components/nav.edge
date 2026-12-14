@@ -1,0 +1,319 @@
+<nav class="bg-white min-w-screen shadow-2xl border-gray-200 dark:bg-gray-900 dark:border-gray-700">
+    <div class="min-w-screen-xl flex flex-wrap items-center justify-between mx-auto p-2">
+
+        <a onclick=show() href="/admin" class="px-3 flex items-center space-x-3 rtl:space-x-reverse">
+            <span class="self-center text-xl text-gray-500 font-bold whitespace-nowrap">Zappio Digital</span>
+        </a>
+        <div class="flex flex-row" >
+            <a href="{{ route('admin.live') }}" target="_blank" class="flex items-center space-x-3 rtl:space-x-reverse">
+                <span class="self-center px-3 text-md text-gray-500 font-semibold whitespace-nowrap">
+                    Live
+                </span>
+            </a>
+            <a href="{{ route('admin.pending') }}" target="_blank" class="flex items-center space-x-3 rtl:space-x-reverse">
+                <span class="self-center px-3 text-md text-gray-500 font-semibold whitespace-nowrap">
+                    Pending
+                </span>
+            </a>
+        </div>
+
+
+        <button data-collapse-toggle="navbar-multi-level" type="button"
+            class="inline-flex items-center p-2 w-10 h-10 justify-center text-sm text-gray-500 rounded-lg md:hidden hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600"
+            aria-controls="navbar-multi-level" aria-expanded="false">
+            <span class="sr-only">Open main menu</span>
+            <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 17 14">
+                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M1 1h15M1 7h15M1 13h15" />
+            </svg>
+        </button>
+        <div class="hidden w-full pt-5 px-3 md:block md:w-auto" id="navbar-multi-level">
+            <ul
+                class="flex flex-col font-medium p-4 md:p-0 mt-4 border border-gray-100 rounded-lg bg-gray-50 md:space-x-8 rtl:space-x-reverse md:flex-row md:mt-0 md:border-0 md:bg-white dark:bg-gray-800 md:dark:bg-gray-900 dark:border-gray-700">
+                {{-- Dashboard --}}
+                <li>
+                    <a onclick=show() href="{{ route('admin.dashboard') }}"
+                        class="block py-2 px-3 text-white bg-blue-700 rounded md:bg-transparent md:text-blue-700 md:p-0 md:dark:text-blue-500 dark:bg-blue-600 md:dark:bg-transparent"
+                        aria-current="page">Dashboard</a>
+                </li>
+
+                {{-- User --}}
+                <li>
+                    <button @click="openUser = !openUser" id="dropdownHoverButtonUser"
+                        data-dropdown-toggle="dropdownHoverUser" data-dropdown-trigger="hover"
+                        class="flex items-center justify-between w-full py-2 px-3 text-gray-900 hover:bg-gray-100 md:hover:bg-transparent md:border-0 md:hover:text-blue-700 md:p-0 md:w-auto dark:text-white md:dark:hover:text-blue-500 dark:focus:text-white dark:hover:bg-gray-700 md:dark:hover:bg-transparent"
+                        type="button">User<svg class="w-2.5 h-2.5 ms-3" aria-hidden="true"
+                            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="m1 1 4 4 4-4" />
+                        </svg>
+                    </button>
+
+                    <!-- Dropdown menu -->
+                    <div x-show="openUser" id="dropdownHoverUser"
+                        class="z-10 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-44 dark:bg-gray-700">
+                        <ul class="py-2 text-sm text-gray-700 dark:text-gray-200"
+                            aria-labelledby="dropdownHoverButtonUser">
+                            <li>
+                                <a onclick=show() href="{{ route('admin.user.form') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Create User
+                                </a>
+                            </li>
+                            <li>
+                                <a onclick=show() href="{{ route('admin.user.list') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    User List
+                                </a>
+                            </li>
+                            <li>
+                                <a onclick=show() href="#"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">Customer
+                                    Care</a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+
+                {{-- API --}}
+                <li>
+                    <button @click="openAPI = !openAPI" id="dropdownHoverButtonAPI"
+                        data-dropdown-toggle="dropdownHoverAPI" data-dropdown-trigger="hover"
+                        class="flex items-center justify-between w-full py-2 px-3 text-gray-900 hover:bg-gray-100 md:hover:bg-transparent md:border-0 md:hover:text-blue-700 md:p-0 md:w-auto dark:text-white md:dark:hover:text-blue-500 dark:focus:text-white dark:hover:bg-gray-700 md:dark:hover:bg-transparent"
+                        type="button">API<svg class="w-2.5 h-2.5 ms-3" aria-hidden="true"
+                            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="m1 1 4 4 4-4" />
+                        </svg>
+                    </button>
+
+                    <!-- Dropdown menu -->
+                    <div x-show="openAPI" id="dropdownHoverAPI"
+                        class="z-10 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-44 dark:bg-gray-700">
+                        <ul class="py-2 text-sm text-gray-700 dark:text-gray-200"
+                            aria-labelledby="dropdownHoverButtonAPI">
+                            <li>
+                                <a onclick=show() href="{{ route('admin.rechargeApi.list') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Recharge Apis
+                                </a>
+                            </li>
+                            <li>
+                                <a onclick=show() href="{{ route('admin.rechargeApiOperator.get') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Api Operator Code
+                                </a>
+                            </li>
+                            <hr>
+                            <li>
+                                <a onclick=show() href="{{ route('admin.smsapi.list') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Sms Api
+                                </a>
+                            </li>
+                            <li>
+                                <a onclick=show() href="{{ route('admin.smsapi.logs') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Sms logs
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+
+                {{-- Operator --}}
+                <li>
+                    <button @click="openOperator = !openOperator" id="dropdownHoverButtonOperator"
+                        data-dropdown-toggle="dropdownHoverOperator" data-dropdown-trigger="hover"
+                        class="flex items-center justify-between w-full py-2 px-3 text-gray-900 hover:bg-gray-100 md:hover:bg-transparent md:border-0 md:hover:text-blue-700 md:p-0 md:w-auto dark:text-white md:dark:hover:text-blue-500 dark:focus:text-white dark:hover:bg-gray-700 md:dark:hover:bg-transparent"
+                        type="button">Operator<svg class="w-2.5 h-2.5 ms-3" aria-hidden="true"
+                            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="m1 1 4 4 4-4" />
+                        </svg>
+                    </button>
+
+                    <!-- Dropdown menu -->
+                    <div x-show="openOperator" id="dropdownHoverOperator"
+                        class="z-10 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-44 dark:bg-gray-700">
+                        <ul class="py-2 text-sm text-gray-700 dark:text-gray-200"
+                            aria-labelledby="dropdownHoverButtonOperator">
+                            <li>
+                                <a onclick=show() href="{{ route('admin.operator.list') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Recharge Operator</a>
+                            </li>
+                            <li>
+                                <a onclick=show() href="{{ route('admin.rechargeApiOperator.get') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Api Operator Code</a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+
+                {{-- Commission --}}
+                <li>
+                    <button @click="openCommission = !openCommission" id="dropdownHoverButtonOperator"
+                        data-dropdown-toggle="dropdownHoverCommission" data-dropdown-trigger="hover"
+                        class="flex items-center justify-between w-full py-2 px-3 text-gray-900 hover:bg-gray-100 md:hover:bg-transparent md:border-0 md:hover:text-blue-700 md:p-0 md:w-auto dark:text-white md:dark:hover:text-blue-500 dark:focus:text-white dark:hover:bg-gray-700 md:dark:hover:bg-transparent"
+                        type="button">Commission<svg class="w-2.5 h-2.5 ms-3" aria-hidden="true"
+                            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="m1 1 4 4 4-4" />
+                        </svg>
+                    </button>
+
+                    <!-- Dropdown menu -->
+                    <div x-show="openCommission" id="dropdownHoverCommission"
+                        class="z-10 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-44 dark:bg-gray-700">
+                        <ul class="py-2 text-sm text-gray-700 dark:text-gray-200"
+                            aria-labelledby="dropdownHoverButtonOperator">
+                            <li>
+                                <a onclick=show() href="{{ route('admin.slabmaster.list') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Recharge Slab Master
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+
+                {{-- Report --}}
+                <li>
+                    <button @click="openReport = !openReport" id="dropdownHoverButtonOperator"
+                        data-dropdown-toggle="dropdownHoverReport" data-dropdown-trigger="hover"
+                        class="flex items-center justify-between w-full py-2 px-3 text-gray-900 hover:bg-gray-100 md:hover:bg-transparent md:border-0 md:hover:text-blue-700 md:p-0 md:w-auto dark:text-white md:dark:hover:text-blue-500 dark:focus:text-white dark:hover:bg-gray-700 md:dark:hover:bg-transparent"
+                        type="button">Report<svg class="w-2.5 h-2.5 ms-3" aria-hidden="true"
+                            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="m1 1 4 4 4-4" />
+                        </svg>
+                    </button>
+
+                    <!-- Dropdown menu -->
+                    <div x-show="openReport" id="dropdownHoverReport"
+                        class="z-10 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-44 dark:bg-gray-700">
+                        <ul class="py-2 text-sm text-gray-700 dark:text-gray-200"
+                            aria-labelledby="dropdownHoverButtonOperator">
+                            <li>
+                                <a onclick=show() href="{{ route('admin.report.get') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Recharge report
+                                </a>
+                            </li>
+                            <hr>
+                            <li>
+                                <a onclick=show() href="{{ route('admin.report.opdb') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Daybook-Operator wise</a>
+                            </li>
+                            <li>
+                                <a onclick=show() href="{{ route('admin.report.opdw') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Daybook-Date wise</a>
+                            </li>
+                            <li>
+                                <a onclick=show() href="{{ route('admin.report.opab') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Daybook-API wise</a>
+                            </li>
+                            <hr class="bg-black">
+                            <li>
+                                <a onclick=show() href="{{ route('admin.report.frr') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Fund req report</a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+
+                {{-- Bank --}}
+                <li>
+                    <button @click="openBank = !openBank" id="dropdownHoverButtonOperator"
+                        data-dropdown-toggle="dropdownHoverBank" data-dropdown-trigger="hover"
+                        class="flex items-center justify-between w-full py-2 px-3 text-gray-900 hover:bg-gray-100 md:hover:bg-transparent md:border-0 md:hover:text-blue-700 md:p-0 md:w-auto dark:text-white md:dark:hover:text-blue-500 dark:focus:text-white dark:hover:bg-gray-700 md:dark:hover:bg-transparent"
+                        type="button">Bank<svg class="w-2.5 h-2.5 ms-3" aria-hidden="true"
+                            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="m1 1 4 4 4-4" />
+                        </svg>
+                    </button>
+
+                    <!-- Dropdown menu -->
+                    <div x-show="openBank" id="dropdownHoverBank"
+                        class="z-10 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-44 dark:bg-gray-700">
+                        <ul class="py-2 text-sm text-gray-700 dark:text-gray-200"
+                            aria-labelledby="dropdownHoverButtonOperator">
+                            <li>
+                                <a onclick=show() href="{{ route('admin.bank.fund-request') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Fund Request
+                                </a>
+                            </li>
+                            <li>
+                                <a onclick=show() href="{{ route('admin.bank.list') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Bank Management
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+
+                {{-- Settings --}}
+                <li>
+                    <button @click="openSetting = !openSetting" id="dropdownHoverButtonOperator"
+                        data-dropdown-toggle="dropdownHoverSetting" data-dropdown-trigger="hover"
+                        class="flex items-center justify-between w-full py-2 px-3 text-gray-900 hover:bg-gray-100 md:hover:bg-transparent md:border-0 md:hover:text-blue-700 md:p-0 md:w-auto dark:text-white md:dark:hover:text-blue-500 dark:focus:text-white dark:hover:bg-gray-700 md:dark:hover:bg-transparent"
+                        type="button">Others<svg class="w-2.5 h-2.5 ms-3" aria-hidden="true"
+                            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="m1 1 4 4 4-4" />
+                        </svg>
+                    </button>
+
+                    <!-- Dropdown menu -->
+                    <div x-show="openSetting" id="dropdownHoverSetting"
+                        class="z-10 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-44 dark:bg-gray-700">
+                        <ul class="py-2 text-sm text-gray-700 dark:text-gray-200"
+                            aria-labelledby="dropdownHoverButtonOperator">
+                            <li>
+                                <a onclick=show() href="{{ route('admin.creds') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Change Credentials
+                                </a>
+                            </li>
+                            <li>
+                                <a onclick=show() href="{{ route('admin.info') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Change Info
+                                </a>
+                            </li>
+                            <li>
+                                <a onclick=show() href="{{ route('admin.ip') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    IP Master
+                                </a>
+                            </li>
+                            <li>
+                                <a onclick=show() href="{{ route('admin.bulk-sms') }}"
+                                    class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
+                                    Bulk SMS
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+
+                {{-- Logout --}}
+                <li>
+                    <a onclick=show() href="{{ route('route.logout') }}" class="block py-2 px-3 text-gray-900 rounded md:p-0 "
+                        aria-current="page">Logout</a>
+                </li>
+
+            </ul>
+
+        </div>
+    </div>
+</nav>

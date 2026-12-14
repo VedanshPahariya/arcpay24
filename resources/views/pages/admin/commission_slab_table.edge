@@ -1,0 +1,185 @@
+@include('pages/components/header')
+@if(list.isEmpty)
+<div class="container relative mx-auto flex justify-center items-center min-h-screen">
+    @include('pages/components/empty')
+</div>
+@else
+
+<main>
+    <section class="mt-2 mb-10 py-10 container px-4 mx-auto">
+
+        @flashMessage('notification')
+        <div class="container mt-5 py-5">
+            @!component('pages/components/toast', { message: $message.message, type: $message.type })
+        </div>
+        @end
+
+        <div class="flex flex-col mt-6">
+            <div class="-mx-4 -my-2 sm:-mx-6 lg:-mx-8">
+                <div class="inline-block min-w-full py-2 align-middle md:px-6 lg:px-8">
+                    <div class="overflow-hidden border border-gray-200  md:rounded-lg">
+
+                        <table class="min-w-full divide-y divide-gray-700">
+                            <thead class="bg-gray-700">
+                                <tr>
+                                    <th scope="col"
+                                        class="px-12 py-3.5 text-sm font-normal text-left rtl:text-right text-white">
+                                        Operator Type
+                                    </th>
+
+                                    <th scope="col"
+                                        class="px-12 py-3.5 text-sm font-normal text-left rtl:text-right text-white">
+                                        Operator Code
+                                    </th>
+
+                                    <th scope="col" class="relative py-3.5 px-4">
+                                        <span
+                                            class="px-4 py-3.5 text-sm font-normal text-left rtl:text-right text-white ">
+                                            Operator Name
+                                        </span>
+                                    </th>
+
+                                    <th scope="col" class="relative py-3.5 px-4">
+                                        <span
+                                            class="px-4 py-3.5 text-sm font-normal text-left rtl:text-right text-white ">
+                                            Commission in %
+                                        </span>
+                                    </th>
+
+                                    <th scope="col" class="relative py-3.5 px-4">
+                                        <span
+                                            class="px-4 py-3.5 text-sm font-normal text-left rtl:text-right text-white ">
+                                            Surcharge in %
+                                        </span>
+                                    </th>
+                                </tr>
+                            </thead>
+
+                            <tbody class="min-w-full bg-white divide-y divide-gray-200 ">
+                                @each((data, index) in list)
+                                <tr>
+                                    <td class="px-4 py-4 text-sm font-medium whitespace-nowrap">
+                                        <div>
+                                            <h2 class="font-medium text-gray-800 ">{{ index+1 }}</h2>
+                                        </div>
+                                    </td>
+
+                                    <td class="px-4 py-4 text-sm font-medium  whitespace-nowrap overflow-auto">
+                                        <div>
+                                            <p class="font-medium w-10 text-gray-900 ">{{ data.package_name }}</p>
+                                        </div>
+                                    </td>
+
+                                    <td class="px-4 py-4 text-sm whitespace-nowrap">
+                                        <div>
+
+                                            <h3 class="text-gray-900 px-10"><b>{{ new
+                                                    Date(data.updatedAt).toLocaleString() }}</b></h3>
+                                        </div>
+                                    </td>
+
+                                    <td class="px-4 py-4 text-sm whitespace-nowrap">
+                                        @!component('pages/components/modal_form/01_modal_header')
+                                        @!component('pages/components/modal_form/header_form', {
+                                        actionUrl: route('admin.smsapi.edit'),
+                                        method: "POST",
+                                        form_header: "Edit sms api here"
+                                        })
+                                        @!component('pages/components/modal_form/simple_input', {
+                                        label: "URL",
+                                        type: "text",
+                                        id: "api_url",
+                                        name: "api_url",
+                                        value: data.api_url
+                                        })
+                                        @!component('pages/components/select', {
+                                        label: "SMS types",
+                                        name: "transcation_types",
+                                        id: "transcation_types",
+                                        w: "w-full",
+                                        data: ['All','General','OTP'],
+                                        selectedValue: data.transcation_types
+                                        })
+                                        @!component('pages/components/select', {
+                                        label: "Api Method",
+                                        name: "api_method",
+                                        id: "api_method",
+                                        w: "w-full",
+                                        data: ['GET','POST'],
+                                        selectedValue: data.api_method
+                                        })
+                                        @!component('pages/components/modal_form/simple_input', {
+                                        id: "response_key",
+                                        name: "response_key",
+                                        type: "text",
+                                        label: "Response key",
+                                        value: data.response_key
+                                        })
+                                        @!component('pages/components/modal_form/simple_input', {
+                                        id: "success_codes",
+                                        name: "success_codes[]",
+                                        type: "text",
+                                        label: "Success Codes",
+                                        value: data.success_codes
+                                        })
+                                        @!component('pages/components/modal_form/simple_input', {
+                                        id: "failed_codes",
+                                        name: "failed_codes[]",
+                                        type: "text",
+                                        label: "Failed Codes",
+                                        value: data.failed_codes
+                                        })
+                                        @!component('pages/components/modal_form/footer_form', {
+                                        id: data.id
+                                        })
+                                        @!component('pages/components/modal_form/01_modal_footer')
+                                    </td>
+
+                                    <td class="px-5 mx-4 py-4  text-sm whitespace-nowrap">
+                                        <div
+                                            class="block space-y-4 md:flex md:space-y-0 md:space-x-4 rtl:space-x-reverse">
+                                            <a href="">
+                                                <button
+                                                    class="block w-full md:w-auto text-white bg-white hover:bg-gray-300 focus:ring-2 focus:outline-none focus:ring-gray-500 font-medium rounded-lg text-sm px-5 py-2.5 text-center"
+                                                    type="button">
+                                                    <img src="https://img.icons8.com/?size=128&id=33934&format=png"
+                                                        style="width: 25px; height: 25px;" alt="view more" srcset="">
+                                                </button>
+                                            </a>
+                                        </div>
+                                    </td>
+
+                                </tr>
+                                @end
+
+                            </tbody>
+                        </table>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        @!component('pages/components/table/table_bottom_button', {
+        currentPage: list.currentPage,
+        firstPage: list.firstPage,
+        hasMorePages: list.hasMorePages
+        })
+
+    </section>
+</main>
+@end
+
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
+<script src="//unpkg.com/alpinejs" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.bundle.min.js"
+    integrity="sha256-xKeoJ50pzbUGkpQxDYHD7o7hxe0LaOGeguUidbq6vis=" crossorigin="anonymous"></script>
+
+</body>
+
+
+
+</html>

@@ -1,0 +1,16 @@
+{
+  "extends": "@adonisjs/tsconfig/tsconfig.app.json",
+  "compilerOptions": {
+    "types": [
+      "@adonisjs/core",
+      "@adonisjs/session",
+      "@adonisjs/auth",
+      "@adonisjs/shield",
+      "@adonisjs/cors",
+      "@adonisjs/lucid",
+      "@adonisjs/limiter",
+      "@adonisjs/static",
+      "@adonisjs/vite"
+    ]
+  }
+}

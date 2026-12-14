@@ -1,0 +1,234 @@
+@include('pages/components/header')
+
+
+<main>
+    <section class="mt-1 mb-10 py-2 px-5 mx-auto">
+
+        <div class="container mt-1 py-2">
+            @flashMessage('notification')
+            @!component('pages/components/toast', { message: $message.message, type: $message.type })
+            @end
+        </div>
+
+        <form action="{{ route('admin.rechargeApiOperator.get') }}" method="get">
+            <div class="w-full py-4 md:mb-4 flex md:flex-row flex-col justify-center items-center">
+                <label class="block mx-1 px-2 py-1 mb-2 text-md font-medium text-gray-900" for="lang">
+                    <u> Recharge APIs </u>
+                </label>
+                <div class="w-1/3">
+                    <div class="mx-1 px-2 py-1 max-w-full">
+                        <select name="reqId" id="reqId"
+                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 ">
+                            @each(api in apis)
+                            @if(api.id == selectedValue)
+                            <option selected value="{{ api.id }}">{{ api.name }}</option>
+                            @else
+                            <option value="{{ api.id }}">{{ api.name }}</option>
+                            @endif
+                            @end
+                        </select>
+                    </div>
+                </div>
+                <div class="bg-blue-500 text-white rounded-lg font-medium text-lg">
+                    <button type="submit" class="mx-1 px-2 py-1">GET</button>
+                </div>
+            </div>
+        </form>
+        <div class="flex flex-row justify-center items-center">
+            <p class="text-gray-500 font-semibold m-2 text-pretty">
+                This page is designed for big screens like laptop and desktop. It may misbehave in small screens.
+            </p>
+            <br>
+        </div>
+
+        <div class="relative overflow-x-auto shadow-lg rounded-lg">
+            <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700">
+                <thead class="text-md text-white uppercase bg-gray-800">
+                    <tr>
+                        <th scope="col" class="px-6 py-3">
+                            Index
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Operator Name
+                        </th>
+                        <th scope="col" class="px-6 py-3 flex justify-center items-center">
+                            Operator Code & Other Settings
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if(list.isEmpty)
+                    <div
+                        class="container bg-white rounded-lg mt-1 relative mx-auto flex justify-center items-center min-h-screen">
+                        <br>
+                        @include('pages/components/empty')
+                    </div>
+                    @else
+                    @each((data, index) in list)
+                    <tr class="bg-white border-b border-l border-r border-gray-400">
+                        <td class="px-6 py-4 bg-gradient-to-r from-cyan-300 to-blue-300 text-gray-600">
+                            <b> {{ index + 1 }}. </b>
+                        </td>
+                        <td
+                            class="px-6 py-4 font-bold text-lg bg-gradient-to-r from-blue-300 to-rose-100 text-gray-800">
+                            <u> {{ data.operator_name }} </u>
+                        </td>
+                        <td class="px-6 py-4 ">
+                            <form action="{{ route('admin.rechargeApiOperator.post') }}" method="post">
+                                {{ csrfField() }}
+                                <div class="flex md:flex-row flex-col justify-center items-center">
+                                    <input type="text" name="index" id="index" value="{{ data.id }}" hidden>
+
+                                    <div class="flex flex-col justify-center items-center">
+                                        <div class="my-5 flex flex-col justify-center items-center">
+                                            <p class="font-bold text-lg  text-gray-700">
+                                                Accepted amount setting
+                                            </p>
+                                            <div class="my-3 flex flex-col">
+                                                <ul class="grid w-full gap-6 md:grid-cols-2">
+                                                    <li>
+                                                        @if(data.transcation_rules === 'range' )
+                                                        <input type="radio" id="range" name="transcation_rules"
+                                                            value="range" class="hidden peer" checked required />
+                                                        @else
+                                                        <input type="radio" id="range" name="transcation_rules"
+                                                            value="range" class="hidden peer" required />
+                                                        @endif
+                                                        <label for="range"
+                                                            class="inline-flex items-center justify-between w-full p-5 text-gray-500 bg-white border border-gray-200 rounded-lg cursor-pointer dark:hover:text-gray-300 dark:border-gray-700 dark:peer-checked:text-blue-500 peer-checked:border-blue-600 peer-checked:text-blue-600 hover:text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:bg-gray-800 dark:hover:bg-gray-700">
+                                                            <div class="block">
+                                                                <div class="w-full text-lg font-semibold">Amount Range
+                                                                </div>
+                                                                <div class="w-full">Amount range from min to max range
+                                                                    will be accept.
+                                                                </div>
+                                                            </div>
+                                                        </label>
+                                                    </li>
+                                                    <li>
+                                                        @if(data.transcation_rules === 'choices' )
+                                                        <input type="radio" id="choices" name="transcation_rules"
+                                                            value="choices" class="hidden peer" checked />
+                                                        @else
+                                                        <input type="radio" id="choices" name="transcation_rules"
+                                                            value="choices" class="hidden peer" />
+                                                        @endif
+                                                        <label for="choices"
+                                                            class="inline-flex items-center justify-between w-full p-5 text-gray-500 bg-white border border-gray-200 rounded-lg cursor-pointer dark:hover:text-gray-300 dark:border-gray-700 dark:peer-checked:text-blue-500 peer-checked:border-blue-600 peer-checked:text-blue-600 hover:text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:bg-gray-800 dark:hover:bg-gray-700">
+                                                            <div class="block">
+                                                                <div class="w-full text-lg font-semibold">Amount Choices
+                                                                </div>
+                                                                <div class="w-full">Only selected amounts will be
+                                                                    accept.</div>
+                                                            </div>
+                                                        </label>
+                                                    </li>
+                                                </ul>
+
+                                            </div>
+                                        </div>
+
+                                        <div class="my-5 flex flex-col justify-center items-center">
+                                            <p class="font-bold ml-5 text-lg w-3/5 text-gray-500">
+                                                Min and max range
+                                            </p>
+                                            <div
+                                                class="flex w-3/5 pb-2 flex-col sm:flex-row justify-around bg-blue-300 rounded-lg">
+                                                <div class="p-3 m-1 mx-2">
+                                                    <label for="name" class="block mb-3 text-sm font-medium text-black">
+                                                        Enter min amount
+                                                    </label>
+                                                    <input type="tel" id="min" name="min" value="{{ data.min_range }}"
+                                                        class="block w-full px-4 py-2 text-gray-700 focus:text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                                        maxlength="10" minlength="1" pattern="[0-9]*"
+                                                        inputmode="numeric" required>
+                                                </div>
+                                                <div class="p-3 m-1 mx-2 ">
+                                                    <label for="name" class="block mb-3 text-sm font-medium text-black">
+                                                        Enter max amount
+                                                    </label>
+                                                    <input type="tel" id="max" name="max" value="{{ data.max_range }}"
+                                                        class="block w-full px-4 py-2 text-gray-700 focus:text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                                        maxlength="10" minlength="1" pattern="[0-9]*"
+                                                        inputmode="numeric" required>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="my-5 flex flex-col justify-center items-center">
+                                            <p class="font-bold ml-5 text-lg w-3/5 text-gray-500">
+                                                Amount choices
+                                            </p>
+                                            <div class="flex w-full pb-2 rounded-lg bg-rose-300 flex-row">
+                                                <div class="p-3 w-full m-1 mx-2">
+                                                    <label for="name" class="block mb-3 text-sm font-medium text-black">
+                                                        Enter amount choices, comma seperated
+                                                    </label>
+                                                    @if(data.amount_accepted !==null)
+                                                    <input type="tel" id="amount_choices" name="amount_choices[]"
+                                                        value="{{ data.amount_accepted }}"
+                                                        class="block w-full bg-fuchsia-500 py-2 text-gray-700 focus:text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                                        maxlength="1000" minlength="1" pattern="[0-9, ]*"
+                                                        inputmode="numeric" />
+                                                    @else
+                                                    <input type="tel" id="amount_choices" name="amount_choices[]"
+                                                        placeholder="Enter amount choices"
+                                                        class="block w-full bg-fuchsia-500 py-2 text-gray-700 focus:text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                                        maxlength="1000" minlength="1" pattern="[0-9, ]*"
+                                                        inputmode="numeric" />
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="w-7/12 my-2 items-center ">
+                                            <label for="opCode" class="block mb-1 font-bold ml-2 text-lg text-gray-500">
+                                                Enter Operator Code
+                                            </label>
+                                            <input type="text" id="rechargeApiOperator" name="rechargeApiOperator"
+                                                class="w-full rounded-lg border-gray-300 bg-white p-4 pe-12 text-sm shadow-md focus:ring-gray-600 focus:border-gray-600"
+                                                value="{{ data.operator_code }}" required />
+                                        </div>
+                                        <div class="flex flex-row h-10 w-full justify-end items-center">
+                                            <button class="relative inline-block text-lg group">
+                                                <span
+                                                    class="relative z-10 block px-5 py-3 overflow-hidden font-medium leading-tight text-blue-600 transition-colors duration-300 ease-out border-2 border-blue-800 rounded-lg group-hover:text-white">
+                                                    <span
+                                                        class="absolute inset-0 w-full h-full px-5 py-3 rounded-lg bg-gray-50"></span>
+                                                    <span
+                                                        class="absolute left-0 w-48 h-48 -ml-2 transition-all duration-300 origin-top-right -rotate-90 -translate-x-full translate-y-12 bg-blue-700 group-hover:-rotate-180 ease"></span>
+                                                    <span class="relative">Submit</span>
+                                                </span>
+                                                <span
+                                                    class="absolute bottom-0 right-0 w-full h-12 -mb-1 -mr-1 transition-all duration-200 ease-linear bg-blue-700 rounded-lg group-hover:mb-0 group-hover:mr-0"
+                                                    data-rounded="rounded-lg">
+                                                </span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                        </td>
+
+                    </tr>
+                    @end
+                    @end
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+</main>
+
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
+<script src="//unpkg.com/alpinejs" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.bundle.min.js"
+    integrity="sha256-xKeoJ50pzbUGkpQxDYHD7o7hxe0LaOGeguUidbq6vis=" crossorigin="anonymous"></script>
+
+</body>
+
+
+
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>{{ title }}</title>
+    <meta name="author" content="Zappio Digital">
+    <meta name="description"
+        content="Leading provider of recharge services, multi-recharge solutions, B2B business, and API services. Reliable, fast, and efficient services for all your needs.">
+    <meta name="keywords"
+        content="recharge, multi-recharge, B2B, API services, recharge business, multi-recharge business, business services">
+
+    @vite(['resources/js/app.js'])
+
+    
+    <meta property="og:title" content="Zappio Digital - Recharge & Business Solutions">
+    <meta property="og:description"
+        content="Leading provider of recharge services, multi-recharge solutions, B2B business, and API services. Reliable, fast, and efficient services for all your needs.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://zappiodigital.com/">
+
+    
+
+
+
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.3.1/css/all.css">
+    {{--
+    <link rel="stylesheet" href="https://unpkg.com/tailwindcss@2.2.19/dist/tailwind.min.css" /> --}}
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <!--Replace with your tailwind.css once created-->
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.css" rel="stylesheet" />
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.bundle.min.js"
+        integrity="sha256-xKeoJ50pzbUGkpQxDYHD7o7hxe0LaOGeguUidbq6vis=" crossorigin="anonymous"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/flowbite@2.4.1/dist/flowbite.min.js"></script>
+
+
+</head>
+
+<body class="bg-gray-100 m-0 p-0 font-sans leading-normal tracking-normal mb-2">
+
+    <div id="overlay" class="fixed hidden inset-0 bg-transparent bg-opacity-50 z-50 items-center justify-center">
+        <!-- Loader -->
+        <div class="flex space-x-2 justify-center items-center bg-transparent p-6 rounded-lg ">
+            <span class="sr-only">Loading...</span>
+            <div class="h-8 w-8 bg-gray-800 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+            <div class="h-8 w-8 bg-gray-800 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+            <div class="h-8 w-8 bg-gray-800 rounded-full animate-bounce"></div>
+        </div>
+    </div>
+
+
+    @include('pages/apis/api_navbar.edge')

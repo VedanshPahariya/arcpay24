@@ -1,0 +1,129 @@
+@include('pages/components/header')
+
+<!-- component -->
+<div class="min-h-screen p-6 bg-gray-100 flex items-center justify-center">
+    <div class="container max-w-screen-lg mx-auto">
+        <div>
+            <h2 class="font-semibold pb-3  text-xl text-gray-700">Add api switch to user</h2>
+
+            <div class="bg-white rounded-lg shadow-lg p-4 px-4 md:p-8 mb-6">
+                <main class="flex-grow p-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+
+                        <p class="min-w-full col-span-3 text-lg text-gray-700 font-medium underline">
+                            Unassign
+                        </p>
+
+                        <div class="bg-gray-200 p-4 flex-wrap">
+                            <span class="">Bank Name:</span>
+                            <span class="text-blue-500 underline font-medium"> {{ data.bank_name }} </span>
+                        </div>
+
+                        <div class="bg-gray-200 p-4 flex-wrap">
+                            <span class="">Branch:</span>
+                            <span class="text-blue-500 underline font-medium"> {{ data.branch_name }} </span>
+                        </div>
+
+                        <div class="bg-gray-200 p-4 flex-wrap">
+                            <span class="">Account holder:</span>
+                            <span class="text-blue-500 underline font-medium"> {{ data.account_holder_name }} </span>
+                        </div>
+
+                        <div class="bg-gray-200 p-4 flex-wrap">
+                            <span class="">Account number:</span>
+                            <span class="text-blue-500 underline font-medium"> {{ data.account_number }} </span>
+                        </div>
+
+                        <div class="bg-gray-200 p-4 flex-wrap">
+                            <span class="">Ifsc code:</span>
+                            <span class="text-blue-500 underline font-medium"> {{ data.ifsc_code }} </span>
+                        </div>
+
+                        <p class="min-w-full col-span-3 text-lg text-gray-700 font-medium underline">
+                            Charges
+                        </p>
+
+                        <div class="bg-gray-200 p-4 flex-wrap">
+                            <span class="">Cdm charge:</span>
+                            <span class="text-red-400 font-medium"> {{ data.cdm_charge }} </span>
+                        </div>
+
+                        <div class="bg-gray-200 p-4 flex-wrap">
+                            <span class="">Third party transfer charge:</span>
+                            <span class="text-red-400 font-medium"> {{ data.third_party_transfer_charge }} </span>
+                        </div>
+
+                        <div class="bg-gray-200 p-4 flex-wrap">
+                            <span class="">Cash deposite charge:</span>
+                            <span class="text-red-400 font-medium"> {{ data.cash_deposite_charge }} </span>
+                        </div>
+
+                        <p class="min-w-full col-span-3 text-lg text-gray-700 font-medium underline">
+                            Payment Methods
+                        </p>
+
+                        <div class="bg-gray-200 p-4 flex-wrap">
+                            <span class="">UPI :</span>
+                            <span class="{{ data.upi === 0 ? 'text-red-400' : 'text-green-400' }} font-medium"> {{
+                                data.upi === 0 ? 'Disabled' : 'Enabled' }} </span>
+                        </div>
+
+                        <div class="bg-gray-200 p-4 flex-wrap">
+                            <span class="">IMPS :</span>
+                            <span class="{{ data.imps === 0 ? 'text-red-400' : 'text-green-500' }} font-medium"> {{
+                                data.imps === 0 ? 'Disabled' : 'Enabled' }} </span>
+                        </div>
+
+                        <div class="bg-gray-200 p-4 flex-wrap">
+                            <span class="">NEFT :</span>
+                            <span class="{{ data.neft === 0 ? 'text-red-400' : 'text-green-500' }} font-medium"> {{
+                                data.neft === 0 ? 'Disabled' : 'Enabled' }} </span>
+                        </div>
+
+                        <div class="bg-gray-200 p-4 flex-wrap">
+                            <span class="">RTGS :</span>
+                            <span class="{{ data.rtgs === 0 ? 'text-red-400' : 'text-green-500' }} font-medium"> {{
+                                data.rtgs === 0 ? 'Disabled' : 'Enabled' }} </span>
+                        </div>
+
+                        <div class="bg-gray-200 p-4 flex-wrap">
+                            <span class="">CDM :</span>
+                            <span class="{{ data.cdm === 0 ? 'text-red-400' : 'text-green-500' }} font-medium"> {{
+                                data.cdm === 0 ? 'Disabled' : 'Enabled' }} </span>
+                        </div>
+
+                        <div class="bg-gray-200 p-4 flex-wrap">
+                            <span class="">CDM :</span>
+                            <span class="{{ data.cdm === 0 ? 'text-red-400' : 'text-green-500' }} font-medium"> {{
+                                data.cdm === 0 ? 'Disabled' : 'Enabled' }} </span>
+                        </div>
+
+                        <div class="bg-gray-200 p-4 flex-wrap">
+                            <span class="">Third party transfer :</span>
+                            <span
+                                class="{{ data.third_party_transfer === 0 ? 'text-red-400' : 'text-green-500' }} font-medium">
+                                {{ data.third_party_transfer === 0 ? 'Disabled' : 'Enabled' }} </span>
+                        </div>
+
+                        <div class="bg-gray-200 p-4 flex-wrap">
+                            <span class="">Cash deposite :</span>
+                            <span class="{{ data.cash_deposit === 0 ? 'text-red-400' : 'text-green-500' }} font-medium">
+                                {{ data.cash_deposit === 0 ? 'Disabled' : 'Enabled' }} </span>
+                        </div>
+
+                        @if(data.remark && data.remark !== null)
+                        <p class="min-w-full col-span-3 text-lg text-gray-700 font-medium underline">
+                            Remark : {{ data.remark }}
+                        </p>
+                        @end
+
+                    </div>
+                </main>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+@include('pages/components/footer')

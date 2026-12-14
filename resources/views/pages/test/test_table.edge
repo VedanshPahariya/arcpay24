@@ -1,0 +1,123 @@
+@include('pages/components/header')
+
+@!component('pages/components/table/01_table_empty', {
+isEmpty: list.isEmpty
+})
+
+@!component('pages/components/table/02_table_flash')
+
+@!component('pages/components/table/table_heading', {
+heading: "SMS Api Table",
+subheading: "You can manage all your sms apis from here",
+urlCreate: route('admin.smsapi.createform')
+})
+
+@!component('pages/components/table/table_filter', {
+urlRefresh: route('admin.smsapi.list'),
+filters: [{
+label: "Page Limit",
+id: "pageLimit",
+name: "pageLimit",
+width: 'w-2/3',
+data: [10, 20, 30]
+}],
+currentPage: list.currentPage
+})
+
+@!component('pages/components/table/03_table_th_start')
+
+@!component('pages/components/table/04_table_th_component', {
+w: "w-1/10",
+table_head: "S. No."
+})
+@!component('pages/components/table/04_table_th_component', {
+w: "w-1/5",
+table_head: "URL"
+})
+@!component('pages/components/table/04_table_th_component', {
+w: "w-1/5",
+table_head: "Transaction type"
+})
+@!component('pages/components/table/04_table_th_component', {
+w: "w-1/5",
+table_head: "Edit"
+})
+
+@!component('pages/components/table/05_table_td_start', {
+list: list,
+})
+@!component('pages/components/table/06_table_td_component', {
+value: list,
+property: api_url
+})
+@!component('pages/components/table/06_table_td_component', {
+value: list,
+property: transcation_types
+})
+@!component('pages/components/table/06_table_td_component', {
+value: list,
+property: api_method
+})
+
+<td class=" px-4 py-4 text-sm whitespace-nowrap">
+    {{-- edit --}}
+    @!component('pages/components/edit_modal_start', {
+    title: "Edit sms api"
+    })
+    @!component('pages/components/form/float_form_header', {
+    heading: "Kindly edit here",
+    actionURL: route('admin.smsapi.edit'),
+    method: "POST",
+    id: data.id
+    })
+    @!component('pages/components/form/input.form', {
+    id: "api_url",
+    name: "api_url",
+    type: "text",
+    label: "SMS API URL",
+    value: data.api_url
+    })
+    @!component('pages/components/select', {
+    label: "SMS types",
+    name: "transcation_types",
+    id: "transcation_types",
+    w: "w-full",
+    data: ['All','General','OTP'],
+    selectedValue: data.transcation_types
+    })
+    @!component('pages/components/select', {
+    label: "Api Method",
+    name: "api_method",
+    id: "api_method",
+    w: "w-full",
+    data: ['GET','POST'],
+    selectedValue: data.api_method
+    })
+    @!component('pages/components/form/input.form', {
+    id: "response_key",
+    name: "response_key",
+    type: "text",
+    label: "Response key",
+    value: data.response_key
+    })
+    @!component('pages/components/form/input.form', {
+    id: "success_codes",
+    name: "success_codes[]",
+    type: "text",
+    label: "Success Codes",
+    value: data.success_codes
+    })
+    @!component('pages/components/form/input.form', {
+    id: "failed_codes",
+    name: "failed_codes[]",
+    type: "text",
+    label: "Failed Codes",
+    value: data.failed_codes
+    })
+    @!component('pages/components/form/float_form_footer')
+    @!component('pages/components/edit_modal_end', {
+    id: data.id
+    })
+</td>
+
+@!component('pages/components/table/07_table_td_end')

@@ -1,0 +1,40 @@
+<div class="flex md:h-28 h-50 mx-8 flex-row justify-between">
+    <div class="order-1 flex flex-col justify-center items-center">
+        <h1 class="text-lg font-medium text-gray-800">{{ heading }}</h1>
+
+        <p class="mt-1 text-sm text-gray-500"> {{ subheading }} </p>
+        @if(value)
+        <p class="mt-1 text-md font-semibold font-mono text-gray-700"> {{ title }} :<span class="text-blue-600"> {{
+                value }} </span> </p>
+        @end
+
+    </div>
+
+    <div class="order-last w-1/3 flex-col md:flex-row flex justify-between ">
+
+        <div class="flex order-1 justify-end items-center mx-2 my-2">
+            @if(url2)
+            <button class="shadow-lg">
+                <a class="flex md:flex-row flex-col md:w-40 w-30 p-1 justify-center items-center rounded-md bg-green-700"
+                    href="{{ urlCreate }}">
+                    <span class="font-medium text-white">{{ url2Data }}</span>
+                    <img class="decoration-white mx-1 my-1" width="25" height="25"
+                        src="https://img.icons8.com/plasticine/100/list.png" alt="list" />
+                </a>
+            </button>
+            @end
+
+        </div>
+
+        <div class="order-last flex justify-center items-center mx-2 my-2">
+            <button class="shadow-lg">
+                <a class="flex md:flex-row flex-col md:w-40 w-30 p-1 justify-center items-center rounded-md bg-blue-600"
+                    href="{{ urlCreate }}">
+                    <span class="font-medium text-white">Create new</span>
+                    <img class="decoration-white mx-1 my-1" width="25" height="25"
+                        src="https://img.icons8.com/ffffff/ios-filled/50/pencil--v1.png" alt="pencil--v1" /> </a>
+            </button>
+        </div>
+
+    </div>
+</div>

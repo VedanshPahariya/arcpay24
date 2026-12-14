@@ -1,0 +1,152 @@
+@include('pages/components/header')
+
+
+<main>
+    <section class="mt-2 mb-10 py-2 px-5 mx-auto">
+
+        @!component('pages/components/table/table_heading', {
+        heading: "Slab master table",
+        subheading: "You can manage all your slabs from here",
+        urlCreate: route('admin.slabmaster.form')
+        })
+
+        <div class="container mt-1 py-2">
+            @flashMessage('notification')
+            @!component('pages/components/toast', { message: $message.message, type: $message.type })
+            @end
+        </div>
+
+        @if(slabs.isEmpty)
+        <div class="container bg-white rounded-lg mt-1 relative mx-auto flex justify-center items-center min-h-screen">
+            <br>
+            @include('pages/components/empty')
+        </div>
+        @else
+
+        <form action="{{ route('admin.slabmaster.list') }}" method="get">
+            <div class="w-full py-4 md:mb-4 flex md:flex-row flex-col justify-center items-center">
+                <label class="block mx-1 px-2 py-1 mb-2 text-md font-medium text-gray-900" for="lang">
+                    <u> Recharge APIs </u>
+                </label>
+                <div class="w-1/3">
+                    <div class="mx-1 px-2 py-1 max-w-full">
+                        <select name="reqId" id="reqId"
+                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 ">
+                            @each(slab in slabs)
+                            @if(slab.id == selectedValue)
+                            <option selected value="{{ slab.id }}">{{ slab.package_name }}</option>
+                            @else
+                            <option value="{{ slab.id }}">{{ slab.package_name }}</option>
+                            @endif
+                            @end
+                        </select>
+                    </div>
+                </div>
+                <div class="bg-blue-500 text-white rounded-lg font-medium text-lg">
+                    <button type="submit" class="mx-1 px-2 py-1">GET</button>
+                </div>
+            </div>
+        </form>
+
+        <div class="relative overflow-x-auto shadow-md rounded-lg mb-5">
+            <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700 overflow-x-auto">
+                <thead class="text-md text-white uppercase bg-gray-800">
+                    <tr>
+                        <th scope="col" class="px-6 py-3">
+                            Package Name
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Updated At
+                        </th>
+                        <th scope="col" class="px-6 py-3">
+                            Slabs
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700">
+                        @if(selectedValue)
+                        @each(slab in slabs)
+                        @if(slab.id == selectedValue)
+                        <td class="px-6 py-4 font-medium">
+                            <u> {{ slab.package_name }} </u>
+                        </td>
+                        <td class="px-6 py-4 font-medium">
+                            {{ new Date(slab.updatedAt).toLocaleDateString('en-US', { day: '2-digit', month: 'short',
+                            year: 'numeric' }) + ' ' + new Date(slab.updatedAt).toLocaleTimeString('en-US', { hour12: true, hour:
+                            '2-digit', minute: '2-digit', second: '2-digit' }) }}
+                        </td>
+                        @endif
+                        @end
+                        @endif
+
+                        @if(!selectedValue || selectedValue == null)
+
+                        <td class="px-6 py-4 font-medium">
+                            <u> {{ slabs[0].package_name }} </u>
+                        </td>
+                        <td class="px-6 py-4 font-medium">
+                            {{ new Date(slabs[0].updatedAt).toLocaleDateString('en-US', { day: '2-digit', month: 'short',
+                            year: 'numeric' }) + ' ' + new Date(slabs[0].updatedAt).toLocaleTimeString('en-US', { hour12: true, hour:
+                            '2-digit', minute: '2-digit', second: '2-digit' }) }}
+                        </td>
+                        @endif
+
+
+                        <td class="px-6 py-4 ">
+                            @each((i) in cs)
+                            <form action="{{ route('admin.slabmaster.commission') }}" method="post">
+                                {{ csrfField() }}
+                                <div class="flex w-full flex-row flex-nowrap justify-between items-center border-2 rounded-md border-gray-200 py-5 my-3 px-2 hover:border-gray-400 hover:shadow-lg">
+                                    <input type="text" name="index" id="index" value="{{ i.id }}" hidden>
+                                    <input type="text" name="reqIndex" id="reqIndex" value="{{ selectedValue ? selectedValue : slabs[0].id }}" hidden>
+                                    <div class="w-1/6">
+                                        <p class="text-sm w-full px-4 font-medium text-blue-500 "> {{ i.operator_name }}
+                                        </p>
+                                    </div>
+                                    <div class="w-2/6 items-center px-3 py-2">
+                                        <label for="">Commission</label>
+                                        <input type="text" id="commission" name="commission"
+                                            class="w-full rounded-lg border-gray-300 bg-white p-4 pe-12 text-sm shadow-md focus:ring-gray-600 focus:border-gray-600"
+                                            value="{{ i.commission }}" required />
+                                    </div>
+                                    <div class="w-2/6 items-center px-3 py-2">
+                                        <label for="">Surcharge</label>
+                                        <input type="text" id="surcharge" name="surcharge"
+                                            class="w-full rounded-lg border-gray-300 bg-white p-4 pe-12 text-sm shadow-md focus:ring-gray-600 focus:border-gray-600"
+                                            value="{{ i.surcharge }}" required />
+                                    </div>
+                                    <div class="md:w-1/6 w-5/12 h-full mx-2 flex justify-center items-center">
+                                        <button type="submit">
+                                            <img width="60" height="60"
+                                                src="https://img.icons8.com/bubbles/60/connection-sync.png"
+                                                alt="connection-sync" />
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                            @end
+                        </td>
+                    </tr>
+
+                    @end
+                </tbody>
+            </table>
+        </div>
+
+
+    </section>
+</main>
+
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
+<script src="//unpkg.com/alpinejs" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.bundle.min.js"
+    integrity="sha256-xKeoJ50pzbUGkpQxDYHD7o7hxe0LaOGeguUidbq6vis=" crossorigin="anonymous"></script>
+
+</body>
+
+
+
+</html>

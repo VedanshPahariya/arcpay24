@@ -1,0 +1,507 @@
+@include('pages/apis/page_header')
+<style>
+    /* Apply gray background color to odd rows */
+    tbody tr:nth-child(odd) {
+        background-color: #ffffff;
+    }
+
+    /* Apply white background color to even rows */
+    tbody tr:nth-child(even) {
+        /* background-color: #F3F4F6; */
+        background-color: #f2f4f8;
+    }
+
+
+    [x-cloak] {
+        display: none;
+    }
+
+
+    @keyframes shake {
+        0% {
+            transform: translate(0, 0) scale(1);
+        }
+
+        25% {
+            transform: translate(5px, 5px) scale(1.1);
+        }
+
+        50% {
+            transform: translate(0, 0) scale(1);
+        }
+
+        75% {
+            transform: translate(-5px, 5px) scale(1.1);
+        }
+
+        100% {
+            transform: translate(0, 0) scale(1);
+        }
+    }
+
+    .shake-img {
+        animation: shake 1s ease-in-out infinite;
+    }
+</style>
+<section class="mt-5 mb-5 py-3  mx-auto">
+
+    <div class="mt-1 py-5">
+        @flashMessage('notification')
+        @!component('pages/components/toast', { message: $message.message, type: $message.type })
+        @end
+    </div>
+
+    <div class="mx-2 my-2">
+
+        <div class="flex flex-row my-3 mb-3 mx-2 justify-start items-center">
+            <p class="text-lg font-medium text-pretty text-gray-600">
+                Total Recharges: <span class="text-green-600">{{ res.total }}</span>
+            </p>
+            <hr>
+        </div>
+
+        <div class="w-full my-5 mb-5 mx-2">
+            <form action="{{ route('api.report.get') }}" method="get">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-2 w-full">
+                    <div class="w-4/5">
+                        <label for="Operators" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
+                            Select an operator
+                        </label>
+                        <select id="op" name="op"
+                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500">
+                            <option disabled selected>Choose a operator</option>
+                            @each(op in ops)
+                            <option value="{{ op.id }}">{{ op.operator_name }}</option>
+                            @end
+                        </select>
+                    </div>
+                    <div class="w-4/5">
+                        <label for="Operators" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
+                            Choose status
+                        </label>
+                        <select id="status" name="status"
+                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500">
+                            <option disabled selected>Choose status</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Success">Success</option>
+                            <option value="Failed">Failed</option>
+                            <option value="Disputed">Disputed</option>
+                            <option value="Refunded">Refunded</option>
+                        </select>
+                    </div>
+                    <div class="w-4/5">
+                        <label for="Operators" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
+                            Choose API
+                        </label>
+                        <select id="rec" name="rec"
+                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500">
+                            <option disabled selected>Choose API</option>
+                            @each(re in recs)
+                            <option value="{{ re.id }}">{{ re.name }}</option>
+                            @end
+
+                        </select>
+                    </div>
+                    <div class="w-4/5">
+                        <label for="Operators" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
+                            Choose criteria
+                        </label>
+                        <select id="criteria" name="criteria"
+                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500">
+                            <option disabled selected>Choose Criteria</option>
+                            <option value="Request Id">Request Id</option>
+                            <option value="Vendor Id">Vendor Id</option>
+                            <option value="Live Id">Live Id</option>
+                            <option value="Response Id">Response Id</option>
+                            <option value="Account">Account</option>
+                        </select>
+                    </div>
+                    <div class="w-4/5">
+                        <label for="val" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
+                            Input value
+                        </label>
+                        <input class="w-full border-gray-300 text-pretty rounded-md" type="text" id="val" name="val"
+                            placeholder="Enter value here">
+                    </div>
+                    <div class="w-4/5">
+                        <label for="limit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
+                            Choose Date
+                        </label>
+                        <!-- component -->
+                        <div class="flex flex-row justify-center items-center">
+                            <div class="mr-1" x-data x-init="
+                            flatpickr($refs.dateInput, {
+                            altInput: true,
+                            altFormat: 'F j, Y',
+                            dateFormat: 'Y-m-d'
+                            })">
+                                <input x-ref="dateInput" type="text" name="f" placeholder="From date"
+                                    class="w-full rounded-lg border border-gray-200" />
+                            </div>
+                            <div class="ml-1" x-data x-init="
+                            flatpickr($refs.dateInput, {
+                            altInput: true,
+                            altFormat: 'F j, Y',
+                            dateFormat: 'Y-m-d'
+                            })">
+                                <input x-ref="dateInput" type="text" name="t" placeholder="To date"
+                                    class="w-full rounded-lg border border-gray-200" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-4/5">
+                        <label for="limit" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
+                            Limit
+                        </label>
+                        <select id="limit" name="limit"
+                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500">
+                            <option disabled selected>Choose limit</option>
+                            <option value=10>10</option>
+                            <option value=20>20</option>
+                            <option value=30>30</option>
+                            <option value=50>50</option>
+                            <option value=100>100</option>
+                        </select>
+                    </div>
+                    <div class="w-4/5 flex justify-center items-end">
+                        <button type="submit"
+                            class="text-white w-32 bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 me-2 mb-2 focus:outline-none">
+                            Submit
+                        </button>
+
+                    </div>
+                </div>
+            </form>
+
+        </div>
+
+        <div class="mx-2 overflow-x-auto shadow-lg shadow-white rounded-lg mb-5">
+            <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700 overflow-x-auto">
+                <thead class="text-md text-white uppercase bg-gray-800">
+                    <tr>
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                            <div class=" flex justify-center content-center">
+                                S. No.
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                            <div class=" flex justify-center content-center">
+                                Outlet
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                            <div class=" flex justify-center content-center">
+                                Account
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white ">
+                            <div class=" flex justify-center content-center">
+                                Operator
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Status
+                            </div>
+                        </th>
+
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Request ID
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Live Id
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Response Id
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Debited Amount
+                            </div>
+                        </th>
+                        
+                    
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Amount
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Commission
+                            </div>
+                        </th>
+
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Recharge At
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Last Modified Id
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Mark dispute
+                            </div>
+                        </th>
+
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @if(res.length > 0)
+                    @each((data, index) in res)
+                    <tr>
+
+                        <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-gray-900 ">{{ index+1 }}.</p>
+                            </div>
+                        </td>
+
+                        <td class="px-5 py-4 bg-gray-400 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-white ">{{ data.outlet_name }}</p>
+                            </div>
+                        </td>
+
+                        <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-gray-700 underline ">{{ data.mobile_number }}</p>
+                            </div>
+                        </td>
+
+                        <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-semibold text-pretty text-blue-600 ">{{ data.operator_name }}</p>
+                            </div>
+                        </td>
+
+                        <td class="px-3 py-2 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium px-2 py-2 text-white rounded-lg 
+                                {{ data.status==="Success"?'bg-green-400': data.status==="Pending" ?'bg-yellow-300':
+                                    data.status==="Failed" ?'bg-red-400': data.status==="Disputed"
+                                    ?'bg-gray-600': 'bg-blue-400' }} ">{{ data.status }}</p>
+                            </div>
+                        </td>
+
+                        <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
+                                <div class=" flex justify-center content-center">
+                                    <p class="font-semibold text-blue-500 ">{{ data.request_id }}</p>
+                                </div>
+                        </td>
+
+                        <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-rose-500 ">{{ data.live_id === null ? "": data.live_id ===
+                                    "Null" ? "" : data.live_id }}</p>
+                            </div>
+                        </td>
+
+                        <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium">{{ data.response_id }}</p>
+                            </div>
+                        </td>
+
+                        <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium">{{ data.debited_amount }}</p>
+                            </div>
+                        </td>
+                        
+                        
+
+                        <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium">{{ data.amount }}</p>
+                            </div>
+                        </td>
+
+                        <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-rose-400 ">{{ data.commission }}%</p>
+                            </div>
+                        </td>
+
+                        <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium">{{ new Date(data.createdAt).toLocaleDateString('en-US', { day:
+                                    '2-digit', month: 'short',
+                                    year: 'numeric' }) + ' ' + new Date(data.createdAt).toLocaleTimeString('en-US', {
+                                    hour12: true, hour:
+                                    '2-digit', minute: '2-digit', second: '2-digit' }) }}</p>
+                            </div>
+                        </td>
+
+                        <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-gray-700">{{ new
+                                    Date(data.updatedAt).toLocaleDateString('en-US', { day: '2-digit', month: 'short',
+                                    year: 'numeric' }) + ' ' + new Date(data.updatedAt).toLocaleTimeString('en-US', {
+                                    hour12: true, hour:
+                                    '2-digit', minute: '2-digit', second: '2-digit' }) }}</p>
+                            </div>
+                        </td>
+
+                        <td class="px-3 py-2 text-sm font-medium whitespace-nowrap">
+                            <div class="flex justify-center content-center">
+                                <form action="{{ route('api.report.edit') }}" method="post">
+                                    {{ csrfField() }}
+                                    <input type="hidden" name="uid" value="{{ auth.user.id }}">
+                                    <input type="hidden" name="rid" value="{{ data.id }}">
+                                    <button class="px-2 py-2 rounded-lg bg-gray-200 hover:border-2" type="submit">
+                                        <img src="https://img.icons8.com/arcade/64/edit.png" width="24" height="24"
+                                            alt="edit" srcset="">
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+
+                    </tr>
+                    @end
+                    @else
+                    <tr>
+                        <td colspan="16" class="h-20">
+                            <div class="bg-gray-300 flex flex-col justify-center items-center">
+                                <div class="w-12 my-2 py-5 h-12 mx-1 shake-img transition transform">
+                                    <img src="https://img.icons8.com/color/64/search--v1.png" alt="search--v1" />
+                                </div>
+
+                                <div class="py-5 my-2">
+                                    <p class="text-xl text-gray-500">
+                                        Requested data not found!!
+                                    </p>
+                                    <p class="text-2xl text-gray-700">
+                                        Please try another options.
+                                    </p>
+                                </div>
+
+                            </div>
+                        </td>
+                    </tr>
+                    @endif
+
+                </tbody>
+            </table>
+        </div>
+
+
+        <div class=" flex items-center justify-between mt-6">
+            <a href="?page={{ previous }}"
+                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                    stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 15.75L3 12m0 0l3.75-3.75M3 12h18" />
+                </svg>
+
+                <span>
+                    previous
+                </span>
+            </a>
+
+            <a href="?page={{ next }}"
+                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+                <span>
+                    Next
+                </span>
+
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                    stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 8.25L21 12m0 0l-3.75 3.75M21 12H3" />
+                </svg>
+            </a>
+        </div>
+    </div>
+
+</section>
+
+<script>
+    document.querySelector('.rotate-svg').addEventListener('click', function () {
+        this.classList.toggle('rotate-infinite');
+    });
+    const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+    function app() {
+        return {
+            showDatepicker: false,
+            datepickerValue: '',
+
+            month: '',
+            year: '',
+            no_of_days: [],
+            blankdays: [],
+            days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+
+            initDate() {
+                let today = new Date();
+                this.month = today.getMonth();
+                this.year = today.getFullYear();
+                this.datepickerValue = new Date(this.year, this.month, today.getDate()).toDateString();
+            },
+
+            isToday(date) {
+                const today = new Date();
+                const d = new Date(this.year, this.month, date);
+
+                return today.toDateString() === d.toDateString() ? true : false;
+            },
+
+            getDateValue(date) {
+                let selectedDate = new Date(this.year, this.month, date);
+                this.datepickerValue = selectedDate.toDateString();
+
+                this.$refs.date.value = selectedDate.getFullYear() + "-" + ('0' + selectedDate.getMonth()).slice(-2) + "-" + ('0' + selectedDate.getDate()).slice(-2);
+
+                console.log(this.$refs.date.value);
+
+                this.showDatepicker = false;
+            },
+
+            getNoOfDays() {
+                let daysInMonth = new Date(this.year, this.month + 1, 0).getDate();
+
+                // find where to start calendar day of week
+                let dayOfWeek = new Date(this.year, this.month).getDay();
+                let blankdaysArray = [];
+                for (var i = 1; i <= dayOfWeek; i++) {
+                    blankdaysArray.push(i);
+                }
+
+                let daysArray = [];
+                for (var i = 1; i <= daysInMonth; i++) {
+                    daysArray.push(i);
+                }
+
+                this.blankdays = blankdaysArray;
+                this.no_of_days = daysArray;
+            }
+        }
+    }
+
+</script>
+
+@include('pages/apis/page_footer')

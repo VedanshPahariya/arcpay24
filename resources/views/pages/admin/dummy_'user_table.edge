@@ -1,0 +1,666 @@
+@include('pages/components/header')
+<style>
+    /* Apply gray background color to odd rows */
+    tbody tr:nth-child(odd) {
+        background-color: #ffffff;
+    }
+
+    /* Apply white background color to even rows */
+    tbody tr:nth-child(even) {
+        background-color: #F3F4F6;
+        /* background-color: #DBEAFE; */
+    }
+</style>
+<section class="mt-1 mb-10 py-5  mx-auto">
+
+    <div class="mt-1 py-5">
+        @flashMessage('notification')
+        @!component('pages/components/toast', { message: $message.message, type: $message.type })
+        @end
+    </div>
+
+    @!component('pages/components/table/table_heading', {
+    heading: "User Table",
+    subheading: "You can manage all your users from here",
+    title: "Total Users",
+    value: data.total,
+    urlCreate: route('admin.user.form')
+    })
+
+
+    @if(data.isEmpty)
+    @!component('pages/components/table/01_table_empty', {
+    isEmpty: data.isEmpty
+    })
+    @else
+
+    @!component('pages/components/table/table_filter', {
+    urlRefresh: route('admin.user.list'),
+    filters: [
+    {
+    label: "Page Limit",
+    id: "limit",
+    name: "limit",
+    width: 'md:w-1/5 w-full',
+    data: [10, 20, 30]
+    },
+    {
+    label: "KYC status",
+    id: "kyc",
+    name: "kyc",
+    width: 'md:w-1/5 w-full',
+    data: [ 'all', 'not verified', 'verified', 'pending', 'rejected']
+    },
+    {
+    label: "Search",
+    id: "search",
+    name: "search",
+    width: 'md:w-1/5 w-full',
+    data: [ 'all', 'name', 'phone', 'outlet' ]
+    },
+    ],
+    searchs: [
+    {
+    width: 'md:w-1/5 w-full',
+    label: 'Search Query',
+    name: 'searchQuery',
+    id: 'searchQuery',
+    }
+    ],
+    currentPage: data.currentPage
+    })
+
+
+    <div class="flex flex-col mt-6">
+        <div class="-mx-4 -my-2 sm:-mx-6 lg:-mx-8">
+            <div class="inline-block min-w-full py-2 align-middle md:px-6 lg:px-8">
+                <div class="overflow-hidden border border-gray-200  md:rounded-lg">
+
+                    <table class="min-w-full divide-y divide-gray-700 shadow-md shadow-white">
+                        <thead class="bg-gray-700">
+                            <tr>
+                                <th scope="col"
+                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                                    <div class=" flex justify-center content-center">
+                                        S. No.
+                                    </div>
+                                </th>
+
+                                <th scope="col"
+                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                                    <div class=" flex justify-center content-center">
+                                        Name
+                                    </div>
+                                </th>
+
+                                <th scope="col"
+                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                                    <div class=" flex justify-center content-center">
+                                        Phone
+                                    </div>
+                                </th>
+
+                                <th scope="col"
+                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white ">
+                                    <div class=" flex justify-center content-center">
+                                        Outlet
+                                    </div>
+                                </th>
+
+                                <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                                    <div class=" flex justify-center content-center">
+                                        Balance
+                                    </div>
+                                </th>
+
+                                <th scope="col"
+                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                                    <div class=" flex justify-center content-center">
+                                        Slab
+                                    </div>
+                                </th>
+
+                                <th scope="col"
+                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                                    <div class=" flex justify-center content-center">
+                                        KYC
+                                    </div>
+                                </th>
+
+                                <th scope="col"
+                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                                    <div class=" flex justify-center content-center">
+                                        Edit
+                                    </div>
+                                </th>
+
+                                <th scope="col"
+                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                                    <div class=" flex justify-center content-center">
+                                        Wallet
+                                    </div>
+                                </th>
+
+                                <th scope="col"
+                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                                    <div class=" flex justify-center content-center">
+                                        Password
+                                    </div>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            @each((user, index) in data)
+                            <tr>
+
+                                <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                                    <div class=" flex justify-center content-center">
+                                        <p class="font-medium text-gray-600 ">{{ index+1 }}.</p>
+                                    </div>
+                                </td>
+
+                                <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                                    <div class=" flex justify-center content-center">
+                                        <p class="font-medium text-gray-800 ">{{ user.name }}</p>
+                                    </div>
+                                </td>
+
+                                <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                                    <div class=" flex justify-center content-center">
+                                        <p class="font-medium text-gray-800 ">{{ user.phone }}</p>
+                                    </div>
+                                </td>
+
+                                <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                                    <div class=" flex justify-center content-center">
+                                        <p class="font-medium text-gray-800 ">{{ user.outlet }}</p>
+                                    </div>
+                                </td>
+
+                                <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                                    <div class=" flex justify-center content-center">
+                                        <p class="font-medium text-blue-500 ">{{ user.wallet.balance }} </p> /
+                                        <p class="font-medium text-red-500 "> {{ user.wallet.capping }}</p>
+                                    </div>
+                                </td>
+
+                                <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                                    <div class=" flex justify-center content-center">
+                                        <p class="font-medium text-gray-800 ">{{ user.slab.package_name }}</p>
+                                    </div>
+                                </td>
+
+                                <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                                    <div class=" flex justify-center content-center">
+                                        <p class="font-medium {{ user.kyc_status === "not verified" ? 'text-red-500' :
+                                            user.kyc_status==="verified" ? 'text-green-400' :
+                                            user.kyc_status==="pending" ? 'text-blue-400'
+                                            : 'text-yellow-500 font-medium' }} ">{{ user.kyc_status }}</p>
+                                    </div>
+                                </td>
+
+                                <td class=" px-2 py-2 text-sm font-medium whitespace-nowrap">
+                                            {{-- edit --}}
+                                            @!component('pages/components/modal_form/01_modal_header', {
+                                                id: user.id
+                                            })
+                                            @!component('pages/components/modal_form/header_form', {
+                                            actionUrl: route('admin.user.modify'),
+                                            method: "POST",
+                                            form_header: "Edit User here"
+                                            })
+                                            <div class="min-w-full flex flex-col md:flex-row" >
+                                                <div class="md:w-5/12 w-full" >
+                                                @!component('pages/components/modal_form/simple_input', {
+                                                    id: "name",
+                                                    name: "name",
+                                                    type: "text",
+                                                    label: "User's Name",
+                                                    value: user.name
+                                                })
+                                                </div>
+                                                <div class="md:w-5/12 w-full" >
+                                                @!component('pages/components/modal_form/phone_input', {
+                                                    id: "phone",
+                                                    name: "phone",
+                                                    type: "tel",
+                                                    label: "Phone Number",
+                                                    value: user.phone,
+                                                    maxl: 10,
+                                                    minl: 10
+                                                })
+                                                </div>
+                                            </div>
+                                            <div class="min-w-full flex flex-col md:flex-row" >
+                                                <div class="md:w-5/12 w-full" >
+                                                @!component('pages/components/modal_form/simple_input', {
+                                                    id: "email",
+                                                    name: "email",
+                                                    type: "email",
+                                                    label: "User's Email",
+                                                    value: user.email
+                                                })
+                                                </div>
+                                                <div class="md:w-5/12 w-full" >
+                                                @!component('pages/components/modal_form/phone_input', {
+                                                    id: "pincode",
+                                                    name: "pincode",
+                                                    type: "tel",
+                                                    label: "Pincode",
+                                                    value: user.pincode,
+                                                    maxl: 6,
+                                                    minl: 6
+                                                })
+                                                </div>
+                                            </div>
+                                            <div class="min-w-full flex flex-col md:flex-row" >
+                                                <div class="md:w-5/12 w-full" >
+                                                @!component('pages/components/modal_form/simple_input', {
+                                                    id: "outlet",
+                                                    name: "outlet",
+                                                    type: "text",
+                                                    label: "Outlet",
+                                                    value: user.outlet
+                                                })
+                                                </div>
+                                                <div class="md:w-5/12 w-full" >
+                                                    @!component('pages/components/modal_form/simple_input', {
+                                                        id: "gstnumber",
+                                                        name: "gstnumber",
+                                                        type: "text",
+                                                        label: "GST Number",
+                                                        value: user.gstnumber,
+                                                        minl: 15,
+                                                        maxl: 15
+                                                    })
+                                                </div>
+                                            </div>
+                                            <div class="min-w-full flex flex-col md:flex-row justify-end" >
+                                                <div class="md:w-5/12 w-full" >
+                                                    @!component('pages/components/modal_form/simple_input', {
+                                                        id: "pin",
+                                                        name: "pin",
+                                                        type: "text",
+                                                        label: "Admin pin",
+                                                    })
+                                                </div>
+                                            </div>
+                                            @!component('pages/components/modal_form/footer_form', {
+                                            id: user.id
+                                            })
+                                            @!component('pages/components/modal_form/01_modal_footer')
+                                            {{-- edit --}}
+                                </td>
+
+                                <td class=" px-2 py-2 text-sm font-medium whitespace-nowrap">
+                                    <div
+                                        class="flex justify-center content-center px-2 py-2 rounded-md hover:bg-gray-300">
+                                        <!-- Modal toggle -->
+                                        <button data-modal-target="select-modal-{{ user.id }}"
+                                            data-modal-toggle="select-modal-{{ user.id }}"
+                                            class="min-w-full max-h-full flex justify-center content-center"
+                                            type="button">
+                                            <img width="24" height="24"
+                                                src="https://img.icons8.com/office/16/wallet.png" alt="wallet" />
+                                        </button>
+
+                                        <!-- Main modal -->
+                                        <div id="select-modal-{{ user.id }}" tabindex="-1" aria-hidden="true"
+                                            class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
+                                            <div class="relative p-4 w-full max-w-md max-h-full">
+                                                <!-- Modal content -->
+                                                <div class="relative bg-white rounded-lg shadow dark:bg-gray-700">
+                                                    <!-- Modal header -->
+                                                    <div
+                                                        class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
+                                                        <p class="text-lg font-bold text-blue-500">
+                                                            Add balance and capping
+                                                        </p>
+                                                        <button type="button"
+                                                            class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm h-8 w-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white"
+                                                            data-modal-toggle="select-modal-{{ user.id }}">
+                                                            <svg class="w-3 h-3" aria-hidden="true"
+                                                                xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                                viewBox="0 0 14 14">
+                                                                <path stroke="currentColor" stroke-linecap="round"
+                                                                    stroke-linejoin="round" stroke-width="2"
+                                                                    d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6" />
+                                                            </svg>
+                                                            <span class="sr-only">Close modal</span>
+                                                        </button>
+                                                    </div>
+                                                    <!-- Modal body -->
+                                                    <div class="p-4 md:p-5">
+                                                        <p class="text-gray-500 dark:text-gray-400 mb-4">
+                                                            {{ user.name }}
+                                                        </p>
+                                                        <form action="{{ route('admin.user.wallet') }}" method="post">
+                                                            {{ csrfField() }}
+                                                            <ul class="space-y-4 mb-4">
+                                                                <input type="hidden" name="id" value="{{ user.id }}">
+                                                                <li class="flex flex-col">
+                                                                    <label for="Balance"
+                                                                        class="text-gray-700 text-lg py-1">
+                                                                        Wallet balance: <span
+                                                                            class="text-gray-500 text-md">
+                                                                            {{ user.wallet.balance }}
+                                                                        </span>
+                                                                    </label>
+                                                                    <div class="flex px-3 py-2">
+                                                                        <div class="flex items-center me-4">
+                                                                            <input id="add" type="radio" value="add"
+                                                                                name="balAction"
+                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500">
+                                                                            <label for="inline-radio"
+                                                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                                                                Add
+                                                                            </label>
+                                                                        </div>
+                                                                        <div class="flex items-center me-4">
+                                                                            <input id="withdraw" type="radio"
+                                                                                value="withdraw" name="balAction"
+                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                                            <label for="inline-checked-radio"
+                                                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                                                                Withdraw
+                                                                            </label>
+                                                                        </div>
+                                                                        <div class="flex items-center me-4">
+                                                                            <input checked id="noAction" type="radio"
+                                                                                value="noAction" name="balAction"
+                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                                            <label for="inline-checked-radio"
+                                                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                                                                No Action
+                                                                            </label>
+                                                                        </div>
+                                                                    </div>
+                                                                    <input
+                                                                        class="w-full text-lg font-semibold rounded-md px-5 py-2"
+                                                                        placeholder="0" type="number" name="balance"
+                                                                        id="balance" min="0" required>
+                                                                </li>
+                                                                <li class="flex flex-col">
+                                                                    <label for="Capping"
+                                                                        class="text-gray-700 text-lg py-2">
+                                                                        Capping: <span class="text-gray-500 text-md">
+                                                                            {{ user.wallet.capping }}
+                                                                        </span>
+                                                                    </label>
+                                                                    <div class="flex px-3 py-3">
+                                                                        <div class="flex items-center me-4">
+                                                                            <input id="add" type="radio" value="add"
+                                                                                name="capAction"
+                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                                            <label for="inline-radio"
+                                                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                                                                Add
+                                                                            </label>
+                                                                        </div>
+                                                                        <div class="flex items-center me-4">
+                                                                            <input id="withdraw" type="radio"
+                                                                                value="withdraw" name="capAction"
+                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                                            <label for="inline-checked-radio"
+                                                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                                                                Withdraw
+                                                                            </label>
+                                                                        </div>
+                                                                        <div class="flex items-center me-4">
+                                                                            <input checked id="noAction" type="radio"
+                                                                                value="noAction" name="capAction"
+                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                                            <label for="inline-radio"
+                                                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                                                                No Action
+                                                                            </label>
+                                                                        </div>
+                                                                    </div>
+                                                                    <input
+                                                                        class="w-full text-lg font-semibold rounded-md px-5 py-2"
+                                                                        value="0" type="number" name="capping"
+                                                                        id="capping" min="0" required>
+                                                                </li>
+                                                                <li class="flex flex-col">
+                                                                    <label for="Capping"
+                                                                        class="text-gray-700 text-lg py-2">Pin</label>
+                                                                    <input
+                                                                        class="w-full text-lg font-semibold rounded-md px-5 py-2"
+                                                                        type="number" name="pin" id="pin"
+                                                                        placeholder="Enter admin pin" minlength="6"
+                                                                        maxlength="6" required>
+                                                                </li>
+                                                            </ul>
+
+                                                            <button type="submit"
+                                                                class="text-white inline-flex w-full justify-center bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center ">
+                                                                Submit
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+
+                                    </div>
+                                </td>
+
+                                <td class=" px-2 py-2 text-sm font-medium whitespace-nowrap">
+                                    <div
+                                        class="flex justify-center content-center px-2 py-2 rounded-md hover:bg-gray-300">
+                                        <!-- Modal toggle -->
+                                        <button data-modal-target="select-modal-c-{{ user.id }}"
+                                            data-modal-toggle="select-modal-c-{{ user.id }}"
+                                            class="min-w-full max-h-full flex justify-center content-center"
+                                            type="button">
+                                            <img width="24" height="24"
+                                                src="https://img.icons8.com/dusk/64/keyhole-shield.png"
+                                                alt="keyhole-shield" />
+                                        </button>
+
+                                        <!-- Main modal -->
+                                        <div id="select-modal-c-{{ user.id }}" tabindex="-1" aria-hidden="true"
+                                            class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
+                                            <div class="relative p-4 w-full max-w-md max-h-full">
+                                                <!-- Modal content -->
+                                                <div class="relative bg-white rounded-lg shadow dark:bg-gray-700">
+                                                    <!-- Modal header -->
+                                                    <div
+                                                        class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
+                                                        <p class="text-lg font-bold text-blue-500">
+                                                            Change password and pin
+                                                        </p>
+                                                        <button type="button"
+                                                            class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm h-8 w-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white"
+                                                            data-modal-toggle="select-modal-c-{{ user.id }}">
+                                                            <svg class="w-3 h-3" aria-hidden="true"
+                                                                xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                                viewBox="0 0 14 14">
+                                                                <path stroke="currentColor" stroke-linecap="round"
+                                                                    stroke-linejoin="round" stroke-width="2"
+                                                                    d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6" />
+                                                            </svg>
+                                                            <span class="sr-only">Close modal</span>
+                                                        </button>
+                                                    </div>
+                                                    <!-- Modal body -->
+                                                    <div class="p-4 md:p-5">
+                                                        <p class="text-gray-500 dark:text-gray-400 mb-4">
+                                                            {{ user.name }}
+                                                        </p>
+                                                        <form action="{{ route('admin.user.pass') }}" method="post">
+                                                            {{ csrfField() }}
+                                                            <ul class="space-y-4 mb-4">
+                                                                <input type="hidden" name="id" value="{{ user.id }}">
+                                                                <li class="flex flex-col"
+                                                                    x-data="{ passAction: 'noAction' }">
+                                                                    <label for="pin"
+                                                                        class="text-gray-700 text-lg py-2">
+                                                                        Password: <span class="text-gray-500 text-md">
+                                                                            {{ user.password }}
+                                                                        </span>
+                                                                    </label>
+                                                                    <div class="flex px-3 py-3">
+                                                                        <div class="flex items-center me-4">
+                                                                            <input id="change" type="radio"
+                                                                                value="change" name="passAction"
+                                                                                @click="passAction = 'change'"
+                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                                            <label for="inline-radio"
+                                                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                                                                Change
+                                                                            </label>
+                                                                        </div>
+                                                                        <div class="flex items-center me-4">
+                                                                            <input checked id="noAction" type="radio"
+                                                                                value="noAction" name="passAction"
+                                                                                @click="passAction = 'noAction'"
+                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300">
+                                                                            <label for="inline-radio"
+                                                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                                                                No Action
+                                                                            </label>
+                                                                        </div>
+                                                                    </div>
+                                                                    <input
+                                                                        class="w-full text-lg font-semibold rounded-md px-5 py-2"
+                                                                        type="text" name="password"
+                                                                        placeholder="Enter new password" id="password"
+                                                                        minlength="6" maxlength="16"
+                                                                        x-bind:disabled="passAction === 'noAction'"
+                                                                        x-bind:required="passAction === 'change'">
+                                                                </li>
+                                                                <li class="flex flex-col"
+                                                                    x-data="{ pinAction: 'noAction' }">
+                                                                    <label for="pin"
+                                                                        class="text-gray-700 text-lg py-2">
+                                                                        Pin: <span class="text-gray-500 text-md">
+                                                                            {{ user.pin }}
+                                                                        </span>
+                                                                    </label>
+                                                                    <div class="flex px-3 py-3">
+                                                                        <div class="flex items-center me-4">
+                                                                            <input id="change" type="radio"
+                                                                                value="change" name="pinAction"
+                                                                                @click="pinAction = 'change'"
+                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                                            <label for="inline-radio"
+                                                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                                                                Change
+                                                                            </label>
+                                                                        </div>
+                                                                        <div class="flex items-center me-4">
+                                                                            <input checked id="noAction" type="radio"
+                                                                                value="noAction" name="pinAction"
+                                                                                @click="pinAction = 'noAction'"
+                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300">
+                                                                            <label for="inline-radio"
+                                                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                                                                No Action
+                                                                            </label>
+                                                                        </div>
+                                                                    </div>
+                                                                    <input
+                                                                        class="w-full text-lg font-semibold rounded-md px-5 py-2"
+                                                                        type="text" name="pin"
+                                                                        placeholder="Enter new pin" id="pin"
+                                                                        minlength="6" maxlength="6"
+                                                                        x-bind:disabled="pinAction === 'noAction'"
+                                                                        x-bind:required="pinAction === 'change'">
+                                                                </li>
+
+                                                                <li class="flex flex-col">
+                                                                    <label for="Capping"
+                                                                        class="text-gray-700 text-lg py-2">Pin</label>
+                                                                    <input
+                                                                        class="w-full text-lg font-semibold rounded-md px-5 py-2"
+                                                                        type="text" name="upin" id="upin"
+                                                                        placeholder="Enter admin pin" minlength="6"
+                                                                        maxlength="6" required>
+                                                                </li>
+                                                            </ul>
+
+                                                            <button type="submit"
+                                                                class="text-white inline-flex w-full justify-center bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center ">
+                                                                Submit
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+
+                                    </div>
+                                </td>
+
+
+                            </tr>
+                            @end
+
+                        </tbody>
+                    </table>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class=" flex items-center justify-between mt-6">
+        <a href="{{ previousPageUrl === undefined ? '#' : previousPageUrl }}"
+            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 15.75L3 12m0 0l3.75-3.75M3 12h18" />
+            </svg>
+
+            <span>
+                previous
+            </span>
+        </a>
+
+        <a href="{{ nextPageUrl === undefined ? '#' : nextPageUrl }}"
+            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+            <span>
+                Next
+            </span>
+
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 8.25L21 12m0 0l-3.75 3.75M21 12H3" />
+            </svg>
+        </a>
+    </div>
+
+    @end
+
+
+</section>
+
+<script>
+    function handlePinChange(radio) {
+        var pinInput = document.getElementById('pin');
+        if (radio.value === 'change') {
+            pinInput.disabled = false;
+            pinInput.required = true;
+        } else {
+            pinInput.disabled = true;
+            pinInput.required = false;
+        }
+    }
+    function handlePassChange(radio) {
+        var passInput = document.getElementById('password');
+        if (radio.value === 'change') {
+            passInput.disabled = false;
+            passInput.required = true;
+        } else {
+            passInput.disabled = true;
+            passInput.required = false;
+        }
+    }
+
+</script>
+
+
+@include('pages/components/footer')

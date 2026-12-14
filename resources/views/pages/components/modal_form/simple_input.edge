@@ -1,0 +1,9 @@
+<div class="mx-1 px-2 py-3" >
+    <label for="{{ label }}" class="text-sm font-medium text-gray-900">{{ label }}</label>
+
+    <div class="relative">
+        <input type="{{ type }}" id="{{ id }}" name="{{ name }}" class="w-full rounded-lg border-gray-200 p-4 pe-12 text-sm shadow-sm"
+            placeholder="{{ placeHolder ? placeHolder : "" }}" value="{{ value ? value : '' }}"
+            minlength="{{ minl ? minl: '' }}" maxlength="{{ maxl ? maxl : '' }}" {{ required ? required : ''}}/>
+    </div>
+</div>

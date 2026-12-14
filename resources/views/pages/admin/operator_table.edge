@@ -1,0 +1,323 @@
+@include('pages/components/header')
+<main>
+
+    <section class="mt-1 mb-10 py-3 container px-4 mx-auto">
+
+        <div class="container mt-1 py-2">
+            @flashMessage('notification')
+            @component('pages/components/toast', { message: $message.message, type: $message.type })
+            @endcomponent
+            @end
+        </div>
+
+        @!component('pages/components/table/table_heading', {
+        heading: "Operator Api Table",
+        subheading: "You can manage all your operators from here",
+        urlCreate: route('admin.operator.form')
+        })
+
+        @if(operators.isEmpty)
+        @!component('pages/components/table/01_table_empty', {
+        isEmpty: operators.isEmpty
+        })
+        @else
+
+        @!component('pages/components/table/table_filter', {
+        urlRefresh: route('admin.operator.list'),
+        filters: [
+        {
+        label: "Page Limit",
+        id: "pageLimit",
+        name: "pageLimit",
+        width: 'md:w-1/3 w-full',
+        data: [10, 20, 30]
+        },
+        {
+        label: "Operator Type",
+        id: "opType",
+        name: "opType",
+        width: 'md:w-1/3 w-full',
+        data: ['All','Prepaid', 'Postpaid', 'DTH']
+        },
+        {
+        label: "Operator - up/down",
+        id: "opStatus",
+        name: "opStatus",
+        width: 'md:w-1/3 w-full',
+        data: ['All','Up', 'Down']
+        },
+        ],
+        currentPage: operators.currentPage
+        })
+
+        <div class="flex flex-col mt-6">
+            <div class="-mx-4 -my-2 sm:-mx-6 lg:-mx-8">
+                <div class="inline-block min-w-full py-2 align-middle md:px-6 lg:px-8">
+                    <div class="overflow-hidden border border-gray-200  md:rounded-lg">
+
+                        <table class="min-w-full divide-y divide-gray-700">
+                            <thead class="bg-gray-700">
+                                <tr>
+                                    <th scope="col"
+                                        class="px-12 py-3.5 text-sm font-normal text-left rtl:text-right text-white">
+                                        S. No.
+                                    </th>
+
+                                    <th scope="col"
+                                        class="px-12 py-3.5 text-sm font-normal text-left rtl:text-right text-white">
+                                        Operator Name
+                                    </th>
+
+                                    <th scope="col"
+                                        class="px-12 py-3.5 text-sm font-normal text-left rtl:text-right text-white">
+                                        Operator Down
+                                    </th>
+
+                                    <th scope="col"
+                                        class="px-4 py-3.5 text-sm font-normal text-left rtl:text-right text-white ">
+                                        Operator Code
+                                    </th>
+
+                                    <th scope="col"
+                                        class="px-4 py-3.5 text-sm font-normal text-left rtl:text-right text-white ">
+                                        Operator Type</th>
+
+                                    <th scope="col" class="relative py-3.5 px-4">
+                                        <span
+                                            class="px-4 py-3.5 text-sm font-normal text-left rtl:text-right text-white ">Edit</span>
+                                    </th>
+
+                                    <th scope="col" class="relative py-3.5 px-4">
+                                        <span
+                                            class="px-4 py-3.5 text-sm font-normal text-left rtl:text-right text-white ">APIs</span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                @each((operator, index) in operators)
+                                <tr>
+                                    <td class="px-4 py-4 text-sm font-medium whitespace-nowrap">
+                                        <div>
+                                            <h2 class="font-medium text-gray-800 ">{{ index+1 }}</h2>
+                                        </div>
+                                    </td>
+
+                                    <td class="px-4 py-4 text-sm font-medium whitespace-nowrap">
+                                        <div>
+                                            <h2 class="font-medium text-gray-800 ">{{ operator.operator_name }}</h2>
+                                        </div>
+                                    </td>
+                                    {{-- toggle switch start --}}
+                                    <td class="px-12 py-4 text-sm font-medium whitespace-nowrap">
+                                        <div x-data="{ switchOn: {{ operator.operator_down }}, operatorId: {{ operator.id }} }"
+                                            class="flex content-center items-center justify-center space-x-2">
+                                            <input id="thisId" type="checkbox" name="switch" class="hidden"
+                                                :checked="switchOn">
+
+                                            <form method="POST" action="{{ route('admin.operator.edit') }}">
+                                                {{ csrfField() }}
+                                                <input type="hidden" name="id" value="{{ operator.id }}">
+                                                <button x-ref="switchButton" type="submit"
+                                                    :class="switchOn ? 'bg-red-500' : 'bg-green-500'"
+                                                    class="relative inline-flex h-6 py-0.5 ml-4 focus:outline-none rounded-full w-10"
+                                                    x-cloak>
+                                                    <span :class="switchOn ? 'translate-x-[18px]' : 'translate-x-0.5'"
+                                                        class="w-5 h-5 duration-200 ease-in-out bg-white rounded-full shadow-md"></span>
+                                                </button>
+                                            </form>
+
+                                            <label @click="$refs.switchButton.click(); $refs.switchButton.focus()"
+                                                :id="$id('switch')"
+                                                :class="{ 'text-red-500': switchOn, 'text-green-500': !switchOn }"
+                                                class="text-sm select-none" x-cloak>
+                                                <b>
+                                                    {{ operator.operator_down === 1 ? 'down 🥺' : 'up 😁' }}
+                                                </b>
+                                            </label>
+                                        </div>
+                                    </td>
+                                    {{-- toggle switch end --}}
+
+                                    <td class="px-4 py-4 text-sm whitespace-nowrap">
+                                        <div>
+                                            <h3 class="text-gray-900 px-10"><b>{{ operator.operator_code }}</b></h3>
+                                        </div>
+                                    </td>
+
+                                    <td class="px-4 py-4 text-sm whitespace-nowrap">
+                                        <div>
+                                            <h3 class="px-10 text-blue-500"><b>{{ operator.operator_type }}</b>
+                                            </h3>
+                                        </div>
+                                    </td>
+
+                                    <td class="px-4 py-4 text-sm whitespace-nowrap">
+                                        {{-- edit --}}
+                                        @!component('pages/components/modal_form/01_modal_header', {
+                                        id: operator.id
+                                        })
+                                        @!component('pages/components/modal_form/header_form', {
+                                        actionUrl: route('admin.operator.modify'),
+                                        method: "POST",
+                                        form_header: "Edit operator here"
+                                        })
+                                        @!component('pages/components/select', {
+                                        label: "Choose operator type",
+                                        name: "operator_type",
+                                        id: "operator_type",
+                                        w: "w-full",
+                                        data: ["Prepaid", "Postpaid", "DTH"],
+                                        selectedValue: operator.operator_type
+                                        })
+                                        @!component('pages/components/modal_form/simple_input', {
+                                        id: "operator_code",
+                                        name: "operator_code",
+                                        type: "text",
+                                        label: "Operator code",
+                                        value: operator.operator_code
+                                        })
+                                        @!component('pages/components/modal_form/simple_input', {
+                                        id: "operator_name",
+                                        name: "operator_name",
+                                        type: "text",
+                                        label: "Operator name",
+                                        value: operator.operator_name
+                                        })
+                                        @!component('pages/components/modal_form/footer_form', {
+                                        id: operator.id
+                                        })
+                                        @!component('pages/components/modal_form/01_modal_footer')
+                                        {{-- edit --}}
+                                    </td>
+
+                                    <td class="px-4 py-4 text-sm whitespace-nowrap">
+                                        {{-- Rec API --}}
+                                        <div
+                                            class="flex justify-center content-center px-2 py-2 rounded-md hover:bg-gray-300">
+                                            <!-- Modal toggle -->
+                                            <button data-modal-target="authentication-modal-{{ operator.id }}"
+                                                data-modal-toggle="authentication-modal-{{ operator.id }}"
+                                                class="min-w-full max-h-full flex justify-center content-center"
+                                                type="button">
+
+                                                <img width="30" height="30"
+                                                    src="https://img.icons8.com/avantgarde/30/api.png" alt="api" />
+                                                </a>
+                                            </button>
+                                        </div>
+                                        <!-- Main modal -->
+                                        <div id="authentication-modal-{{ operator.id }}" tabindex="-1"
+                                            aria-hidden="true"
+                                            class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
+                                            <div class="relative p-4 w-full max-w-md max-h-full">
+                                                <!-- Modal content -->
+                                                <div class="relative bg-white rounded-lg shadow dark:bg-gray-700">
+                                                    <!-- Modal header -->
+                                                    <div
+                                                        class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
+                                                        <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
+                                                            Add Recharge API here
+                                                        </h3>
+                                                        <button type="button"
+                                                            class="end-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center dark:hover:bg-gray-600 dark:hover:text-white"
+                                                            data-modal-hide="authentication-modal-{{ operator.id }}">
+                                                            <svg class="w-3 h-3" aria-hidden="true"
+                                                                xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                                viewBox="0 0 14 14">
+                                                                <path stroke="currentColor" stroke-linecap="round"
+                                                                    stroke-linejoin="round" stroke-width="2"
+                                                                    d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6" />
+                                                            </svg>
+                                                            <span class="sr-only">Close modal</span>
+                                                        </button>
+                                                    </div>
+                                                    <!-- Modal body -->
+                                                    <div class="px-4 py-2 md:px-5 md:py-2">
+                                                        @if(recs.length>0)
+                                                        @each(re in recs)
+                                                            @if(operator.recharge_api === re.id) 
+                                                                <p class="text-pretty text-lg font-semibold text-gray-700" >
+                                                                    Current API : <span class="text-orange-600" >{{ re.name }}</span>
+                                                                </p>
+                                                            @endif
+                                                        @end
+                                                        <form class="space-y-4" action="{{ route('admin.operator.add-api') }}" method="post">
+                                                            {{ csrfField() }}
+                                                            <input type="hidden" name="op" value="{{ operator.id }}">
+                                                            <div
+                                                                class="flex flex-col justify-start overflow-y-auto items-center">
+                                                                @each(re in recs)
+                                                                <div class="flex w-11/12 border rounded-md px-4 py-2 m-1 items-center me-4">
+                                                                    <input id="inline-radio-{{ re.id }}" type="radio"
+                                                                        value="{{ re.id }}" name="rec"
+                                                                        class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                                    <label for="inline-radio"
+                                                                        class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                                                        {{ re.name }}
+                                                                    </label>
+                                                                </div>
+                                                                @end
+                                                                <div class="flex w-full flex-row justify-end items-center border-t border-gray-200 px-2 my-2">
+                                                                <button type="submit"
+                                                                class="text-white my-2 bg-gradient-to-r from-blue-500 via-blue-600 to-blue-700 hover:bg-gradient-to-br focus:ring-4 focus:outline-none focus:ring-blue-300 dark:focus:ring-blue-800 font-medium rounded-lg text-sm px-5 py-2.5 text-center me-2 mb-2">
+                                                                Add API
+                                                            </button>
+                                                            </div>
+                                                            </div>
+                                                        </form>
+                                                        @else
+                                                        <p class="text-md font-semibold text-rose-500 ">
+                                                            Recharge APIs not found
+                                                        </p>
+                                                        @endif
+
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {{-- Rec API --}}
+                                    </td>
+                                </tr>
+                                @end
+
+                            </tbody>
+                        </table>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class=" flex items-center justify-between mt-6">
+            <a href="?page={{ previous }}"
+                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                    stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 15.75L3 12m0 0l3.75-3.75M3 12h18" />
+                </svg>
+
+                <span>
+                    previous
+                </span>
+            </a>
+
+            <a href="?page={{ next }}"
+                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+                <span>
+                    Next
+                </span>
+
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                    stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 8.25L21 12m0 0l-3.75 3.75M21 12H3" />
+                </svg>
+            </a>
+        </div>
+
+        @end
+
+
+    </section>
+
+    @include('pages/components/footer')

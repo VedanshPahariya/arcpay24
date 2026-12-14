@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>{{ title }}</title>
+    <meta name="author" content="Zappio Digital">
+    <meta name="description"
+        content="API Documentation for Zappio Digital - B2B recharge solutions. Complete guide for mobile, DTH, and data card recharge API integration.">
+    <meta name="keywords"
+        content="recharge API docs, B2B API documentation, API reference, recharge business API, integration guide">
+
+    @vite(['resources/js/app.js'])
+
+    <meta property="og:title" content="API Documentation - Zappio Digital">
+    <meta property="og:description"
+        content="Complete API documentation for Zappio Digital B2B services. Easy integration guide with examples.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://zappiodigital.com/">
+
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.3.1/css/all.css">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.bundle.min.js"
+        integrity="sha256-xKeoJ50pzbUGkpQxDYHD7o7hxe0LaOGeguUidbq6vis=" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flowbite@2.4.1/dist/flowbite.min.js"></script>
+
+    <style>
+        .gradient-primary {
+            background: linear-gradient(135deg, #0000B3 0%, #6666FF 50%, #9999FF 100%);
+        }
+
+        .gradient-secondary {
+            background: linear-gradient(90deg, #0000B3 0%, #9999FF 100%);
+        }
+
+        .api-card {
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .api-card:hover {
+            border-color: #9999FF;
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0, 0, 179, 0.15);
+        }
+
+        .method-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .method-get {
+            background-color: #10b981;
+            color: white;
+        }
+
+        .code-block {
+            background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+            border-radius: 1rem;
+            position: relative;
+        }
+
+        .copy-button {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .copy-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .json-key {
+            color: #a78bfa;
+        }
+
+        .json-string {
+            color: #34d399;
+        }
+
+        .json-number {
+            color: #fbbf24;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .slide-down {
+            animation: slideDown 0.5s ease-out;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 font-sans leading-normal tracking-normal">
+
+    <!-- Header -->
+    <header class="gradient-primary text-white py-16 slide-down">
+        <div class="container mx-auto px-6">
+            <div class="max-w-4xl mx-auto text-center">
+                <h1 class="text-4xl md:text-5xl font-bold mb-4">
+                    API Documentation
+                </h1>
+                <p class="text-xl text-blue-100 mb-8">
+                    Complete guide to integrate Zappio Digital API into your application
+                </p>
+                <div class="flex flex-wrap justify-center gap-4">
+                    <div class="bg-white/10 backdrop-blur px-6 py-3 rounded-xl">
+                        <div class="text-2xl font-bold">RESTful</div>
+                        <div class="text-sm text-blue-200">Architecture</div>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur px-6 py-3 rounded-xl">
+                        <div class="text-2xl font-bold">JSON</div>
+                        <div class="text-sm text-blue-200">Response Format</div>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur px-6 py-3 rounded-xl">
+                        <div class="text-2xl font-bold">HTTPS</div>
+                        <div class="text-sm text-blue-200">Secure Protocol</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-6">
+            <div class="flex overflow-x-auto py-4 gap-6">
+                <a href="#recharge" class="whitespace-nowrap text-gray-700 hover:text-blue-600 font-medium transition-colors">
+                    Recharge Request
+                </a>
+                <a href="#status" class="whitespace-nowrap text-gray-700 hover:text-blue-600 font-medium transition-colors">
+                    Status Check
+                </a>
+                <a href="#balance" class="whitespace-nowrap text-gray-700 hover:text-blue-600 font-medium transition-colors">
+                    Balance Check
+                </a>
+                <a href="#dispute" class="whitespace-nowrap text-gray-700 hover:text-blue-600 font-medium transition-colors">
+                    Dispute Request
+                </a>
+                <a href="#callback" class="whitespace-nowrap text-gray-700 hover:text-blue-600 font-medium transition-colors">
+                    Callback URL
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-12 max-w-7xl">
+
+        <!-- Recharge Request -->
+        <section id="recharge" class="mb-16 slide-down">
+            <div class="api-card bg-white rounded-2xl shadow-lg overflow-hidden">
+                <div class="gradient-secondary p-6 text-white">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div>
+                            <h2 class="text-3xl font-bold mb-2">Recharge Request</h2>
+                            <p class="text-blue-100">Initiate a recharge transaction</p>
+                        </div>
+                        <span class="method-badge method-get">GET</span>
+                    </div>
+                </div>
+
+                <div class="p-6">
+                    <!-- Endpoint -->
+                    <div class="mb-8">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Base URL</label>
+                        <div class="flex items-center gap-2 bg-gray-100 p-4 rounded-lg">
+                            <code class="flex-1 text-blue-600 font-mono text-sm md:text-base overflow-x-auto">
+                                https://zappiodigital.com/recharge-request
+                            </code>
+                            <button onclick="copyToClipboard('https://zappiodigital.com/recharge-request')" 
+                                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid lg:grid-cols-2 gap-8">
+                        <!-- Request Parameters -->
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-800 mb-4">Request Parameters</h3>
+                            <div class="table-responsive">
+                                <table class="w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
+                                    <thead class="bg-gray-800 text-white">
+                                        <tr>
+                                            <th class="px-6 py-3 text-left font-semibold">Field</th>
+                                            <th class="px-6 py-3 text-left font-semibold">Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-200">
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-6 py-4 font-medium text-gray-900">uid</td>
+                                            <td class="px-6 py-4 text-gray-600">Your unique user ID</td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-6 py-4 font-medium text-gray-900">token</td>
+                                            <td class="px-6 py-4 text-gray-600">Your secret API token</td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-6 py-4 font-medium text-gray-900">accountNumber</td>
+                                            <td class="px-6 py-4 text-gray-600">Phone number to recharge</td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-6 py-4 font-medium text-gray-900">amount</td>
+                                            <td class="px-6 py-4 text-gray-600">Recharge amount</td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-6 py-4 font-medium text-gray-900">operator</td>
+                                            <td class="px-6 py-4 text-gray-600">Operator code</td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-6 py-4 font-medium text-gray-900">reqId</td>
+                                            <td class="px-6 py-4 text-gray-600">Your unique transaction ID</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Response -->
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-800 mb-4">Response</h3>
+                            <div class="code-block p-6 text-white font-mono text-sm">
+                                <button class="copy-button" onclick="copyResponse('recharge-response')">
+                                    <i class="fas fa-copy mr-2"></i>Copy
+                                </button>
+                                <pre id="recharge-response" class="overflow-x-auto">{
+  <span class="json-key">"status"</span>: <span class="json-string">"Success"</span>,
+  <span class="json-key">"message"</span>: <span class="json-string">"Recharge successful"</span>,
+  <span class="json-key">"bal"</span>: <span class="json-number">5107.24</span>,
+  <span class="json-key">"account"</span>: <span class="json-string">"1122334455"</span>,
+  <span class="json-key">"liveId"</span>: <span class="json-string">"Live Id"</span>,
+  <span class="json-key">"responseId"</span>: <span class="json-string">"Response Id from us"</span>
+}</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Status Check -->
+        <section id="status" class="mb-16 slide-down">
+            <div class="api-card bg-white rounded-2xl shadow-lg overflow-hidden">
+                <div class="bg-gradient-to-r from-purple-600 to-purple-400 p-6 text-white">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div>
+                            <h2 class="text-3xl font-bold mb-2">Status Check</h2>
+                            <p class="text-purple-100">Check transaction status</p>
+                        </div>
+                        <span class="method-badge method-get">GET</span>
+                    </div>
+                </div>
+
+                <div class="p-6">
+                    <!-- Endpoint -->
+                    <div class="mb-8">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Base URL</label>
+                        <div class="flex items-center gap-2 bg-gray-100 p-4 rounded-lg">
+                            <code class="flex-1 text-blue-600 font-mono text-sm md:text-base overflow-x-auto">
+                                https://zappiodigital.com/recharge-status
+                            </code>
+                            <button onclick="copyToClipboard('https://zappiodigital.com/recharge-status')" 
+                                    class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors whitespace-nowrap">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid lg:grid-cols-2 gap-8">
+                        <!-- Request Parameters -->
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-800 mb-4">Request Parameters</h3>
+                            <div class="table-responsive">
+                                <table class="w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
+                                    <thead class="bg-gray-800 text-white">
+                                        <tr>
+                                            <th class="px-6 py-3 text-left font-semibold">Field</th>
+                                            <th class="px-6 py-3 text-left font-semibold">Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-200">
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-6 py-4 font-medium text-gray-900">uid</td>
+                                            <td class="px-6 py-4 text-gray-600">Your unique user ID</td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-6 py-4 font-medium text-gray-900">token</td>
+                                            <td class="px-6 py-4 text-gray-600">Your secret API token</td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-6 py-4 font-medium text-gray-900">reqId</td>
+                                            <td class="px-6 py-4 text-gray-600">Your unique transaction ID</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Response -->
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-800 mb-4">Response</h3>
+                            <div class="code-block p-6 text-white font-mono text-sm">
+                                <button class="copy-button" onclick="copyResponse('status-response')">
+                                    <i class="fas fa-copy mr-2"></i>Copy
+                                </button>
+                                <pre id="status-response" class="overflow-x-auto">{
+  <span class="json-key">"response"</span>: <span class="json-string">"Success"</span>,
+  <span class="json-key">"message"</span>: <span class="json-string">"Recharge successful"</span>,
+  <span class="json-key">"status"</span>: <span class="json-string">"Success"</span>,
+  <span class="json-key">"liveId"</span>: <span class="json-string">"Live Id"</span>,
+  <span class="json-key">"responseId"</span>: <span class="json-string">"Response Id"</span>,
+  <span class="json-key">"amount"</span>: <span class="json-number">699</span>,
+  <span class="json-key">"account"</span>: <span class="json-string">"1122334455"</span>,
+  <span class="json-key">"commission"</span>: <span class="json-number">2.80</span>
+}</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Balance Check -->
+        <section id="balance" class="mb-16 slide-down">
+            <div class="api-card bg-white rounded-2xl shadow-lg overflow-hidden">
+                <div class="bg-gradient-to-r from-green-600 to-green-400 p-6 text-white">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div>
+                            <h2 class="text-3xl font-bold mb-2">Balance Check</h2>
+                            <p class="text-green-100">Get wallet balance</p>
+                        </div>
+                        <span class="method-badge method-get">GET</span>
+                    </div>
+                </div>
+
+                <div class="p-6">
+                    <!-- Endpoint -->
+                    <div class="mb-8">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Base URL</label>
+                        <div class="flex items-center gap-2 bg-gray-100 p-4 rounded-lg">
+                            <code class="flex-1 text-blue-600 font-mono text-sm md:text-base overflow-x-auto">
+                                https://zappiodigital.com/get-balance
+                            </code>
+                            <button onclick="copyToClipboard('https://zappiodigital.com/get-balance')" 
+                                    class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors whitespace-nowrap">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid lg:grid-cols-2 gap-8">
+                        <!-- Request Parameters -->
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-800 mb-4">Request Parameters</h3>
+                            <div class="table-responsive">
+                                <table class="w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
+                                    <thead class="bg-gray-800 text-white">
+                                        <tr>
+                                            <th class="px-6 py-3 text-left font-semibold">Field</th>
+                                            <th class="px-6 py-3 text-left font-semibold">Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-200">
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-6 py-4 font-medium text-gray-900">uid</td>
+                                            <td class="px-6 py-4 text-gray-600">Your unique user ID</td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-6 py-4 font-medium text-gray-900">token</td>
+                                            <td class="px-6 py-4 text-gray-600">Your secret API token</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Response -->
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-800 mb-4">Response</h3>
+                            <div class="code-block p-6 text-white font-mono text-sm">
+                                <button class="copy-button" onclick="copyResponse('balance-response')">
+                                    <i class="fas fa-copy mr-2"></i>Copy
+                                </button>
+                                <pre id="balance-response" class="overflow-x-auto">{
+  <span class="json-key">"response"</span>: <span class="json-string">"Success"</span>,
+  <span class="json-key">"message"</span>: <span class="json-string">"Wallet balance fetched successfully"</span>,
+  <span class="json-key">"balance"</span>: <span class="json-number">11578.69</span>
+}</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dispute Request -->
+        <section id="dispute" class="mb-16 slide-down">
+            <div class="api-card bg-white rounded-2xl shadow-lg overflow-hidden">
+                <div class="bg-gradient-to-r from-orange-600 to-orange-400 p-6 text-white">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div>
+                            <h2 class="text-3xl font-bold mb-2">Dispute Request</h2>
+                            <p class="text-orange-100">Raise a dispute for failed transaction</p>
+                        </div>
+                        <span class="method-badge method-get">GET</span>
+                    </div>
+                </div>
+
+                <div class="p-6">
+                    <!-- Endpoint -->
+                    <div class="mb-8">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Base URL</label>
+                        <div class="flex items-center gap-2 bg-gray-100 p-4 rounded-lg">
+                            <code class="flex-1 text-blue-600 font-mono text-sm md:text-base overflow-x-auto">
+                                https://zappiodigital.com/dispute-request
+                            </code>
+                            <button onclick="copyToClipboard('https://zappiodigital.com/dispute-request')" 
+                                    class="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors whitespace-nowrap">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid lg:grid-cols-2 gap-8">
+                        <!-- Request Parameters -->
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-800 mb-4">Request Parameters</h3>
+                            <div class="table-responsive">
+                                <table class="w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
+                                    <thead class="bg-gray-800 text-white">
+                                        <tr>
+                                            <th class="px-6 py-3 text-left font-semibold">Field</th>
+                                            <th class="px-6 py-3 text-left font-semibold">Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-200">
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-6 py-4 font-medium text-gray-900">uid</td>
+                                            <td class="px-6 py-4 text-gray-600">Your unique user ID</td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-6 py-4 font-medium text-gray-900">token</td>
+                                            <td class="px-6 py-4 text-gray-600">Your secret API token</td>
+                                        </tr>
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-6 py-4 font-medium text-gray-900">resId</td>
+                                            <td class="px-6 py-4 text-gray-600">Unique ID provided by us</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Response -->
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-800 mb-4">Response</h3>
+                            <div class="code-block p-6 text-white font-mono text-sm">
+                                <button class="copy-button" onclick="copyResponse('dispute-response')">
+                                    <i class="fas fa-copy mr-2"></i>Copy
+                                </button>
+                                <pre id="dispute-response" class="overflow-x-auto">{
+  <span class="json-key">"response"</span>: <span class="json-string">"Success"</span>,
+  <span class="json-key">"message"</span>: <span class="json-string">"Dispute marked successfully"</span>,
+  <span class="json-key">"status"</span>: <span class="json-string">"Success"</span>
+}</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Callback URL -->
+        <section id="callback" class="mb-16 slide-down">
+            <div class="api-card bg-white rounded-2xl shadow-lg overflow-hidden">
+                <div class="bg-gradient-to-r from-indigo-600 to-indigo-400 p-6 text-white">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div>
+                            <h2 class="text-3xl font-bold mb-2">Callback URL</h2>
+                            <p class="text-indigo-100">Receive transaction updates</p>
+                        </div>
+                        <span class="method-badge method-get">GET</span>
+                    </div>
+                </div>
+
+                <div class="p-6">
+                    <!-- Endpoint -->
+                    <div class="mb-8">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Your Callback URL</label>
+                        <div class="flex items-center gap-2 bg-gray-100 p-4 rounded-lg">
+                            <code class="flex-1 text-blue-600 font-mono text-sm md:text-base overflow-x-auto">
+                                http://yourdomain.com/callbackpage
+                            </code>
+                        </div>
+                        <p class="mt-2 text-sm text-gray-600">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            Configure this URL in your dashboard to receive automatic transaction updates
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Callback Parameters</h3>
+                        <div class="table-responsive">
+                            <table class="w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
+                                <thead class="bg-gray-800 text-white">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left font-semibold">Field</th>
+                                        <th class="px-6 py-3 text-left font-semibold">Description</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-200">
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="px-6 py-4 font-medium text-gray-900">status</td>
+                                        <td class="px-6 py-4 text-gray-600">Success, Failed, Pending</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Getting Started Guide -->
+        <section class="mb-16 slide-down">
+            <div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-8 text-blue-800 shadow-xl">
+                <h2 class="text-3xl font-bold mb-6 text-center">Getting Started</h2>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="bg-white/10 backdrop-blur rounded-xl p-6">
+                        <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mb-4">
+                            <span class="text-2xl font-bold">1</span>
+                        </div>
+                        <h3 class="text-xl font-bold mb-2">Get Credentials</h3>
+                        <p class="text-gray-600">Sign up and get your unique UID and API token from the dashboard</p>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur rounded-xl p-6">
+                        <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mb-4">
+                            <span class="text-2xl font-bold">2</span>
+                        </div>
+                        <h3 class="text-xl font-bold mb-2">Make API Call</h3>
+                        <p class="text-gray-600">Use the endpoints with your credentials to start processing recharges</p>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur rounded-xl p-6">
+                        <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mb-4">
+                            <span class="text-2xl font-bold">3</span>
+                        </div>
+                        <h3 class="text-xl font-bold mb-2">Go Live</h3>
+                        <p class="text-gray-600">Test thoroughly and deploy to production with confidence</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Support Section -->
+        <section class="mb-16 slide-down">
+            <div class="bg-white rounded-2xl shadow-lg p-8">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-4">Need Help?</h2>
+                    <p class="text-gray-600">Our support team is here to assist you 24/7</p>
+                </div>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="text-center p-6 border border-gray-200 rounded-xl hover:border-blue-500 transition-colors">
+                        <div class="w-16 h-16 gradient-secondary rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-book text-white text-2xl"></i>
+                        </div>
+                        <h3 class="font-bold text-lg mb-2">Documentation</h3>
+                        <p class="text-gray-600 text-sm mb-4">Comprehensive guides and tutorials</p>
+                        <a href="#" class="text-blue-600 hover:text-blue-700 font-medium">Read Docs →</a>
+                    </div>
+                    <div class="text-center p-6 border border-gray-200 rounded-xl hover:border-blue-500 transition-colors">
+                        <div class="w-16 h-16 gradient-secondary rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-headset text-white text-2xl"></i>
+                        </div>
+                        <h3 class="font-bold text-lg mb-2">Support Team</h3>
+                        <p class="text-gray-600 text-sm mb-4">Contact our expert support staff</p>
+                        <a href="#" class="text-blue-600 hover:text-blue-700 font-medium">Get Support →</a>
+                    </div>
+                    <div class="text-center p-6 border border-gray-200 rounded-xl hover:border-blue-500 transition-colors">
+                        <div class="w-16 h-16 gradient-secondary rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fab fa-whatsapp text-white text-2xl"></i>
+                        </div>
+                        <h3 class="font-bold text-lg mb-2">WhatsApp</h3>
+                        <p class="text-gray-600 text-sm mb-4">Quick support via WhatsApp</p>
+                        <a href="#" class="text-blue-600 hover:text-blue-700 font-medium">Message Us →</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-gray-300 py-12">
+        <div class="container mx-auto px-6">
+            <div class="text-center">
+                <h3 class="text-2xl font-bold text-white mb-2">Zappio Digital</h3>
+                <p class="text-gray-400 mb-6">B2B Recharge API Solutions</p>
+                <div class="flex justify-center gap-4 mb-6">
+                    <a href="#" class="w-10 h-10 bg-gray-800 hover:bg-blue-600 rounded-full flex items-center justify-center transition-colors">
+                        <i class="fab fa-facebook-f"></i>
+                    </a>
+                    <a href="#" class="w-10 h-10 bg-gray-800 hover:bg-blue-400 rounded-full flex items-center justify-center transition-colors">
+                        <i class="fab fa-twitter"></i>
+                    </a>
+                    <a href="#" class="w-10 h-10 bg-gray-800 hover:bg-blue-700 rounded-full flex items-center justify-center transition-colors">
+                        <i class="fab fa-linkedin-in"></i>
+                    </a>
+                </div>
+                <p class="text-sm text-gray-500">
+                    © 2026 Zappio Digital. All rights reserved.
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg transform transition-all duration-300 items-center gap-3 z-50" style="transform: translateX(150%);">
+        <i class="fas fa-check-circle"></i>
+        <span id="toast-message">Copied to clipboard!</span>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.bundle.min.js"
+        integrity="sha256-xKeoJ50pzbUGkpQxDYHD7o7hxe0LaOGeguUidbq6vis=" crossorigin="anonymous"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/focus@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.5.0/dist/jquery.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+    <script>
+        // Copy to clipboard function
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('URL copied to clipboard!');
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+            });
+        }
+
+        // Copy response JSON
+        function copyResponse(elementId) {
+            const element = document.getElementById(elementId);
+            const text = element.textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Response copied to clipboard!');
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+            });
+        }
+
+        // Show toast notification
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+            toastMessage.textContent = message;
+            toast.style.transform = 'translateY(0)';
+            
+            setTimeout(() => {
+                toast.style.transform = 'translateY(150%)';
+            }, 3000);
+        }
+
+        // Smooth scroll for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    const offset = 80; // Account for sticky nav
+                    const targetPosition = target.offsetTop - offset;
+                    window.scrollTo({
+                        top: targetPosition,
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+
+        // Add animation on scroll
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.slide-down').forEach(section => {
+            section.style.opacity = '0';
+            section.style.transform = 'translateY(20px)';
+            section.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+            observer.observe(section);
+        });
+
+        // Highlight active nav link on scroll
+        window.addEventListener('scroll', () => {
+            const sections = document.querySelectorAll('section[id]');
+            const navLinks = document.querySelectorAll('nav a[href^="#"]');
+            
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                const sectionHeight = section.clientHeight;
+                if (scrollY >= (sectionTop - 100)) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('text-blue-600', 'font-bold');
+                if (link.getAttribute('href') === `#${current}`) {
+                    link.classList.add('text-blue-600', 'font-bold');
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

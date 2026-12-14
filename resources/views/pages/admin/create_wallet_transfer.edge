@@ -1,0 +1,129 @@
+@include('pages/components/header')
+<style>
+    /* Apply gray background color to odd rows */
+    tbody tr:nth-child(odd) {
+        background-color: #ffffff;
+    }
+
+    /* Apply white background color to even rows */
+    tbody tr:nth-child(even) {
+        background-color: #F3F4F6;
+        /* background-color: #DBEAFE; */
+    }
+</style>
+<section class="mt-3 mb-10 py-5  mx-auto">
+
+    <div class="mt-1 py-5">
+        @flashMessage('notification')
+        @!component('pages/components/toast', { message: $message.message, type: $message.type })
+        @end
+    </div>
+
+
+    {{-- User info --}}
+    <div class="flex justify-center items-center">
+        <div class="block rounded-lg">
+            <div class="flex items-center rounded-lg border border-gray-300 bg-white px-4 py-3 shadow-lg">
+                <div class="ml-4 w-60">
+                        <div class="flex justify-between border-b flex-row p-1 m-1 h-full w-full">
+                            <p class="text-lg order-1 font-bold text-gray-800 dark:text-white mr-3">User name: </p>
+                            <p class="text-lg left-0 order-last font-bold text-blue-500 dark:text-white ml-3">
+                                {{ user.name }}
+                            </p>
+                        </div>
+                        <div class="flex justify-between flex-row p-1 m-1 h-full w-full">
+                            <p class="text-lg order-1 font-bold text-gray-800 dark:text-white mr-3">Outlet name: </p>
+                            <p class="text-lg left-0 order-last font-bold text-green-500 dark:text-white ml-3">
+                                {{ user.outlet }}
+                            </p>
+                        </div>
+                    {{--  <p class="text-lg font-medium">Simon Lewis</p>
+                    <p class="text-xs text-gray-400">Published 12 Bestsellers</p>  --}}
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    @if(data.isEmpty)
+    @!component('pages/components/table/01_table_empty', {
+    isEmpty: data.isEmpty
+    })
+    @else
+
+
+    <div class="flex justify-center items-center m-5  shadow-lg rounded-lg mb-5">
+        <div class="overflow-hidden w-full overflow-x-auto rounded-xl border border-slate-500">
+            <table class="w-full text-left text-sm text-slate-700 dark:text-slate-300">
+                <thead
+                    class="border-b border-slate-600 bg-gray-700 text-sm text-white dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                    <tr>
+                        <th scope="col" class="p-4">Amount</th>
+                        <th scope="col" class="p-4">Closing Amount</th>
+                        <th scope="col" class="p-4">Transcation Type</th>
+                        <th scope="col" class="p-4">Status</th>
+                        <th scope="col" class="p-4">Initiated by</th>
+                        <th scope="col" class="p-4">UTR</th>
+                        <th scope="col" class="p-4">Remark</th>
+                        <th scope="col" class="p-4">Created At</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-300 dark:divide-slate-700">
+
+                    @each(d in data)
+                    <tr>
+                        <td class="p-4 text-gray-700 font-semibold text-base">{{ d.amount }}</td>
+                        <td class="p-4 text-purple-500 font-semibold text-base">{{ d.closing_amount }}</td>
+                        <td class="p-4 text-base font-semibold">{{ d.transcation_type }}</td>
+                        <td class="p-4 bg-gray-400 text-white">{{ d.transcation_status }}</td>
+                        <td class="p-4 bg-blue-100">{{ d.transcation_initiator }}</td>
+                        <td class="p-4 bg-yellow-100">{{ d.utr }}</td>
+                        <td class="p-4 bg-cyan-100">{{ d.remark }}</td>
+                        <td class="p-4">
+                            {{ new Date(d.createdAt).toLocaleDateString('en-US', { day: '2-digit', month: 'short',
+                            year: 'numeric' }) + ' ' + new Date(d.createdAt).toLocaleTimeString('en-US', { hour12: true, hour:
+                            '2-digit', minute: '2-digit', second: '2-digit' }) }}
+                        </td>
+                    </tr>
+                    @end
+                    
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
+    <div class="flex m-5 items-center justify-between mt-6">
+        <a href="{{ previousPageUrl === undefined ? '#' : previousPageUrl }}"
+            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 15.75L3 12m0 0l3.75-3.75M3 12h18" />
+            </svg>
+
+            <span>
+                previous
+            </span>
+        </a>
+
+        <a href="{{ nextPageUrl === undefined ? '#' : nextPageUrl }}"
+            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+            <span>
+                Next
+            </span>
+
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 8.25L21 12m0 0l-3.75 3.75M21 12H3" />
+            </svg>
+        </a>
+    </div>
+
+    @end
+
+
+</section>
+</main>
+
+
+@include('pages/components/footer')

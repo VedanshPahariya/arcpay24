@@ -1,0 +1,727 @@
+@include('pages/components/header')
+
+
+<div class="md:mx-5 max-w-screen bg-white h-full rounded-xl my-5 mx-2 px-2 py-2 shadow-2xl">
+
+    <div class="mt-1 py-5">
+        @flashMessage('notification')
+        @!component('pages/components/toast', { message: $message.message, type: $message.type })
+        @end
+    </div>
+
+    <div class="flex flex-col justify-center items-center">
+        <div class="m-2">
+            <p class="text-2xl font-bold underline text-gray-600">
+                User Info
+            </p>
+        </div>
+
+        {{-- User info --}}
+        <div
+            class="flex flex-col border-spacing-2 border-gray-300 border-2 px-2 py-2 rounded-lg shadow-md justify-center items-center">
+            <div class="flex justify-between flex-row p-1 m-1 h-full w-full">
+                <p class="text-xl order-1 font-bold text-gray-800 dark:text-white mr-3">User: </p>
+                <p class="text-xl left-0 order-last font-bold text-blue-500 dark:text-white ml-3">
+                    <u>{{ data.userName }}</u>
+                </p>
+            </div>
+            <div class="flex justify-between flex-row p-1 m-1 h-full w-full">
+                <p class="text-xl order-1 font-bold text-gray-800 dark:text-white mr-3">Outlet: </p>
+                <p class="text-xl left-0 order-last font-bold text-green-500 dark:text-white ml-3">
+                    <u>{{ data.outletName }}</u>
+                </p>
+            </div>
+            <div class="flex justify-between flex-row p-1 m-1 h-full w-full">
+                <p class="text-xl order-1 font-bold text-gray-800 dark:text-white mr-3">Current api switch: </p>
+                <p class="text-xl left-0 order-last font-bold text-purple-500 dark:text-white ml-3">
+                    <u>{{ data.userApiSwitchChoices }}</u>
+                </p>
+            </div>
+            <div class="flex justify-between flex-row p-1 m-1 h-full w-full">
+                <p class="text-xl order-1 font-bold text-gray-800 dark:text-white mr-3">User wise api switch: </p>
+                <p class="text-xl left-0 order-last font-bold text-rose-400 dark:text-white ml-3">
+                    <u>{{ data.userWiseApiName ? data.userWiseApiName : "Api not found." }}</u>
+                </p>
+            </div>
+        </div>
+
+
+        {{-- Transcation rules setting --}}
+        <div class="m-2 my-3 p-3  w-full border-gray-200 border-2 rounded-xl flex-col justify-center items-center">
+            <div class="flex justify-center items-center">
+                <p class="text-2xl font-bold underline text-gray-600">
+                    Transcation rules settings
+                </p>
+            </div>
+            <div class="w-full flex flex-col justify-center items-center">
+                <form action="{{ route('admin.user.api.edit_transaction_amount') }}" method="post">
+                    {{ csrfField() }}
+                    <div class="my-3">
+
+                        <input type="hidden" name="reqId" value="{{ data.reId }}">
+                        <input type="hidden" name="index" value="{{ data.index }}">
+
+                        <div class="my-5 flex flex-col justify-center items-center">
+                            <p class="font-bold text-lg  text-gray-700">
+                                Accepted amount setting
+                            </p>
+                            <div class="my-3 flex flex-col">
+                                <ul class="grid w-full gap-6 md:grid-cols-2">
+                                    <li>
+                                        @if(data.transcation_rules === 'range' )
+                                        <input type="radio" id="range" name="transcation_rules" value="range"
+                                            class="hidden peer" checked required />
+                                        @else
+                                        <input type="radio" id="range" name="transcation_rules" value="range"
+                                            class="hidden peer" required />
+                                        @endif
+                                        <label for="range"
+                                            class="inline-flex items-center justify-between w-full p-5 text-gray-500 bg-white border border-gray-200 rounded-lg cursor-pointer dark:hover:text-gray-300 dark:border-gray-700 dark:peer-checked:text-blue-500 peer-checked:border-blue-600 peer-checked:text-blue-600 hover:text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:bg-gray-800 dark:hover:bg-gray-700">
+                                            <div class="block">
+                                                <div class="w-full text-lg font-semibold">Amount Range</div>
+                                                <div class="w-full">Amount range from min to max range will be accept.
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </li>
+                                    <li>
+                                        @if(data.transcation_rules === 'choices' )
+                                        <input type="radio" id="choices" name="transcation_rules" value="choices"
+                                            class="hidden peer" checked />
+                                        @else
+                                        <input type="radio" id="choices" name="transcation_rules" value="choices"
+                                            class="hidden peer" />
+                                        @endif
+                                        <label for="choices"
+                                            class="inline-flex items-center justify-between w-full p-5 text-gray-500 bg-white border border-gray-200 rounded-lg cursor-pointer dark:hover:text-gray-300 dark:border-gray-700 dark:peer-checked:text-blue-500 peer-checked:border-blue-600 peer-checked:text-blue-600 hover:text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:bg-gray-800 dark:hover:bg-gray-700">
+                                            <div class="block">
+                                                <div class="w-full text-lg font-semibold">Amount Choices</div>
+                                                <div class="w-full">Only selected amounts will be accept.</div>
+                                            </div>
+                                        </label>
+                                    </li>
+                                </ul>
+
+                            </div>
+                        </div>
+
+                        <div class="my-5 flex flex-col justify-center items-center">
+                            <p class="font-bold ml-5 text-lg w-3/5 text-gray-500">
+                                Min and max range
+                            </p>
+                            <div class="flex w-3/5 pb-2 flex-col sm:flex-row justify-around bg-blue-300 rounded-lg">
+                                <div class="p-3 m-1 mx-2">
+                                    <label for="name" class="block mb-3 text-sm font-medium text-black">
+                                        Enter min amount
+                                    </label>
+                                    <input type="tel" id="min" name="min" value="{{ data.min_range }}"
+                                        class="block w-full px-4 py-2 text-gray-700 focus:text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                        maxlength="10" minlength="1" pattern="[0-9]*" inputmode="numeric" required>
+                                </div>
+                                <div class="p-3 m-1 mx-2 ">
+                                    <label for="name" class="block mb-3 text-sm font-medium text-black">
+                                        Enter max amount
+                                    </label>
+                                    <input type="tel" id="max" name="max" value="{{ data.max_range }}"
+                                        class="block w-full px-4 py-2 text-gray-700 focus:text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                        maxlength="10" minlength="1" pattern="[0-9]*" inputmode="numeric" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="my-5 flex flex-col justify-center items-center">
+                            <p class="font-bold ml-5 text-lg w-3/5 text-gray-500">
+                                Amount choices
+                            </p>
+                            <div class="flex w-3/5 pb-2 rounded-lg bg-rose-300 flex-row">
+                                <div class="p-3 w-full m-1 mx-2">
+                                    <label for="name" class="block mb-3 text-sm font-medium text-black">
+                                        Enter amount choices, comma seperated
+                                    </label>
+                                    @if(data.amount_accepted !==null)
+                                    <input type="tel" id="amount_choices" name="amount_choices[]"
+                                        value="{{ data.amount_accepted }}"
+                                        class="block w-full bg-fuchsia-500 py-2 text-gray-700 focus:text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                        maxlength="1000" minlength="1" pattern="[0-9, ]*" inputmode="numeric" />
+                                    @else
+                                    <input type="tel" id="amount_choices" name="amount_choices[]"
+                                        placeholder="Enter amount choices"
+                                        class="block w-full bg-fuchsia-500 py-2 text-gray-700 focus:text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                        maxlength="1000" minlength="1" pattern="[0-9, ]*" inputmode="numeric" />
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-row items-center justify-end">
+                            <button type="submit" onclick=show()
+                                class="text-blue-500 mr-5 hover:text-white border border-blue-700 hover:bg-blue-500 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center me-2 mb-2">
+                                Submit
+                            </button>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+        </div>
+
+
+        {{-- User api switch --}}
+        <div class="m-2 my-3 p-3  w-full border-gray-200 border-2 rounded-xl flex-col justify-center items-center">
+            <div class="flex justify-center items-center">
+                <p class="text-2xl font-bold underline text-gray-600">
+                    User api switch
+                </p>
+            </div>
+            <div class="w-full flex flex-col justify-center items-center">
+                <form action="{{ route('admin.user.api.user_switch_rules') }}" method="post">
+                    {{ csrfField() }}
+                    <div class="my-3">
+
+                        <input type="hidden" name="reqId" value="{{ data.reId }}">
+                        <input type="hidden" name="index" value="{{ data.index }}">
+
+                        <div class="my-5 flex flex-col justify-center items-center">
+                            <p class="font-bold text-lg  text-gray-700">
+                                Switch options
+                            </p>
+                            <div class="my-3 flex flex-col">
+                                <ul class="grid w-full gap-6 md:grid-cols-2">
+                                    <li>
+                                        @if(data.userApiSwitchChoices === "unassign")
+                                        <input type="radio" id="unassign" name="userApiSwitch" value="unassign"
+                                            class="hidden peer" checked required />
+                                        @else
+                                        <input type="radio" id="unassign" name="userApiSwitch" value="unassign"
+                                            class="hidden peer" required />
+                                        @end
+
+                                        <label for="unassign"
+                                            class="inline-flex items-center justify-between w-full p-5 text-gray-500 bg-white border border-gray-200 rounded-lg cursor-pointer dark:hover:text-gray-300 dark:border-gray-700 dark:peer-checked:text-blue-500 peer-checked:border-blue-600 peer-checked:text-blue-600 hover:text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:bg-gray-800 dark:hover:bg-gray-700">
+                                            <div class="block">
+                                                <div class="w-full text-lg font-semibold">Unassign</div>
+                                                <div class="w-full">Random api will call.</div>
+                                            </div>
+                                        </label>
+                                    </li>
+
+                                    <li>
+                                        @if(data.userApiSwitchChoices === "block")
+                                        <input type="radio" id="block" name="userApiSwitch" value="block"
+                                            class="hidden peer" checked>
+                                        @else
+                                        <input type="radio" id="block" name="userApiSwitch" value="block"
+                                            class="hidden peer">
+                                        @end
+                                        <label for="block"
+                                            class="inline-flex items-center justify-between w-full p-5 text-gray-500 bg-white border border-gray-200 rounded-lg cursor-pointer peer-checked:border-red-600 peer-checked:text-red-600 hover:text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:bg-gray-800 dark:hover:bg-gray-700">
+                                            <div class="block">
+                                                <div class="w-full text-lg font-semibold">Block</div>
+                                                <div class="w-full">User can't do any recharge.</div>
+                                            </div>
+                                        </label>
+                                    </li>
+
+                                    <li>
+                                        @if(data.userApiSwitchChoices === "user_wise")
+                                        <input type="radio" id="user-wise" name="userApiSwitch" value="user_wise"
+                                            class="hidden peer" checked required />
+                                        @else
+                                        <input type="radio" id="user-wise" name="userApiSwitch" value="user_wise"
+                                            class="hidden peer" required />
+                                        @endif
+                                        <label for="user-wise"
+                                            class="inline-flex items-center justify-between w-full p-5 text-gray-500 bg-white border border-gray-200 rounded-lg cursor-pointer peer-checked:border-stone-600 peer-checked:text-stone-600">
+                                            <div class="block">
+                                                <div class="w-full text-lg font-semibold">User wise</div>
+                                                <div class="w-full">A fixed api will be called for your all the
+                                                    recharges.</div>
+                                            </div>
+                                        </label>
+                                    </li>
+
+                                    <li>
+                                        @if(data.userApiSwitchChoices === "operator_wise")
+                                        <input type="radio" id="operator-wise" name="userApiSwitch"
+                                            value="operator_wise" class="hidden peer" checked>
+                                        @else
+                                        <input type="radio" id="operator-wise" name="userApiSwitch"
+                                            value="operator_wise" class="hidden peer">
+                                        @endif
+                                        <label for="operator-wise"
+                                            class="inline-flex items-center justify-between w-full p-5 text-gray-500 bg-white border border-gray-200 rounded-lg cursor-pointer peer-checked:border-violet-600 peer-checked:text-violet-600 hover:text-gray-600 hover:bg-gray-100">
+                                            <div class="block">
+                                                <div class="w-full text-lg font-semibold">Operator wise</div>
+                                                <div class="w-full">Api will be called according to operator.</div>
+                                            </div>
+                                        </label>
+                                    </li>
+
+                                    <li>
+                                        @if(data.userApiSwitchChoices === "group_wise")
+                                        <input type="radio" id="group-wise" name="userApiSwitch" value="group_wise"
+                                            class="hidden peer" checked>
+                                        @else
+                                        <input type="radio" id="group-wise" name="userApiSwitch" value="group_wise"
+                                            class="hidden peer">
+                                        @endif
+                                        <label for="group-wise"
+                                            class="inline-flex items-center justify-between w-full p-5 text-gray-500 bg-white border border-gray-200 rounded-lg cursor-pointer dark:hover:text-gray-300 dark:border-gray-700 dark:peer-checked:text-green-500 peer-checked:border-green-600 peer-checked:text-green-600 hover:text-gray-600 hover:bg-gray-100">
+                                            <div class="block">
+                                                <div class="w-full text-lg font-semibold">Multiple APIs</div>
+                                                <div class="w-full">For this, settings are below.</div>
+                                            </div>
+                                        </label>
+                                    </li>
+
+                                </ul>
+
+
+                            </div>
+                        </div>
+
+
+                        <div class="flex flex-row items-center justify-end">
+                            <button type="submit"
+                                class="text-blue-500 mr-5 hover:text-white border border-blue-700 hover:bg-blue-500 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center me-2 mb-2">
+                                Submit
+                            </button>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {{-- User wise recharge api --}}
+        <div class="m-2 my-3 p-3  w-full border-gray-200 border-2 rounded-xl flex-col justify-center items-center">
+            <div class="flex justify-center items-center">
+                <p class="text-2xl font-bold underline text-gray-600">
+                    User wise api
+                </p>
+            </div>
+            <div class="w-full flex flex-col justify-center items-center" x-data="dataHandler()">
+                <form action="{{ route('admin.user.api.user_wise') }}" method="post">
+                    {{ csrfField() }}
+                    <div class="my-3">
+
+                        <input type="hidden" name="reqId" value="{{ data.reId }}">
+                        <input type="hidden" name="index" value="{{ data.index }}">
+
+                        <div class="my-5 flex flex-col justify-center items-center">
+                            <p class="font-bold text-lg  text-gray-700">
+                                API options - Choose one
+                            </p>
+                        </div>
+
+                        <div class="flex flex-col my-3 mb-3 justify-center items-center" x-show="loading">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"
+                                class="size-7 fill-blue-700 motion-safe:animate-spin dark:fill-blue-600">
+                                <path d="M12,1A11,11,0,1,0,23,12,11,11,0,0,0,12,1Zm0,19a8,8,0,1,1,8-8A8,8,0,0,1,12,20Z"
+                                    opacity=".25" />
+                                <path
+                                    d="M10.14,1.16a11,11,0,0,0-9,8.92A1.59,1.59,0,0,0,2.46,12,1.52,1.52,0,0,0,4.11,10.7a8,8,0,0,1,6.66-6.61A1.42,1.42,0,0,0,12,2.69h0A1.57,1.57,0,0,0,10.14,1.16Z" />
+                            </svg>
+                        </div>
+
+                        <div class="w-full grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-4" x-show="!loading">
+                            <template x-if="rec === true && apis.length === 0">
+                                <p class="text-xl font-semibold text-red-600">
+                                    APIs length is less than 1
+                                </p>
+                            </template>
+                            <template x-for="api in apis" :key="api.id">
+                                <div>
+                                    <!-- Display API details here -->
+                                    <div class="flex items-center">
+                                        <input :id="'user-wise-api' + api.name" type="radio" :value="api.id"
+                                            name="userWiseApi"
+                                            class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                                            x-bind:checked="api.name === '{{ data.userWiseApiName }}'">
+                                        <label :for="'user-wise-api' + api.name" x-text="api.name"
+                                            class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                        </label>
+                                    </div>
+
+                                </div>
+                            </template>
+                        </div>
+
+
+                        <div class="flex justify-center items-center">
+                            <button type="button" x-show="load" x-on:click="fetchData()"
+                                class="text-blue-500 mr-5 hover:text-white border border-blue-700 hover:bg-blue-500 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center me-2 mb-2">
+                                Load Data
+                            </button>
+                        </div>
+                    </div>
+
+
+                    <div class="flex flex-row items-center justify-end">
+                        <button type="submit" x-show="!load"
+                            class="text-blue-500 mr-5 hover:text-white border border-blue-700 hover:bg-blue-500 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center me-2 mb-2">
+                            Submit
+                        </button>
+                    </div>
+
+            </div>
+            </form>
+        </div>
+
+        {{-- User wise group wise recharge api --}}
+        <div class="m-2 my-3 p-3  w-full border-gray-200 border-2 rounded-xl flex-col justify-center items-center">
+            <div class="flex justify-center items-center">
+                <p class="text-2xl font-bold underline text-gray-600">
+                    Multiple APIs
+                </p>
+            </div>
+            <div class="w-full flex flex-col justify-center items-center" x-data="rechargeAPIsHandler()">
+                <div class="my-3">
+
+                    <div class="my-5 flex flex-col justify-center items-center">
+                        <p class="font-bold text-lg  text-gray-700">
+                            API options - Choose Operator - Choose one or multiple apis
+                        </p>
+                        <span class="text-sm font-medium text-gray-500">
+                            Below option is optimized for bigger displays/screens. It may not work well in small screens
+                            like mobile phones.
+                        </span>
+                    </div>
+
+                    <div class="max-w-sm my-2 mb-3 mx-auto" x-show="showOp">
+                        <label for="countries" class="block mb-2 text-sm font-medium text-gray-600 dark:text-white">
+                            Select an operator
+                        </label>
+                        <select id="operators" name="operators" @change="fetchSwitches($event)"
+                            class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md">
+                            <option value="" disabled selected>Select an item</option>
+                            <template x-for="op in operators" :key="op.id">
+                                <option :value="op.id" class="text-gray-700" x-text="op.operatorName"></option>
+                            </template>
+                        </select>
+                    </div>
+
+                    <div class="flex flex-col my-3 mb-3 justify-center items-center" x-show="spinner">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"
+                            class="size-7 fill-blue-700 motion-safe:animate-spin dark:fill-blue-600">
+                            <path d="M12,1A11,11,0,1,0,23,12,11,11,0,0,0,12,1Zm0,19a8,8,0,1,1,8-8A8,8,0,0,1,12,20Z"
+                                opacity=".25" />
+                            <path
+                                d="M10.14,1.16a11,11,0,0,0-9,8.92A1.59,1.59,0,0,0,2.46,12,1.52,1.52,0,0,0,4.11,10.7a8,8,0,0,1,6.66-6.61A1.42,1.42,0,0,0,12,2.69h0A1.57,1.57,0,0,0,10.14,1.16Z" />
+                        </svg>
+                    </div>
+
+                    <div class="my-1 max-w-full overflow-x-auto mb-1 flex justify-start items-center">
+                        <button type="button" x-show="opChoose" @click="fetchRechargeApis()"
+                            class="flex flex-row text-green-500 mr-5 hover:text-white border border-green-700 hover:bg-green-500 focus:ring-4 focus:outline-none focus:ring-green-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center me-2 mb-2">
+                            Add apis
+                            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+                                class="size-5 ml-2 fill-green hover:fill-white dark:fill-white" fill="currentColor">
+                                <path fill-rule="evenodd"
+                                    d="M12 3.75a.75.75 0 01.75.75v6.75h6.75a.75.75 0 010 1.5h-6.75v6.75a.75.75 0 01-1.5 0v-6.75H4.5a.75.75 0 010-1.5h6.75V4.5a.75.75 0 01.75-.75z"
+                                    clip-rule="evenodd" />
+                            </svg>
+                        </button>
+                        <div x-cloak x-show="modalIsOpen" x-transition.opacity.duration.200ms
+                            x-trap.inert.noscroll="modalIsOpen" @keydown.esc.window="modalIsOpen = false"
+                            @click.self="modalIsOpen = false"
+                            class="fixed w-full inset-0 z-30 flex items-end justify-center bg-black/20 p-4 pb-8 backdrop-blur-md sm:items-center lg:p-4"
+                            role="dialog" aria-modal="true" aria-labelledby="defaultModalTitle">
+                            <!-- Modal Dialog -->
+                            <div x-show="modalIsOpen"
+                                x-transition:enter="transition ease-out duration-200 delay-100 motion-reduce:transition-opacity"
+                                x-transition:enter-start="opacity-0 scale-50"
+                                x-transition:enter-end="opacity-80 scale-100"
+                                class="flex h-3/4 w-3/4 md:w-1/3 overflow-y-scroll flex-col gap-4 overflow-hidden rounded-xl border-b border-slate-500 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                <!-- Dialog Header -->
+                                <div
+                                    class="flex items-center justify-between border-b border-slate-300 bg-slate-100/60 p-4 dark:border-slate-700 dark:bg-slate-900/20">
+                                    <h3 id="defaultModalTitle"
+                                        class="font-semibold tracking-wide text-black dark:text-white">
+                                        Recharge APIs - choose one or multiple
+                                    </h3>
+                                    <button @click="closeModals()" type="button" aria-label="close modal">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"
+                                            stroke="currentColor" fill="none" stroke-width="1.4" class="w-5 h-5">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
+
+                                </div>
+                                <form x-ref="form" @submit="document.querySelector('input[name=opId]').value = opId"
+                                    action="{{ route('admin.user.api.user_switch') }}" method="post">
+                                    {{ csrfField() }}
+
+                                    <input type="hidden" name="reqId" value="{{ data.reId }}">
+                                    <input type="hidden" name="index" value="{{ data.index }}">
+                                    <input type="hidden" name="op" :value="opId">
+
+                                    <!-- Dialog Body -->
+                                    <div class="px-4 py-8">
+                                        <div class="flex flex-col my-3 mb-3 justify-center items-center"
+                                            x-show="showLoader">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+                                                aria-hidden="true"
+                                                class="size-7 fill-blue-700 motion-safe:animate-spin dark:fill-blue-600">
+                                                <path
+                                                    d="M12,1A11,11,0,1,0,23,12,11,11,0,0,0,12,1Zm0,19a8,8,0,1,1,8-8A8,8,0,0,1,12,20Z"
+                                                    opacity=".25" />
+                                                <path
+                                                    d="M10.14,1.16a11,11,0,0,0-9,8.92A1.59,1.59,0,0,0,2.46,12,1.52,1.52,0,0,0,4.11,10.7a8,8,0,0,1,6.66-6.61A1.42,1.42,0,0,0,12,2.69h0A1.57,1.57,0,0,0,10.14,1.16Z" />
+                                            </svg>
+                                        </div>
+                                        <div class="flex flex-col justify-center items-center" x-show="!showLoader">
+
+                                            <template x-if="apis.length > 0">
+                                                <template x-for="a in apis" :key="a.id">
+                                                    <div
+                                                        class="flex m-2 w-40 items-center ps-4 border border-gray-200 rounded dark:border-gray-700">
+                                                        <input id="bordered-checkbox-'a.id'" type="checkbox"
+                                                            :value="a.id" name="userSwitchGroup"
+                                                            class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                        <label for="bordered-checkbox-1" x-text="a.name"
+                                                            class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                                        </label>
+                                                    </div>
+                                                </template>
+                                            </template>
+
+                                            <template x-if="apis.length === 0">
+                                                <div>
+                                                    <p class="text-xl font-medium text-red-500" >No items found.</p>
+                                                </div>
+                                            </template>
+
+                                        </div>
+                                    </div>
+                                    <!-- Dialog Footer -->
+                                    <div
+                                        class="flex flex-col-reverse justify-between gap-2 border-t border-slate-300 bg-slate-100/60 p-4 dark:border-slate-700 dark:bg-slate-900/20 sm:flex-row sm:items-center md:justify-end">
+                                        <button @click="closeModals()" type="button"
+                                            class="cursor-pointer whitespace-nowrap rounded-xl px-4 py-2 text-center text-sm font-medium tracking-wide text-slate-700 transition hover:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 active:opacity-100 active:outline-offset-0 dark:text-slate-300 dark:focus-visible:outline-blue-600">
+                                            Cancel
+                                        </button>
+                                        <button @click="closeModals(); show();" type="submit"
+                                            class="cursor-pointer whitespace-nowrap rounded-xl bg-blue-700 px-4 py-2 text-center text-sm font-medium tracking-wide text-slate-100 transition hover:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 active:opacity-100 active:outline-offset-0 dark:bg-blue-600 dark:text-white dark:focus-visible:outline-blue-600">
+                                            Add
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="w-full overflow-x-auto flex flex-col my-3 mb-3 justify-center items-center"
+                        x-show="!spinner">
+
+                        <template x-for="a in switches" :key="a.id">
+                            <form action="{{ route('admin.user.api.user_switch_group') }}" method="post">
+                                {{ csrfField() }}
+                                <input type="hidden" name="reqId" value="{{ data.reId }}">
+                                <input type="hidden" name="index" value="{{ data.index }}">
+                                <input type="hidden" name="rechargeApi" :value="a.rechargeApiId">
+                                <div
+                                    class="flex flex-col border border-gray-400 rounded-lg m-1  px-2 py-2 justify-center items-center">
+
+                                    <div
+                                        class="flex justify-between gap-4 items-center flex-col sm:flex-row p-3 h-full w-full">
+                                        <p class="px-2 w-24 order-1 mr-0 ms-2 text-md font-medium text-purple-700"
+                                            x-text="a.recharge_api.name"></p>
+
+                                        <div
+                                            class="flex flex-col hover:shadow-lg hover:border-black order-2 ml-0 items-center border rounded-lg bg-gray-100 p-3">
+                                            <p class="text-pretty m-1 font-semibold text-md text-gray-600">Api Status
+                                            </p>
+                                            <div class="flex flex-wrap">
+                                                <div class="flex items-center me-4">
+                                                    <input id="red-radio" type="radio" value="false" name="blocked"
+                                                        :checked="a.operatorBlocked === 1"
+                                                        class="w-4 h-4 text-red-600 bg-white border-gray-400 focus:ring-red-500 dark:focus:ring-red-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                    <label for="red-radio"
+                                                        class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">Blocked</label>
+                                                </div>
+                                                <div class="flex items-center me-4">
+                                                    <input id="green-radio" type="radio" value="true" name="blocked"
+                                                        :checked="a.operatorBlocked === 0"
+                                                        class="w-4 h-4 text-green-600 bg-white border-gray-400 focus:ring-green-500 dark:focus:ring-green-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                    <label for="green-radio"
+                                                        class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">Not
+                                                        blocked</label>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <input type="hidden" name="switchGroupInfo" :value="a.id">
+
+                                        <div
+                                            class="flex order-3 items-center hover:shadow-lg border rounded-lg hover:border-black">
+                                            <input
+                                                class="px-2 w-20 py-2 rounded-lg font-medium bg-gray-100 border border-gray-200 placeholder-gray-500 text-sm focus:outline-none focus:border-gray-400 focus:bg-white"
+                                                type="tel" :id="'phone-' + a.id + a.recharge_api.id" name="priority"
+                                                :value="a.priorityNumber" maxlength="3" minlength="3" pattern="[0-9]*"
+                                                inputmode="numeric" required />
+                                        </div>
+
+                                        <div class="flex order-4 items-center">
+                                            <input :id="'default-edit-' + a.id + a.recharge_api.id" type="checkbox"
+                                                value="true" name="edit"
+                                                class="w-4 h-4 text-yellow-500 bg-gray-100 border-gray-300 rounded focus:ring-yellow-400 focus:ring-2">
+                                            <label for="default-checkbox"
+                                                class="ms-2 text-md font-medium text-gray-700 dark:text-gray-300">
+                                                Edit
+                                            </label>
+                                        </div>
+
+                                        <div class="flex order-5 items-center">
+                                            <input :id="'default-delete-' + a.id + a.recharge_api.id" type="checkbox"
+                                                value="true" name="delete"
+                                                class="w-4 h-4 text-red-500 bg-gray-100 border-gray-300 rounded focus:ring-red-400 focus:ring-2">
+                                            <label for="default-checkbox"
+                                                class="ms-2 text-md font-medium text-gray-700 dark:text-gray-300">
+                                                Delete
+                                            </label>
+                                        </div>
+
+                                        <button type="submit" onsubmit=show() class="px-5 order-6 py-2.5 text-center me-2 mb-2">
+                                            <img width="60" height="60"
+                                                src="https://img.icons8.com/bubbles/60/connection-sync.png"
+                                                alt="connection-sync" />
+                                        </button>
+                                    </div>
+
+                                </div>
+                            </form>
+                        </template>
+
+                    </div>
+
+                </div>
+
+
+                <div class="flex justify-center items-center">
+                    <button type="button" x-show="loadButton" x-on:click="fetchOperators()"
+                        class="text-blue-500 mr-5 hover:text-white border border-blue-700 hover:bg-blue-500 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center me-2 mb-2">
+                        Load Data
+                    </button>
+                </div>
+            </div>
+
+        </div>
+        
+    </div>
+</div>
+
+</div>
+
+</div>
+
+<div class="h-2"></div>
+
+<script>
+    function dataHandler() {
+        return {
+            load: true,
+            apis: [],
+            rec: false,
+            loading: null,
+            fetchData() {
+                this.loading = true;
+                fetch("{{ route('admin.user.api.data')}}{{ '?rec=true' }}")
+                    .then(response => response.json())
+                    .then(data => {
+                        this.apis = data.apis || [];
+                        rec = true;
+                        this.loading = false;
+                        this.load = false;
+                    })
+                    .catch(error => {
+                        console.error('Error fetching data: ', error);
+                        this.loading = true;
+                    })
+            }
+        }
+    }
+
+
+    function rechargeAPIsHandler() {
+        return {
+            loadButton: true,
+            showOp: false,
+            operators: [],
+            switches: [],
+            apis: [],
+            spinner: null,
+            opChoose: null,
+            modalIsOpen: false,
+            showLoader: null,
+            opId: null,
+            fetchOperators() {
+                this.spinner = true;
+                fetch("{{ route('admin.user.api.data')}}{{ '?op=true' }}")
+                    .then(response => response.json())
+                    .then(data => {
+                        this.operators = data.operators || [];
+                        this.loadButton = false;
+                        this.spinner = false;
+                        this.showOp = true;
+                    })
+                    .catch(error => {
+                        console.error('Error fetching data: ', error);
+                        this.loadButton = true;
+                    })
+            },
+            fetchSwitches() {
+                this.spinner = true;
+                const op = event.target.value;
+                this.opId = op;
+                const reqId = '{{ data.reId }}';
+                const index = '{{ data.index }}';
+                const url = `{{ route('admin.user.api.switch-group') }}?reqId=${reqId}&index=${index}&op=${op}&data=switch`;
+                fetch(url)
+                    .then(response => response.json())
+                    .then(data => {
+                        this.switches = data || [];
+                        this.spinner = false;
+                        this.opChoose = true;
+                    })
+                    .catch(error => {
+                        // console.error('Error fetching data: ', error)
+                        this.loading = true
+                    })
+            },
+            fetchRechargeApis() {
+                this.modalIsOpen = true;
+                this.showLoader = true;
+                const op = this.opId;
+                const reqId = '{{ data.reId }}';
+                const index = '{{ data.index }}';
+                const url = `{{ route('admin.user.api.switch-group') }}?reqId=${reqId}&index=${index}&op=${op}&data=apis`;
+                fetch(url)
+                    .then(response => response.json())
+                    .then(data => {
+                        console.log(data);
+                        this.apis = data.rechargeAPIs || [];
+                        console.log(this.apis)
+                        console.log(data.apis)
+                        this.showLoader = false;
+                    })
+                    .catch(error => {
+                        console.error('Error fetching data: ', error)
+                        this.closeModals();
+                    })
+            },
+            closeModals() {
+                this.modalIsOpen = false;
+                this.showData = null;
+            }
+        }
+    }
+
+    function modalHandler() {
+
+    }
+
+</script>
+
+@include('pages/components/footer')

@@ -1,0 +1,8 @@
+<main>
+    <section class="mt-2 mb-10 py-10 container px-4 mx-auto">
+
+        <div class="container mt-5 py-5">
+            @flashMessage('notification')
+            @!component('pages/components/toast', { message: $message.message, type: $message.type })
+            @end
+        </div>

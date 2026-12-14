@@ -1,0 +1,305 @@
+@include('pages/components/header')
+
+<style>
+    .body {
+        background-color: white !important;
+    }
+
+    .tab {
+        opacity: 0;
+        visibility: hidden;
+        transform: translate(0, 50px);
+    }
+
+    .active-tab,
+    .active-button {
+        transition: transform 0.2s, background 0.2s, color 0.2s;
+    }
+
+    .active-tab {
+        visibility: visible;
+        opacity: 1;
+        transform: translate(0, 0);
+        z-index: 99;
+    }
+
+    .active-button {
+        background: white !important;
+        color: #3730a3;
+    }
+</style>
+
+<div class="flex justify-center items-center mt-5 mb-5 w-full">
+    <div
+        class="mt-5 mb-5 mx-2 border border-gray-200 shadow-lg shadow-white flex flex-col w-8/12 md:w-11/12 bg-white rounded-lg">
+
+        {{-- Tabs --}}
+        <div class="tabs mx-auto w-full text-indigo-800">
+            <div class="top flex text-gray-100 rounded-t-md overflow-hidden">
+                <div class="header py-5 px-5 bg-blue-800 w-full font-semibold uppercase">Banks & User</div>
+                <div class="buttons ml-auto my-auto flex">
+                    <span tab="1" class="btn bg-blue-800 cursor-pointer py-5 px-5">Add</span>
+                    <span tab="2" class="btn bg-blue-800 cursor-pointer py-5 px-5 pr-5">Remove</span>
+                </div>
+            </div>
+
+            <div class="center text-gray-800 relative">
+                {{-- Add tabs --}}
+                <div class="tab bg-white rounded-b-md w-full border border-t-0">
+                    @if(lists.length > 0)
+
+                    @if(user.bank_lists.length > 0)
+                    <form action="{{ route('admin.user.addbank') }}" id="myForm" method="post">
+                        {{ csrfField() }}
+                        <div class="px-5 py-5 flex justify-center items-center ">
+                            <span class="text-xl font-bold text-gray-600">
+                                <u>{{ user.name }}</u>
+                                <input type="hidden" name="user" value="{{ user.id }}">
+                            </span>
+                        </div>
+
+
+                        @each(item in lists)
+
+
+                        @unless(user.bank_lists.find((userBank) => userBank.id === item.id))
+
+                        <div
+                            class="flex flex-row md:flex-col justify-center items-center border border-gray-200 mx-3 my-2 px-3 py-3 rounded-lg">
+
+                            <div class="flex flex-col w-2/3">
+                                <p class="text-lg text-gray-500">
+                                    Bank name: <span class="text-pretty" style="color:#ffd24d"> {{ item.bank_name }}
+                                    </span>
+                                </p>
+                                <p class="text-lg text-gray-500">
+                                    Branch name: <span class="text-pretty" style="color:#755bff"> {{ item.branch_name }}
+                                    </span>
+                                </p>
+                                <p class="text-lg text-gray-500">
+                                    Account holder: <span class="text-pretty" style="color:#5240b3"> {{
+                                        item.account_holder_name }}
+                                    </span>
+                                </p>
+                            </div>
+
+                            <div class="flex justify-center items-center w-1/3">
+                                <div class="flex items-center px-4 border border-gray-200 rounded-lg">
+                                    <input id="bordered-checkbox-1" type="checkbox" value="{{ item.id }}" name="bank[]"
+                                        class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                    <label for="bordered-checkbox-1"
+                                        class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                        Add
+                                    </label>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        @endunless
+
+
+
+                        @end
+
+
+                        <div class="flex justify-end items-end px-5 mx-2 my-2 mb-3">
+                            <button type="button" onclick="check()"
+                                class="text-white bg-blue-800 hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 font-medium rounded-full text-sm px-5 py-2.5 text-center me-2 mb-2 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">
+                                Submit
+                            </button>
+                        </div>
+
+                    </form>
+
+                    @else
+
+                    <form action="{{ route('admin.user.addbank') }}" id="myForm" method="post">
+                        {{ csrfField() }}
+                        <div class="px-5 py-5 flex justify-center items-center ">
+                            <span class="text-xl font-bold text-gray-600">
+                                <u>{{ user.name }}</u>
+                                <input type="hidden" name="user" value="{{ user.id }}">
+                            </span>
+                        </div>
+
+
+                        @each(item in lists)
+                        <div
+                            class="flex flex-row md:flex-col justify-center items-center border border-gray-200 mx-3 my-2 px-3 py-3 rounded-lg">
+
+                            <div class="flex flex-col w-2/3">
+                                <p class="text-lg text-gray-500">
+                                    Bank name: <span class="text-pretty" style="color:#ffd24d"> {{ item.bank_name }}
+                                    </span>
+                                </p>
+                                <p class="text-lg text-gray-500">
+                                    Branch name: <span class="text-pretty" style="color:#755bff"> {{ item.branch_name }}
+                                    </span>
+                                </p>
+                                <p class="text-lg text-gray-500">
+                                    Account holder: <span class="text-pretty" style="color:#5240b3"> {{
+                                        item.account_holder_name }}
+                                    </span>
+                                </p>
+                            </div>
+
+                            <div class="flex justify-center items-center w-1/3">
+                                <div class="flex items-center px-4 border border-gray-200 rounded-lg">
+                                    <input id="bordered-checkbox-1" type="checkbox" value="{{ item.id }}" name="bank[]"
+                                        class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                    <label for="bordered-checkbox-1"
+                                        class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                        Add
+                                    </label>
+                                </div>
+                            </div>
+
+                        </div>
+                        @end
+
+                        <div class="flex justify-end items-end px-5 mx-2 my-2 mb-3">
+                            <button type="button" onclick="check()"
+                                class="text-white bg-blue-800 hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-300 font-medium rounded-full text-sm px-5 py-2.5 text-center me-2 mb-2 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">
+                                Submit
+                            </button>
+                        </div>
+
+                    </form>
+
+                    @end
+
+                    @else
+                    <div class="container relative mx-auto flex justify-center items-center min-h-screen">
+                        @include('pages/components/empty')
+                    </div>
+                    @endif
+
+                </div>
+
+                {{-- remove tabs --}}
+
+                <div class="tab bg-white rounded-b-md w-full border border-t-0 absolute top-0">
+
+                    @if(user.bank_lists.length > 0)
+                    <form action="{{ route('admin.user.removebank') }}" id="removeForm" method="post">
+                        {{ csrfField() }}
+                        <div class="px-5 py-5 flex justify-center items-center ">
+                            <span class="text-xl font-bold text-gray-600">
+                                <u>{{ user.name }}</u>
+                                <input type="hidden" name="user" value="{{ user.id }}">
+                            </span>
+                        </div>
+
+
+                        @each(item in lists)
+
+                        @if(user.bank_lists.find((userBank) => userBank.id === item.id))
+
+                        <div
+                            class="flex flex-row md:flex-col justify-center items-center border border-gray-200 mx-3 my-2 px-3 py-3 rounded-lg">
+
+                            <div class="flex flex-col w-2/3">
+                                <p class="text-lg text-gray-500">
+                                    Bank name: <span class="text-pretty" style="color:#ffd24d"> {{ item.bank_name }}
+                                    </span>
+                                </p>
+                                <p class="text-lg text-gray-500">
+                                    Branch name: <span class="text-pretty" style="color:#755bff"> {{ item.branch_name }}
+                                    </span>
+                                </p>
+                                <p class="text-lg text-gray-500">
+                                    Account holder: <span class="text-pretty" style="color:#5240b3">
+                                        {{ item.account_holder_name }}
+                                    </span>
+                                </p>
+                            </div>
+
+                            <div class="flex justify-center items-center w-1/3">
+                                <div class="flex items-center px-4 border border-gray-200 rounded-lg">
+                                    <input id="bordered-checkbox-1" type="checkbox" value="{{ item.id }}" name="bank[]"
+                                        class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                    <label for="bordered-checkbox-1"
+                                        class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                                        Remove
+                                    </label>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        @endif
+
+                        @end
+
+                        <div class="flex justify-end items-end px-5 mx-2 my-2 mb-3">
+                            <button type="button" onclick="check2()"
+                                class="text-white bg-blue-800 hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-300 font-medium rounded-full text-sm px-5 py-2.5 text-center me-2 mb-2 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">
+                                Submit
+                            </button>
+                        </div>
+
+                    </form>
+                    @else
+                    <div class="container relative mx-auto flex justify-center items-center min-h-screen">
+                        @include('pages/components/empty')
+                    </div>
+                    @end
+                </div>
+
+
+
+            </div>
+        </div>
+
+        {{-- Tabs --}}
+
+    </div>
+</div>
+
+
+<script>
+    window.onload = function () {
+        const tabs = root.querySelectorAll(".tab");
+        let isActive = Array.from(tabs).some(tab => tab.classList.contains("active-tab"));
+        // If no tab is active, activate the first tab
+        if (!isActive) {
+            tabs[0].classList.add("active-tab");
+            btns[0].classList.add("active-button");
+        }
+    }
+    const root = document.querySelector(".tabs"), tabs = root.querySelectorAll(".tab"), btns = root.querySelectorAll(".btn");
+    root.onclick = function (e) {
+        var t = e.target, val = t.getAttribute("tab");
+        if (val != null) {
+            tabs.forEach(each => { each.classList.remove("active-tab"); });
+            btns.forEach(each => { each.classList.remove("active-button"); });
+            tabs[val - 1].classList.add("active-tab");
+            btns[val - 1].classList.add("active-button");
+        }
+    }
+
+    function check() {
+        var checkboxes = document.querySelectorAll('input[name="bank[]"]:checked');
+        if (checkboxes.length > 0) {
+            document.getElementById('myForm').submit();
+            show();
+        } else {
+            alert('Please select at least one checkbox.');
+        }
+    }
+
+    function check2() {
+        var checkboxes = document.querySelectorAll('input[name="bank[]"]:checked');
+        if (checkboxes.length > 0) {
+            document.getElementById('removeForm').submit();
+            show();
+        } else {
+            alert('Please select at least one checkbox.');
+        }
+    }
+
+</script>
+
+
+@include('pages/components/footer')

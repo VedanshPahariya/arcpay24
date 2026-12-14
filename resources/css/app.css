@@ -1,0 +1,10 @@
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import 'tailwindcss/utilities';
+
+/* Custom styles */
+.gradient {
+    background: linear-gradient(90deg, #0000B3 0%, #9999FF 100%);
+}
+
+/* Additional custom styles can be added here */

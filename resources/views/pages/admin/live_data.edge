@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>{{ title }}: Admin</title>
+    <meta name="author" content="Zappio Digital">
+    <meta name="description"
+        content="Leading provider of recharge services, multi-recharge solutions, B2B business, and API services. Reliable, fast, and efficient services for all your needs.">
+    <meta name="keywords"
+        content="recharge, multi-recharge, B2B, API services, recharge business, multi-recharge business, business services">
+
+    @vite(['resources/js/app.js'])
+
+
+    <meta property="og:title" content="Zappio Digital - Recharge & Business Solutions">
+    <meta property="og:description"
+        content="Leading provider of recharge services, multi-recharge solutions, B2B business, and API services. Reliable, fast, and efficient services for all your needs.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://zappiodigital.com/">
+
+
+
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.3.1/css/all.css">
+    {{--
+    <link rel="stylesheet" href="https://unpkg.com/tailwindcss@2.2.19/dist/tailwind.min.css" /> --}}
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <!--Replace with your tailwind.css once created-->
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.css" rel="stylesheet" />
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.bundle.min.js"
+        integrity="sha256-xKeoJ50pzbUGkpQxDYHD7o7hxe0LaOGeguUidbq6vis=" crossorigin="anonymous"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/flowbite@2.4.1/dist/flowbite.min.js"></script>
+
+    <style>
+        /* Apply gray background color to odd rows */
+        tbody tr:nth-child(odd) {
+            background-color: #ffffff;
+        }
+
+        /* Apply white background color to even rows */
+        tbody tr:nth-child(even) {
+            /* background-color: #F3F4F6; */
+            background-color: #f2f4f8;
+        }
+    </style>
+
+
+</head>
+
+<body class="bg-gray-100 full m-0 p-0 font-sans leading-normal tracking-normal mb-2">
+
+
+    <div id="overlay" class="fixed hidden inset-0 bg-transparent bg-opacity-50 z-50 items-center justify-center">
+        <!-- Loader -->
+        <div class="flex space-x-2 justify-center items-center bg-transparent p-6 rounded-lg ">
+            <span class="sr-only">Loading...</span>
+            <div class="h-8 w-8 bg-gray-800 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+            <div class="h-8 w-8 bg-gray-800 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+            <div class="h-8 w-8 bg-gray-800 rounded-full animate-bounce"></div>
+        </div>
+    </div>
+
+
+
+
+    <div class="mx-2 my-2">
+        <div class="relative mx-2 overflow-x-auto shadow-lg shadow-white rounded-lg mb-5">
+            <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700 overflow-x-auto">
+                <thead class="text-md text-white uppercase bg-gray-800">
+                    <tr>
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                            <div class=" flex justify-center content-center">
+                                S. No.
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                            <div class=" flex justify-center content-center">
+                                Outlet
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                            <div class=" flex justify-center content-center">
+                                Account
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white ">
+                            <div class=" flex justify-center content-center">
+                                Operator
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Status
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Live ID
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                API
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                API Request Count
+                            </div>
+                        </th>
+                        
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Amount
+                            </div>
+                        </th>
+
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Debited Amount
+                            </div>
+                        </th>
+
+
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Response Time
+                            </div>
+                        </th>
+
+                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                            <div class=" flex justify-center content-center">
+                                Recharge At
+                            </div>
+                        </th>
+
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @if(recharges.length > 0)
+                    @each((data, index) in recharges)
+                    <tr>
+
+                        <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-gray-900 ">{{ index+1 }}.</p>
+                            </div>
+                        </td>
+
+                        <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-purple-500 ">{{ data.outlet_name }}</p>
+                            </div>
+                        </td>
+
+                        <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium ">{{ data.mobile_number }}</p>
+                            </div>
+                        </td>
+
+                        <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium ">{{ data.operator_name }}</p>
+                            </div>
+                        </td>
+
+                        <td class="px-3 py-2 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium px-2 py-2 rounded-lg text-white 
+                                 {{ data.status===" Success"?'bg-green-500': data.status==="Pending" ?'bg-yellow-400':
+                                    data.status==="Failed" ?'bg-red-500': data.status==="Disputed"
+                                    ?'bg-gray-600': 'bg-blue-500' }} ">{{ data.status }}</p>
+                            </div>
+                        </td>
+
+                        <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
+                                <div class=" flex justify-center content-center">
+                                    <p class="font-medium">{{ data.live_id ? data.live_id : "" }}</p>
+                                </div>
+                        </td>
+
+
+                        <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium underline ">{{ data.recharge_api ? data.recharge_api.name :
+                                    "" }}</p>
+                            </div>
+                        </td>
+
+                        <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-semibold">{{ data.api_request_number }}</p>
+                            </div>
+                        </td>
+                        
+
+                        <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-yellow-600 ">{{ data.amount }}</p>
+                            </div>
+                        </td>
+                        
+                        
+                        
+                        <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-yellow-600 ">{{ data.debited_amount }}</p>
+                            </div>
+                        </td>
+
+                        <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-yellow-600 ">{{ data.response_time }}</p>
+                            </div>
+                        </td>
+
+                        <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-purple-400 ">{{ new
+                                    Date(data.createdAt).toLocaleDateString('en-US', { day:
+                                    '2-digit', month: 'short',
+                                    year: 'numeric' }) + ' ' + new Date(data.createdAt).toLocaleTimeString('en-US', {
+                                    hour12: true, hour:
+                                    '2-digit', minute: '2-digit', second: '2-digit' }) }}</p>
+                            </div>
+                        </td>
+
+
+                    </tr>
+                    @end
+                    @endif
+
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', (event) => {
+            setInterval(() => {
+                window.location.reload();
+                show();
+            }, 10000);
+        });
+    </script>
+
+
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
+    {{--
+    <script src="//unpkg.com/alpinejs" defer></script> --}}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.bundle.min.js"
+        integrity="sha256-xKeoJ50pzbUGkpQxDYHD7o7hxe0LaOGeguUidbq6vis=" crossorigin="anonymous"></script>
+
+    <!-- Alpine Plugins -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/focus@3.x.x/dist/cdn.min.js"></script>
+
+    <!-- Alpine Core -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.5.0/dist/jquery.slim.min.js"></script>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+
+</body>
+
+</html>

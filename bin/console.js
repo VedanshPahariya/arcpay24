@@ -1,3 +1,5 @@
+// Must stay the first import: forces IST (Asia/Kolkata) for the whole process.
+import '../start/timezone.js';
 import 'reflect-metadata';
 import { Ignitor, prettyPrintError } from '@adonisjs/core';
 const APP_ROOT = new URL('../', import.meta.url);

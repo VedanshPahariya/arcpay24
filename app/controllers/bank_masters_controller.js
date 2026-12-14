@@ -6,6 +6,7 @@ import FundRequest from "#models/fund_request";
 import WalletTransfer from "#models/wallet_transfer";
 import db from '@adonisjs/lucid/services/db';
 import Wallet from '#models/wallet';
+import { DateTime } from 'luxon';
 export default class BankMastersController {
     async getBankForm({ view }) {
         return view.render('pages/admin/add_bank', {
@@ -194,6 +195,7 @@ export default class BankMastersController {
                         fundRequest.remark = remark;
                     }
                     fundRequest.status = status;
+                    fundRequest.admin_response_at = DateTime.now();
                     const lockKey = `order.processing.${request.id}`;
                     const lock = locks.createLock(lockKey);
                     const trx = await db.transaction();

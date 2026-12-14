@@ -126,8 +126,8 @@ CREATE TABLE `auth_access_tokens` (
   `name` varchar(255) DEFAULT NULL,
   `hash` varchar(255) NOT NULL,
   `abilities` text NOT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `last_used_at` timestamp NULL DEFAULT NULL,
   `expires_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -176,8 +176,8 @@ CREATE TABLE `commission_slabs` (
   `operator_name` varchar(255) NOT NULL,
   `commission` decimal(7,2) NOT NULL DEFAULT 0.00,
   `surcharge` decimal(7,2) NOT NULL DEFAULT 0.00,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `slab_master_id` int(10) UNSIGNED DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -186,16 +186,16 @@ CREATE TABLE `commission_slabs` (
 --
 
 INSERT INTO `commission_slabs` (`id`, `operator_id`, `operator_type`, `operator_code`, `operator_name`, `commission`, `surcharge`, `created_at`, `updated_at`, `slab_master_id`) VALUES
-(1, 1, 'Prepaid', 'RJ01', 'Reliance JIO', 0.00, 0.00, '2024-07-30 12:14:37', '0000-00-00 00:00:00', 1),
-(2, 2, 'Prepaid', 'AT01', 'Airtel', 3.00, 0.00, '2026-04-17 15:11:21', '0000-00-00 00:00:00', 1),
-(3, 3, 'Prepaid', 'VI01', 'VI', 0.00, 0.00, '2024-08-22 06:48:09', '0000-00-00 00:00:00', 1),
-(4, 4, 'Prepaid', 'BS01', 'BSNL', 0.00, 0.00, '2024-08-22 06:48:30', '0000-00-00 00:00:00', 1),
-(5, 4, 'Prepaid', 'BS01', 'BSNL', 6.00, 0.50, '2024-08-22 06:49:26', '0000-00-00 00:00:00', 2),
-(6, 2, 'Prepaid', 'AT01', 'Airtel', 2.00, 0.00, '2026-04-17 15:18:24', '0000-00-00 00:00:00', 2),
-(7, 3, 'Prepaid', 'VI01', 'VI', 4.20, 0.00, '2024-08-22 06:49:47', '0000-00-00 00:00:00', 2),
-(8, 1, 'Prepaid', 'RJ01', 'Reliance JIO', 4.00, 0.00, '2024-08-22 06:49:35', '0000-00-00 00:00:00', 2),
-(9, 5, 'Prepaid', 'gp01', 'Google Play', 0.00, 0.00, '2025-06-28 19:22:50', '0000-00-00 00:00:00', 2),
-(10, 5, 'Prepaid', 'gp01', 'Google Play', 0.00, 0.00, '2025-06-28 19:22:50', '0000-00-00 00:00:00', 1);
+(1, 1, 'Prepaid', 'RJ01', 'Reliance JIO', 0.00, 0.00, '2024-07-30 12:14:37', '2024-07-30 12:14:37', 1),
+(2, 2, 'Prepaid', 'AT01', 'Airtel', 3.00, 0.00, '2026-04-17 15:11:21', '2026-04-17 15:11:21', 1),
+(3, 3, 'Prepaid', 'VI01', 'VI', 0.00, 0.00, '2024-08-22 06:48:09', '2024-08-22 06:48:09', 1),
+(4, 4, 'Prepaid', 'BS01', 'BSNL', 0.00, 0.00, '2024-08-22 06:48:30', '2024-08-22 06:48:30', 1),
+(5, 4, 'Prepaid', 'BS01', 'BSNL', 6.00, 0.50, '2024-08-22 06:49:26', '2024-08-22 06:49:26', 2),
+(6, 2, 'Prepaid', 'AT01', 'Airtel', 2.00, 0.00, '2026-04-17 15:18:24', '2026-04-17 15:18:24', 2),
+(7, 3, 'Prepaid', 'VI01', 'VI', 4.20, 0.00, '2024-08-22 06:49:47', '2024-08-22 06:49:47', 2),
+(8, 1, 'Prepaid', 'RJ01', 'Reliance JIO', 4.00, 0.00, '2024-08-22 06:49:35', '2024-08-22 06:49:35', 2),
+(9, 5, 'Prepaid', 'gp01', 'Google Play', 0.00, 0.00, '2025-06-28 19:22:50', '2025-06-28 19:22:50', 2),
+(10, 5, 'Prepaid', 'gp01', 'Google Play', 0.00, 0.00, '2025-06-28 19:22:50', '2025-06-28 19:22:50', 1);
 
 -- --------------------------------------------------------
 
@@ -216,7 +216,7 @@ CREATE TABLE `fund_requests` (
   `name_in_account` varchar(255) DEFAULT NULL,
   `status` varchar(255) NOT NULL,
   `remark` varchar(255) DEFAULT NULL,
-  `requested_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `requested_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `admin_response_at` timestamp NULL DEFAULT NULL,
   `amount_to_transfer` varchar(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -233,8 +233,8 @@ CREATE TABLE `kycs` (
   `pan_verified` tinyint(1) DEFAULT 0,
   `gst_verified` tinyint(1) DEFAULT 0,
   `kyc_status` varchar(255) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `user_id` bigint(20) UNSIGNED DEFAULT NULL,
   `aadhar` mediumblob DEFAULT NULL,
   `pan` mediumblob DEFAULT NULL,
@@ -330,8 +330,8 @@ CREATE TABLE `recharges` (
   `response_time` varchar(100) DEFAULT NULL,
   `message` varchar(50) DEFAULT NULL,
   `api_request_number` int(11) DEFAULT 0,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `amount` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -361,8 +361,8 @@ CREATE TABLE `recharge_apis` (
   `success_codes` varchar(255) NOT NULL,
   `failed_codes` varchar(255) NOT NULL,
   `balance_key` varchar(255) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00'
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -392,8 +392,8 @@ CREATE TABLE `recharge_api_operators` (
 CREATE TABLE `slab_masters` (
   `id` int(10) UNSIGNED NOT NULL,
   `package_name` varchar(255) NOT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00'
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -418,8 +418,8 @@ CREATE TABLE `sms_apis` (
   `response_key` varchar(255) NOT NULL,
   `success_codes` varchar(255) NOT NULL,
   `failed_codes` varchar(255) NOT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00'
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -435,7 +435,7 @@ CREATE TABLE `sms_logs` (
   `msg_status` varchar(255) NOT NULL,
   `res_id` varchar(255) NOT NULL,
   `sms` varchar(255) NOT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -465,8 +465,8 @@ CREATE TABLE `users` (
   `ip` varchar(255) DEFAULT NULL,
   `api_token` varchar(255) DEFAULT NULL,
   `is_Active` tinyint(1) DEFAULT 1,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `slab_id` int(10) UNSIGNED DEFAULT NULL,
   `callback_url` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -564,8 +564,8 @@ CREATE TABLE `wallet_transfers` (
   `transcation_initiator` varchar(50) NOT NULL,
   `utr` varchar(100) DEFAULT NULL,
   `remark` text DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00'
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --

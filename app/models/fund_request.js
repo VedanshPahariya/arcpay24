@@ -78,7 +78,9 @@ __decorate([
     __metadata("design:type", DateTime)
 ], FundRequest.prototype, "requested_at", void 0);
 __decorate([
-    column.dateTime({ autoUpdate: true }),
+    // Set explicitly when the admin approves/rejects (BankMastersController.actionOnFundRequest).
+    // Was autoUpdate, which Lucid also fills on INSERT, so new requests looked "responded".
+    column.dateTime(),
     __metadata("design:type", Object)
 ], FundRequest.prototype, "admin_response_at", void 0);
 //# sourceMappingURL=fund_request.js.map

@@ -5,6 +5,38 @@ import { transcation_rule_choices, user_api_switch_choices } from "../enums/enum
 import Operator from "#models/operator";
 import UserApiSwitchGroup from "#models/user_api_switch_group";
 import db from "@adonisjs/lucid/services/db";
+// ─────────────────────────────────────────────────────────────────────────────
+// CHANGES (Dec 2026) — /admin/user/api-switch saves without reloading the page.
+// The 4 save actions below answer with JSON when the page calls them with fetch()
+// (header "Accept: application/json"). A normal form submit still gets the same
+// flash message + redirect as before, so nothing else that posts here changes.
+// Search for "[API-SWITCH]" to find each change.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// [API-SWITCH] true when the request came from the page's fetch() call.
+const wantsJson = (request) => request.ajax() || String(request.header('accept') || '').includes('application/json');
+
+// [API-SWITCH] One reply for both modes.
+//   JSON mode     → { ok, message, ...extra } with 200 (ok) or 422 (not ok)
+//   Redirect mode → flash message + back to the user's api-switch page
+//                   (or the user list when we don't know which user)
+const reply = ({ request, response, session }, ok, message, index, extra = {}) => {
+    if (wantsJson(request)) {
+        return response.status(ok ? 200 : 422).json({ ok, message, ...extra });
+    }
+    session.flash('notification', { message, type: ok ? 'success' : 'error' });
+    if (!index) {
+        return response.redirect().toRoute('admin.user.list');
+    }
+    return response.redirect().withQs({ reqId: index }).toRoute('admin.user.api.userList');
+};
+
+// [API-SWITCH] A positive whole-number id ("12" → 12). Anything else → null.
+const toId = (value) => {
+    const n = Number(value);
+    return Number.isInteger(n) && n > 0 ? n : null;
+};
+
 export default class UserApisController {
     async getUserApiSwitchForm({ view, request, response, session }) {
         try {
@@ -36,6 +68,8 @@ export default class UserApisController {
                     max_range: user.user_api_switch.max_range,
                     amount_accepted: user.user_api_switch.amount_accepted,
                     userWiseApiName: urlName?.name,
+                    // [API-SWITCH] id of the current user-wise API, so the page can tick it reliably
+                    userWiseApiId: urlName?.id,
                     switch_groups: user.user_api_switch.user_api_switch_group
                 };
                 return view.render('pages/admin/add_user_api_switch', {
@@ -183,194 +217,154 @@ export default class UserApisController {
             return response.redirect().withQs({ reqId: index }).toRoute('admin.user.api.userList');
         }
     }
-    async addUserWiseApi({ request, response, session }) {
+    // [API-SWITCH] "User wise api": saves as soon as an API is clicked.
+    async addUserWiseApi(ctx) {
+        const { request } = ctx;
+        const reqData = request.only(['reqId', 'index', 'userWiseApi']);
+        const index = reqData.index;
         try {
-            const reqData = request.only(['reqId', 'index', 'userWiseApi']);
-            const reqId = reqData.reqId;
-            const index = reqData.index;
-            const api = reqData.userWiseApi;
-            if (!reqId || !index || !api) {
-                session.flash('notification', {
-                    message: 'Invalid parameters passed.',
-                    type: 'error'
-                });
-                if (!index) {
-                    return response.redirect().toRoute('admin.user.list');
-                }
-                return response.redirect().withQs({ reqId: index }).toRoute('admin.user.api.userList');
+            const reqId = toId(reqData.reqId);
+            const apiId = toId(reqData.userWiseApi);
+            if (!reqId || !index || !apiId) {
+                return reply(ctx, false, 'Invalid parameters passed.', index);
             }
             const apiInfo = await RechargeApi.query()
-                .where('id', api)
-                .select(['id'])
+                .where('id', apiId)
+                .select(['id', 'name'])
                 .first();
             const userApiSwitch = await UserApiSwitch.query()
                 .where('id', reqId)
                 .select(['id', 'recharge_api_id'])
                 .first();
-            if (userApiSwitch) {
-                if (apiInfo) {
-                    userApiSwitch.recharge_api_id = apiInfo.id;
-                    await userApiSwitch.save();
-                    session.flash('notification', {
-                        message: 'API added successfuully.',
-                        type: 'success'
-                    });
-                    return response.redirect().withQs({ reqId: index }).toRoute('admin.user.api.userList');
-                }
+            if (!userApiSwitch || !apiInfo) {
+                return reply(ctx, false, 'Something went wrong.', index);
             }
-            session.flash('notification', {
-                message: 'Something went wrong.',
-                type: 'error'
-            });
-            return response.redirect().withQs({ reqId: index }).toRoute('admin.user.api.userList');
+            userApiSwitch.recharge_api_id = apiInfo.id;
+            await userApiSwitch.save();
+            return reply(ctx, true, 'API added successfully.', index, { api: { id: apiInfo.id, name: apiInfo.name } });
         }
         catch (error) {
-            session.flash('notification', {
-                message: error.message,
-                type: 'error'
-            });
-            return response.redirect().toRoute('admin.user.list');
+            return reply(ctx, false, error.message, wantsJson(request) ? index : undefined);
         }
     }
-    async addUserSwitchGroup({ request, response, session }) {
+    // [API-SWITCH] "Multiple APIs" → "Add apis" pop-up.
+    async addUserSwitchGroup(ctx) {
+        const { request } = ctx;
+        const reqData = request.only(['userSwitchGroup', 'reqId', 'index', 'op']);
+        const index = reqData.index;
         try {
-            const reqData = request.only(['userSwitchGroup', 'reqId', 'index', 'op']);
-            const userSwitchGroup = reqData.userSwitchGroup;
-            const reqId = reqData.reqId;
-            const index = reqData.index;
-            const op = reqData.op;
-            if (!reqId || !index || !op || op == null) {
-                return response.redirect().toRoute('admin.user.list');
+            const reqId = toId(reqData.reqId);
+            const op = toId(reqData.op);
+            if (!reqId || !index || !op) {
+                return reply(ctx, false, 'Insufficient data provided.', index);
             }
-            const userSwitchGroupLength = userSwitchGroup.length;
-            if (!userSwitchGroup || userSwitchGroup.length < 1) {
-                return response.redirect().withQs({ reqId: index }).toRoute('admin.user.api.userList');
+            // [API-SWITCH] FIX #1: one ticked box arrives as a string ("12"), several as an array.
+            // The old code used .length on the string, so API "12" added APIs "1" and "2".
+            const raw = reqData.userSwitchGroup;
+            const list = Array.isArray(raw) ? raw : (raw === undefined || raw === null || raw === '' ? [] : [raw]);
+            const apiIds = [...new Set(list.map(toId).filter((id) => id !== null))];
+            if (apiIds.length < 1) {
+                return reply(ctx, false, 'Please choose at least one API.', index);
             }
+            // [API-SWITCH] FIX #6: rows are created INSIDE the transaction, so a failure saves none of them.
             const trx = await db.transaction();
             try {
-                for (let i = 0; i < userSwitchGroupLength; i++) {
-                    const userApiSwitchGroup = await UserApiSwitchGroup.create({
+                for (const apiId of apiIds) {
+                    await UserApiSwitchGroup.create({
                         user_api_switch_id: reqId,
                         operator_id: op,
-                        recharge_api_id: userSwitchGroup[i],
+                        recharge_api_id: apiId,
                         operator_blocked: false,
                         priority_number: 101
-                    });
-                    userApiSwitchGroup.useTransaction(trx);
-                    await userApiSwitchGroup.save();
+                    }, { client: trx });
                 }
                 await trx.commit();
-                return response.redirect().withQs({ reqId: index }).toRoute('admin.user.api.userList');
             }
             catch (error) {
                 await trx.rollback();
-                session.flash('notification', {
-                    message: error.message,
-                    type: 'error'
-                });
-                return response.redirect().withQs({ reqId: index }).toRoute('admin.user.api.userList');
+                return reply(ctx, false, error.message, index);
             }
+            return reply(ctx, true, apiIds.length === 1 ? '1 API added.' : `${apiIds.length} APIs added.`, index, { added: apiIds.length });
         }
         catch (error) {
-            session.flash('notification', {
-                message: error.message,
-                type: 'error'
-            });
-            return response.redirect().toRoute('admin.user.list');
+            return reply(ctx, false, error.message, wantsJson(request) ? index : undefined);
         }
     }
-    async addAndModifyUserSwitchGroupAndPriorityNumber({ request, response, session }) {
+    // [API-SWITCH] "Multiple APIs" rows: Blocked / Not blocked, priority, delete.
+    async addAndModifyUserSwitchGroupAndPriorityNumber(ctx) {
+        const { request } = ctx;
+        const reqData = request.only(['reqId', 'index', 'rechargeApi', 'blocked', 'priority', 'edit', 'delete', 'switchGroupInfo']);
+        const index = reqData.index;
         try {
-            const reqData = request.only(['reqId', 'index', 'rechargeApi', 'blocked', 'priority', 'edit', 'delete', 'switchGroupInfo']);
-            if (!reqData.reqId || !reqData.index || !reqData.rechargeApi || !reqData.switchGroupInfo) {
-                session.flash('notification', {
-                    message: 'Insufficient data provided.',
-                    type: 'error'
-                });
-                return response.redirect().toRoute('admin.user.list');
+            if (!reqData.reqId || !index || !reqData.rechargeApi || !reqData.switchGroupInfo) {
+                return reply(ctx, false, 'Insufficient data provided.', wantsJson(request) ? index : undefined);
             }
-            if (reqData.edit === (null || undefined) && reqData.delete === (null || undefined)) {
-                session.flash('notification', {
-                    message: 'Kindly select edit or delete.',
-                    type: 'error'
-                });
-                return response.redirect().withQs({ reqId: reqData.index }).toRoute('admin.user.api.userList');
+            if (reqData.edit !== 'true' && reqData.delete !== 'true') {
+                return reply(ctx, false, 'Kindly select edit or delete.', index);
             }
-            const id = reqData.switchGroupInfo;
-            if (reqData.delete === "true") {
-                const userSwitchGroup = await UserApiSwitchGroup.findOrFail(id);
-                if (userSwitchGroup) {
-                    await userSwitchGroup.delete();
-                    session.flash('notification', {
-                        message: 'This api switch has been deleted.',
-                        type: 'success'
-                    });
-                    return response.redirect().withQs({ reqId: reqData.index }).toRoute('admin.user.api.userList');
+            const userSwitchGroup = await UserApiSwitchGroup.find(reqData.switchGroupInfo);
+            // [API-SWITCH] The row must belong to this user's api switch.
+            if (!userSwitchGroup || String(userSwitchGroup.user_api_switch_id) !== String(reqData.reqId)) {
+                return reply(ctx, false, 'This api switch was not found.', index);
+            }
+            if (reqData.delete === 'true') {
+                await userSwitchGroup.delete();
+                return reply(ctx, true, 'This api switch has been deleted.', index, { deleted: userSwitchGroup.id });
+            }
+            // Edit
+            // [API-SWITCH] FIX #5: the old check `blocked === "true" || "false"` was always true, so a
+            // missing value un-blocked the API. Now only "true"/"false" change it.
+            // Meaning kept as before: "false" = Blocked, "true" = Not blocked.
+            if (reqData.blocked === 'true' || reqData.blocked === 'false') {
+                userSwitchGroup.operator_blocked = reqData.blocked === 'false';
+            }
+            if (reqData.priority !== undefined && reqData.priority !== null && reqData.priority !== '') {
+                const priority = Number(reqData.priority);
+                if (!Number.isInteger(priority)) {
+                    return reply(ctx, false, 'Priority must be a whole number.', index);
                 }
+                // [API-SWITCH] FIX #3: clamp to 100–999 (the old code overwrote the lower limit).
+                userSwitchGroup.priority_number = Math.min(999, Math.max(100, priority));
             }
-            if (reqData.edit === "true") {
-                const userSwitchGroup = await UserApiSwitchGroup.findOrFail(id);
-                if (userSwitchGroup) {
-                    if (reqData.blocked === "true" || "false") {
-                        userSwitchGroup.operator_blocked = reqData.blocked === "false" ? true : false;
-                    }
-                    if (reqData.priority) {
-                        let val;
-                        val = reqData.priority < 100 ? 100 : reqData.priority;
-                        val = reqData.priority > 999 ? 999 : reqData.priority;
-                        userSwitchGroup.priority_number = val;
-                    }
-                    await userSwitchGroup.save();
-                    session.flash('notification', {
-                        message: 'This api switch has been edited.',
-                        type: 'success'
-                    });
-                    return response.redirect().withQs({ reqId: reqData.index }).toRoute('admin.user.api.userList');
+            await userSwitchGroup.save();
+            return reply(ctx, true, 'This api switch has been edited.', index, {
+                item: {
+                    id: userSwitchGroup.id,
+                    operatorBlocked: userSwitchGroup.operator_blocked ? 1 : 0,
+                    priorityNumber: userSwitchGroup.priority_number,
                 }
-            }
-            session.flash('notification', {
-                message: 'Something went wrong.',
-                type: 'error'
             });
-            return response.redirect().withQs({ reqId: reqData.index }).toRoute('admin.user.api.userList');
         }
         catch (error) {
-            session.flash('notification', {
-                message: error.message,
-                type: 'error'
-            });
-            return response.redirect().toRoute('admin.user.list');
+            return reply(ctx, false, error.message, wantsJson(request) ? index : undefined);
         }
     }
-    async addUserApiSwitch({ request, response, session }) {
+    // [API-SWITCH] "User api switch": saves as soon as an option is clicked.
+    async addUserApiSwitch(ctx) {
+        const { request } = ctx;
+        const { reqId, index, userApiSwitch } = request.only(['reqId', 'index', 'userApiSwitch']);
         try {
-            const { reqId, index, userApiSwitch } = request.only(['reqId', 'index', 'userApiSwitch']);
             if (!reqId || !index || !userApiSwitch) {
-                session.flash('notification', {
-                    message: 'Insufficient data provided..',
-                    type: 'error'
-                });
-                return response.redirect().toRoute('admin.user.list');
+                return reply(ctx, false, 'Insufficient data provided..', wantsJson(request) ? index : undefined);
+            }
+            // [API-SWITCH] FIX #2: unknown value → error message (it used to send back the raw request as JSON).
+            if (!user_api_switch_choices.includes(userApiSwitch)) {
+                return reply(ctx, false, 'Invalid api switch option.', index);
             }
             const apiSwitch = await UserApiSwitch.query()
                 .where('id', reqId)
                 .select(['id', 'user_api_switch_choices'])
                 .first();
-            if (apiSwitch) {
-                if (user_api_switch_choices.includes(userApiSwitch)) {
-                    apiSwitch.user_api_switch_choices = userApiSwitch;
-                    apiSwitch.save();
-                    return response.redirect().withQs({ reqId: index }).toRoute('admin.user.api.userList');
-                }
+            if (!apiSwitch) {
+                return reply(ctx, false, 'Api switch not found for this user.', index);
             }
-            return response.json({ apiSwitch, request });
+            apiSwitch.user_api_switch_choices = userApiSwitch;
+            // [API-SWITCH] FIX #2: wait for the save before answering (was not awaited).
+            await apiSwitch.save();
+            return reply(ctx, true, 'Api switch updated.', index, { choice: userApiSwitch });
         }
         catch (error) {
-            session.flash('notification', {
-                message: error.message,
-                type: 'error'
-            });
-            return response.redirect().toRoute('admin.user.list');
+            return reply(ctx, false, error.message, wantsJson(request) ? index : undefined);
         }
     }
 }

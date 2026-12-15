@@ -108,8 +108,8 @@
         border-color: var(--brand-600) !important;
     }
 
-    input[type="checkbox"],
-    input[type="radio"] {
+    /* :where() keeps this at zero specificity, so a class like accent-red-600 still wins */
+    :where(input[type="checkbox"], input[type="radio"]) {
         accent-color: var(--brand-600);
     }
 

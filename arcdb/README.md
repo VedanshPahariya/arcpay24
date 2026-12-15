@@ -7,6 +7,7 @@ Everything you need to run and test the app on your own computer with a clean te
 | `arcpay24_local.sql` | All 24 tables (the 23 from the latest dump + the new `recharge_request_ids`), keys, foreign keys and **test data only** |
 | `mock_vendor.js` | A fake recharge vendor on port 4000, so recharges work without a real vendor |
 | `env.local.example` | Settings for a local `.env` |
+| `test_transactions.js` | Automatic end-to-end test of every transaction type (see below) |
 
 > ⚠️ **Local testing only.** The SQL file **drops and re-creates every table** in the database `arcpay24_local`. Never run it on the live server.
 
@@ -70,6 +71,39 @@ The mock vendor decides by the **last digit of the amount**:
 | anything else | **Success** | debited (amount − commission %) |
 
 Every `reqId` can be used **once** per user. Sending the same one again returns **409 Duplicate reqId**.
+
+## Automatic transaction test
+
+With the app and the mock vendor running, open a third terminal:
+
+```bash
+node arcdb/test_transactions.js
+```
+
+In a few seconds it runs 56 checks against the real API and database, and prints ✔ / ✘ for each:
+
+| Group | What it checks |
+|---|---|
+| 1. Sign-in and input | wrong/missing token → 401, admin can't use the API, missing or bad fields → 400, inactive user → 403, nothing charged |
+| 2. Every operator | a successful recharge for all 6 operators; debit = amount − commission % exactly |
+| 3. Vendor results | Failed → full refund, Pending → debit kept, (with `--slow`) 120 s timeout → Pending |
+| 4. Amount rules | below min, above max, not an allowed choice, operator down, not enough balance → Failed, nothing charged |
+| 5. Duplicates | the same reqId is charged only once (409 the second time) |
+| 6. API switch modes | user wise, operator wise, multiple APIs, unassign, blocked, and **failover** (1st vendor fails → next vendor succeeds → charged once) |
+| 7. Parallel requests | 10 recharges at once → wallet exact; the same reqId 5× at once → exactly 1 accepted |
+| 8. Balance & status | get-balance = database, recharge-status, rate limit → 429 |
+| 9. /callback removed | answers 410 for every status and never moves money or changes a recharge |
+| 10. Stability | 50 /callback calls and a dispute → the app keeps running, no money moved |
+| 10b. When something breaks | too-long input → 400 before any money moves; vendor Success then a database error → **not refunded**, Pending for admin; vendor Failed then a database error → refunded once |
+| 11. Ledger | wallet change = sum of every debit in the run; no Failed recharge keeps money |
+
+Options:
+
+| | |
+|---|---|
+| `--slow` | also runs the 120-second vendor-timeout test (about 2 minutes) |
+
+**Safe by design:** it only runs when `.env` points at `arcpay24_local` and the app is on this computer. It changes test settings while it runs (e.g. marks the operator down, switches modes) and **always puts them back**, even if a check fails or you press Ctrl+C. Each run uses new reqIds, and it tops the test wallet back up to ₹10,000 when needed, so you can run it as often as you like. Exit code `0` = all passed, `1` = something failed.
 
 ## Start over
 

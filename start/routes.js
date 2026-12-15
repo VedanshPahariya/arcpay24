@@ -195,11 +195,16 @@ router.group(() => {
         middleware.customApiAuth(),
     ])
         .use(apiThrottle);
-    router.get('/callback', [ApiRechargesController, 'handleCallback'])
-        .use([
-        middleware.customApiAuth(),
-    ])
-        .use(apiThrottle);
+    // [CALLBACK-REMOVED] Dec 2026: clients no longer change a recharge's status.
+    // As with upstream providers (e.g. Cyrus), status updates go OUT to the client's
+    // own callback URL; nothing comes in here. Answer 410 (not the catch-all page,
+    // which returns 200) so old integrations get a clear "gone" — no money is touched.
+    router.get('/callback', ({ response }) => {
+        return response.status(410).json({
+            response: "Error",
+            message: "This endpoint has been removed. Use /recharge-status, or set your callback URL to receive status updates."
+        });
+    });
 });
 router.get('/forbidden', ({ view }) => {
     return view.render('pages/forbidden_page');

@@ -8,7 +8,7 @@ export const CallbackManager = async (id, reqId, resId, op, status) => {
             .replace('{resId}', resId)
             .replace('{op}', op)
             .replace('{status}', status);
-        await axios.get(uri);
+        await axios.get(uri, { timeout: 30000 }); // [DISPUTE-FIX] never wait forever on a client URL
     }
     return;
 };

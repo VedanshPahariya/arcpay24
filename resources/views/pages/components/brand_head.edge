@@ -21,7 +21,8 @@
 
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
-    tailwind.config = {
+    // If the CDN can't load (offline), skip quietly instead of throwing an error.
+    if (window.tailwind) tailwind.config = {
         // Dark styles only when a "dark" class is set on <html> — never automatically.
         darkMode: 'class',
         theme: {

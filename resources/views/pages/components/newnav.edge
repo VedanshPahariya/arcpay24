@@ -30,14 +30,14 @@
                 <div class="flex flex-col -mx-6 lg:flex-row lg:items-center lg:mx-8">
                     <div x-data="{ isOpen: false }" class="relative inline-block">
                         <a href="{{ route('admin.dashboard') }}"
-                            class="px-3 py-2 mx-3 mt-2 text-gray-700 transition-colors duration-300 transform rounded-md lg:mt-0 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">
+                            class="px-3 py-2 mx-3 mt-2 text-gray-700 transition-colors duration-300 transform rounded-md lg:mt-0 dark:text-white hover:bg-brand-50 dark:hover:bg-gray-700">
                             Dashboard
                         </a>
                     </div>
                     <div x-data="{ isOpen: false }" class="relative inline-block">
                         <!-- Dropdown toggle button -->
                         <button @click="isOpen = !isOpen"
-                            class="relative z-10 block p-2 text-gray-700 bg-white border border-transparent rounded-md dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700  dark:bg-gray-800 focus:outline-none">
+                            class="relative z-10 block p-2 text-gray-700 bg-white border border-transparent rounded-md dark:text-white hover:bg-brand-50 dark:hover:bg-gray-700  dark:bg-gray-800 focus:outline-none">
                             User
                         </button>
 
@@ -49,15 +49,15 @@
                             x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-90"
                             class="absolute right-0 z-20 w-48 py-2 mt-2 origin-top-right bg-white rounded-md shadow-xl dark:bg-gray-800">
                             <a href="{{ route('user.createform') }}"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 Create user
                             </a>
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 User list
                             </a>
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 Customer care support
                             </a>
 
@@ -66,7 +66,7 @@
                     <div x-data="{ isOpen: false }" class="relative inline-block">
                         <!-- Dropdown toggle button -->
                         <button @click="isOpen = !isOpen"
-                            class="relative z-10 block p-2 text-gray-700 bg-white border border-transparent rounded-md dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700  dark:bg-gray-800 focus:outline-none">
+                            class="relative z-10 block p-2 text-gray-700 bg-white border border-transparent rounded-md dark:text-white hover:bg-brand-50 dark:hover:bg-gray-700  dark:bg-gray-800 focus:outline-none">
                             API/Operator
                         </button>
 
@@ -78,27 +78,27 @@
                             x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-90"
                             class="absolute right-0 z-20 w-48 py-2 mt-2 origin-top-right bg-white rounded-md shadow-xl dark:bg-gray-800">
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 Recharge APIs
                             </a>
                             <a href="{{ route('admin.operator.form') }}"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 Create Operator
                             </a>
                             <a href="{{ route('admin.operator.list') }}"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 Operator
                             </a>
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 API operator code
                             </a>
                             <a href="{{ route('admin.smsapi.list') }}"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 sms API
                             </a>
                             <a href="{{ route('admin.smsapi.createform') }}"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 Add sms API
                             </a>
 
@@ -107,7 +107,7 @@
                     <div x-data="{ isOpen: false }" class="relative inline-block">
                         <!-- Dropdown toggle button -->
                         <button @click="isOpen = !isOpen"
-                            class="relative z-10 block p-2 text-gray-700 bg-white border border-transparent rounded-md dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700  dark:bg-gray-800 focus:outline-none">
+                            class="relative z-10 block p-2 text-gray-700 bg-white border border-transparent rounded-md dark:text-white hover:bg-brand-50 dark:hover:bg-gray-700  dark:bg-gray-800 focus:outline-none">
                             Commission
                         </button>
 
@@ -119,11 +119,11 @@
                             x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-90"
                             class="absolute right-0 z-20 w-48 py-2 mt-2 origin-top-right bg-white rounded-md shadow-xl dark:bg-gray-800">
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 Slab master
                             </a>
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 Package manager
                             </a>
                         </div>
@@ -131,7 +131,7 @@
                     <div x-data="{ isOpen: false }" class="relative inline-block">
                         <!-- Dropdown toggle button -->
                         <button @click="isOpen = !isOpen"
-                            class="relative z-10 block p-2 text-gray-700 bg-white border border-transparent rounded-md dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700  dark:bg-gray-800 focus:outline-none">
+                            class="relative z-10 block p-2 text-gray-700 bg-white border border-transparent rounded-md dark:text-white hover:bg-brand-50 dark:hover:bg-gray-700  dark:bg-gray-800 focus:outline-none">
                             Report
                         </button>
 
@@ -143,23 +143,23 @@
                             x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-90"
                             class="absolute right-0 z-20 w-48 py-2 mt-2 origin-top-right bg-white rounded-md shadow-xl dark:bg-gray-800">
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 ADMIN daybook -> Operator Wise
                             </a>
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 ADMIN daybook -> Date Wise
                             </a>
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 ADMIN daybook -> API Wise
                             </a>
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 Sales summary
                             </a>
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 Fund req report
                             </a>
                         </div>
@@ -168,7 +168,7 @@
                     <div x-data="{ isOpen: false }" class="relative inline-block">
                         <!-- Dropdown toggle button -->
                         <button @click="isOpen = !isOpen"
-                            class="relative z-10 block p-2 text-gray-700 bg-white border border-transparent rounded-md dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700  dark:bg-gray-800 focus:outline-none">
+                            class="relative z-10 block p-2 text-gray-700 bg-white border border-transparent rounded-md dark:text-white hover:bg-brand-50 dark:hover:bg-gray-700  dark:bg-gray-800 focus:outline-none">
                             Bank
                         </button>
 
@@ -180,11 +180,11 @@
                             x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-90"
                             class="absolute right-0 z-20 w-48 py-2 mt-2 origin-top-right bg-white rounded-md shadow-xl dark:bg-gray-800">
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 Fund request
                             </a>
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 Bank management
                             </a>
                         </div>
@@ -193,7 +193,7 @@
                     <div x-data="{ isOpen: false }" class="relative inline-block">
                         <!-- Dropdown toggle button -->
                         <button @click="isOpen = !isOpen"
-                            class="relative z-10 block p-2 text-gray-700 bg-white border border-transparent rounded-md dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700  dark:bg-gray-800 focus:outline-none">
+                            class="relative z-10 block p-2 text-gray-700 bg-white border border-transparent rounded-md dark:text-white hover:bg-brand-50 dark:hover:bg-gray-700  dark:bg-gray-800 focus:outline-none">
                             Settings
                         </button>
 
@@ -205,38 +205,38 @@
                             x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-90"
                             class="absolute right-0 z-20 w-48 py-2 mt-2 origin-top-right bg-white rounded-md shadow-xl dark:bg-gray-800">
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 Denomination master
                             </a>
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 Range master
                             </a>
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 IP master
                             </a>
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 API switch
                             </a>
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 User wise API switch
                             </a>
                             <a href="#"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 Amount wise API switch
                             </a>
                             <a href="{{ route('route.temp') }}"
-                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white">
+                                class="block px-4 py-3 text-sm text-gray-600 capitalize transition-colors duration-300 transform dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700 dark:hover:text-white">
                                 KYC
                             </a>
                         </div>
                     </div>
 
                     {{-- <a href="#"
-                        class="px-3 py-2 mx-3 mt-2 text-gray-700 transition-colors duration-300 transform rounded-md lg:mt-0 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">
+                        class="px-3 py-2 mx-3 mt-2 text-gray-700 transition-colors duration-300 transform rounded-md lg:mt-0 dark:text-white hover:bg-brand-50 dark:hover:bg-gray-700">
                         Setting
                     </a> --}}
                 </div>

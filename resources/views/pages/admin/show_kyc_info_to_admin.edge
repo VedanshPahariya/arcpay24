@@ -20,26 +20,29 @@
         <div class="flex flex-col justify-center items-center bg-white rounded-lg w-72 m-2 shadow-lg shadow-gray-700">
             <div class="flex flex-row w-full justify-between m-1 px-3 py-1">
                 <p class="w-1/2 order-1 mr-1 text-gray-500 text-lg font-semibold text-right">Name:</p>
-                <p class="w-1/2 order-1 ml-1 text-green-500 text-lg font-semibold text-left">{{ data.name }}</p>
+                <p class="w-1/2 order-1 ml-1 text-brand-600 text-lg font-semibold text-left">{{ data.name }}</p>
             </div>
             <div class="flex flex-row w-full justify-between m-1 px-3 py-1">
                 <p class="w-1/2 order-1 mr-1 text-gray-500 text-lg font-semibold text-right">Status:</p>
-                <p class="w-1/2 order-1 ml-1 text-orange-500 text-lg font-semibold text-left">{{ data.kyc.kyc_status }}
+                <p class="w-1/2 order-1 ml-1 text-left">
+                    @!component('pages/components/status_badge', { status: data.kyc.kyc_status })
                 </p>
             </div>
             <div class="flex flex-row w-full justify-between m-1 px-3 py-1">
                 <p class="w-1/2 order-1 mr-1 text-gray-500 text-lg font-semibold text-right">Aadhar:</p>
-                <p class="w-1/2 order-1 ml-1 text-green-500 text-lg font-semibold text-left">{{ data.kyc.aadhar_verified
-                    === 1 ? "Verified" : "Not verified" }}</p>
+                <p class="w-1/2 order-1 ml-1 text-left">
+                    @!component('pages/components/status_badge', { status: data.kyc.aadhar_verified === 1 ? 'Verified' : 'Not verified' })
+                </p>
             </div>
             <div class="flex flex-row w-full justify-between m-1 px-3 py-1">
                 <p class="w-1/2 order-1 mr-1 text-gray-500 text-lg font-semibold text-right">Pan:</p>
-                <p class="w-1/2 order-1 ml-1 text-yellow-500 text-lg font-semibold text-left">{{ data.kyc.pan_verified
-                    === 1 ? "Verified" : "Not verified" }}</p>
+                <p class="w-1/2 order-1 ml-1 text-left">
+                    @!component('pages/components/status_badge', { status: data.kyc.pan_verified === 1 ? 'Verified' : 'Not verified' })
+                </p>
             </div>
             <div class="flex flex-row w-full justify-between m-1 px-3 py-1">
                 <p class="w-1/2 order-1 mr-1 text-gray-500 text-lg text-right">GST:</p>
-                <p class="w-1/2 order-1 text-lg font-semibold ml-1 text-green-500 text-left">{{ data.kyc.gst_verified
+                <p class="w-1/2 order-1 text-lg font-semibold ml-1 text-brand-600 text-left">{{ data.kyc.gst_verified
                     === 1 ? "Verified" : "Not verified" }}</p>
             </div>
         </div>
@@ -68,7 +71,7 @@
                                 class="flex items-center w-full m-2 md:w-1/2 ps-4 border border-gray-200 rounded dark:border-gray-700">
                                 <input :checked="aadhar === 1" id="bordered-radio-1" type="radio" value="true"
                                     name="aadhar"
-                                    class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 focus:ring-green-500 focus:ring-2">
+                                    class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 focus:ring-2">
                                 <label for="bordered-radio-1"
                                     class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                                     Verified
@@ -92,7 +95,7 @@
                             <div
                                 class="flex items-center w-full m-2 md:w-1/2 ps-4 border border-gray-200 rounded dark:border-gray-700">
                                 <input :checked="pan === 1" id="bordered-radio-3" type="radio" value="true" name="pan"
-                                    class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 focus:ring-green-500 focus:ring-2">
+                                    class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 focus:ring-2">
                                 <label for="bordered-radio-1"
                                     class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                                     Verified
@@ -115,7 +118,7 @@
                             <div
                                 class="flex items-center w-full m-2 md:w-1/2 ps-4 border border-gray-200 rounded dark:border-gray-700">
                                 <input :checked="gst === 1" id="bordered-radio-5" type="radio" value="true" name="gst"
-                                    class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 focus:ring-green-500 focus:ring-2">
+                                    class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 focus:ring-2">
                                 <label for="bordered-radio-1"
                                     class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                                     Verified
@@ -139,10 +142,10 @@
                                 class="flex items-center w-full m-2 md:w-1/4 ps-4 border border-gray-200 rounded dark:border-gray-700">
                                 @if(data.kyc.kyc_status === "not verified")
                                 <input checked id="bordered-radio-11" type="radio" value="not verified" name="status"
-                                    class="w-4 h-4 text-indigo-600 bg-gray-100 border-gray-300 focus:ring-indigo-500 focus:ring-2">
+                                    class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 focus:ring-2">
                                 @else
                                 <input id="bordered-radio-11" type="radio" value="not verified" name="status"
-                                    class="w-4 h-4 text-indigo-600 bg-gray-100 border-gray-300 focus:ring-indigo-500 focus:ring-2">
+                                    class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 focus:ring-2">
                                 @endif
                                 <label for="bordered-radio-1"
                                     class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
@@ -153,10 +156,10 @@
                                 class="flex items-center w-full m-2 md:w-1/4 ps-4 border border-gray-200 rounded dark:border-gray-700">
                                 @if(data.kyc.kyc_status === "verified")
                                 <input checked id="bordered-radio-12" type="radio" value="verified" name="status"
-                                    class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 focus:ring-green-500 focus:ring-2">
+                                    class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 focus:ring-2">
                                 @else
                                 <input id="bordered-radio-12" type="radio" value="verified" name="status"
-                                    class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 focus:ring-green-500 focus:ring-2">
+                                    class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 focus:ring-2">
                                 @endif
                                 <label for="bordered-radio-1"
                                     class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
@@ -167,10 +170,10 @@
                                 class="flex items-center w-full m-2 md:w-1/4 ps-4 border border-gray-200 rounded dark:border-gray-700">
                                 @if(data.kyc.kyc_status === "pending")
                                 <input checked id="bordered-radio-13" type="radio" value="pending" name="status"
-                                    class="w-4 h-4 text-yellow-600 bg-gray-100 border-gray-300 focus:ring-yellow-500 focus:ring-2">
+                                    class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 focus:ring-2">
                                 @else
                                 <input id="bordered-radio-13" type="radio" value="pending" name="status"
-                                    class="w-4 h-4 text-yellow-600 bg-gray-100 border-gray-300 focus:ring-yellow-500 focus:ring-2">
+                                    class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 focus:ring-2">
                                 @endif
                                 <label for="bordered-radio-1"
                                     class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
@@ -203,7 +206,7 @@
                         </div>
                     </div>
                     <div class="flex justify-end items-end m-2">
-                        <button class="m-1 px-4 py-2 rounded-lg bg-blue-600 text-base text-white" type="submit">
+                        <button class="m-1 px-4 py-2 rounded-lg bg-brand-600 text-base text-white" type="submit">
                             Submit
                         </button>
                     </div>
@@ -219,14 +222,14 @@
                 </div>
                 <div class="sm:w-2/3 w-full order-last ml-1" x-show="loadAadhar === null">
                     <button type="button" x-on:click="fetchAadhar()" id="showAadhar"
-                        class="text-white text-balance bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 me-2 mb-2 focus:outline-none">
+                        class="text-white text-balance bg-brand-700 hover:bg-brand-800 focus:ring-4 focus:ring-brand-300 font-medium rounded-lg text-sm px-5 py-2.5 me-2 mb-2 focus:outline-none">
                         Show Aadhar
                     </button>
                 </div>
                 <div x-show="loadAadhar" class="sm:w-2/3 w-full order-last ml-1 text-center md:text-right">
                     <div role="status">
                         <svg aria-hidden="true"
-                            class="inline w-8 h-8 text-gray-200 animate-spin dark:text-gray-600 fill-green-500"
+                            class="inline w-8 h-8 text-gray-200 animate-spin dark:text-gray-600 fill-brand-500"
                             viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path
                                 d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
@@ -252,14 +255,14 @@
                 </div>
                 <div class="sm:w-2/3 w-full order-last ml-1" x-show="loadPan === null">
                     <button type="button" x-on:click="fetchPan()"
-                        class="text-white text-balance bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 me-2 mb-2 focus:outline-none">
+                        class="text-white text-balance bg-brand-700 hover:bg-brand-800 focus:ring-4 focus:ring-brand-300 font-medium rounded-lg text-sm px-5 py-2.5 me-2 mb-2 focus:outline-none">
                         Show Pan
                     </button>
                 </div>
                 <div x-show="loadPan" class="sm:w-2/3 w-full order-last ml-1 text-center md:text-right">
                     <div role="status">
                         <svg aria-hidden="true"
-                            class="inline w-8 h-8 text-gray-200 animate-spin dark:text-gray-600 fill-green-500"
+                            class="inline w-8 h-8 text-gray-200 animate-spin dark:text-gray-600 fill-brand-500"
                             viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path
                                 d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
@@ -285,14 +288,14 @@
                 </div>
                 <div class="sm:w-2/3 w-full order-last ml-1" x-show="loadGST === null">
                     <button type="button" x-on:click="fetchGST()"
-                        class="text-white text-balance bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 me-2 mb-2 focus:outline-none">
+                        class="text-white text-balance bg-brand-700 hover:bg-brand-800 focus:ring-4 focus:ring-brand-300 font-medium rounded-lg text-sm px-5 py-2.5 me-2 mb-2 focus:outline-none">
                         Show gst
                     </button>
                 </div>
                 <div x-show="loadGST" class="sm:w-2/3 w-full order-last ml-1 text-center md:text-right">
                     <div role="status">
                         <svg aria-hidden="true"
-                            class="inline w-8 h-8 text-gray-200 animate-spin dark:text-gray-600 fill-green-500"
+                            class="inline w-8 h-8 text-gray-200 animate-spin dark:text-gray-600 fill-brand-500"
                             viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path
                                 d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"

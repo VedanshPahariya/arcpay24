@@ -16,7 +16,7 @@
                         Name
                     </label>
                     <input type="text" name="name" id="name"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         placeholder="Recharge Api name" required="">
                 </div>
                 <div class="col-span-6 sm:col-span-3">
@@ -24,7 +24,7 @@
                         Api method
                     </label>
                     <select name="api_method" id="api_method"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         required form="add_recharge_api">
                         @each(m in method)
                         <option class="px-5" value="{{ m }}">{{ m }}</option>
@@ -37,7 +37,7 @@
                         Status Key
                     </label>
                     <input type="text" name="status_key" id="status_key"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         placeholder="Status Key" required>
                 </div>
                 <div class="col-span-6 sm:col-span-3">
@@ -45,7 +45,7 @@
                         Live Id
                     </label>
                     <input type="text" name="liveid_key" id="liveid_key"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         placeholder="Live Id" required>
                 </div>
 
@@ -54,7 +54,7 @@
                         Response Id
                     </label>
                     <input type="text" name="response_id_key" id="response_id_key"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         placeholder="Response Id" required>
                 </div>
                 <div class="col-span-6 sm:col-span-3">
@@ -62,7 +62,7 @@
                         Message Key
                     </label>
                     <input type="text" name="message_key" id="message_key"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         placeholder="Message Key" required>
                 </div>
 
@@ -71,7 +71,7 @@
                         Success Keys
                     </label>
                     <input type="text[]" name="success_codes" id="success_codes"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         placeholder="Success Codes" required>
                 </div>
                 <div class="col-span-6 sm:col-span-3">
@@ -79,7 +79,7 @@
                         Failed Codes
                     </label>
                     <input type="text[]" name="failed_codes" id="failed_codes"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         placeholder="Failed Codes" required>
                 </div>
 
@@ -88,7 +88,7 @@
                         Balance Key
                     </label>
                     <input type="text" name="balance_key" id="balance_key"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         placeholder="Balance Key">
                 </div>
 
@@ -98,7 +98,7 @@
                         Recharge request url
                     </label>
                     <textarea id="recharge_request_url" rows="3" name="recharge_request_url"
-                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-4"
+                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-4"
                         placeholder="Recharge request url" required></textarea>
                 </div>
 
@@ -107,7 +107,7 @@
                         Balance Check Url
                     </label>
                     <textarea id="balance_check_url" rows="3" name="balance_check_url"
-                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-4"
+                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-4"
                         placeholder="Balance check url"></textarea>
                 </div>
 
@@ -116,7 +116,7 @@
                         Status Check Url
                     </label>
                     <textarea id="status_check_url" rows="3" name="status_check_url"
-                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-4"
+                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-4"
                         placeholder="Status check url"></textarea>
                 </div>
 
@@ -125,7 +125,7 @@
                         Dispute Request Url
                     </label>
                     <textarea id="dispute_request_url" rows="3" name="dispute_request_url"
-                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-4"
+                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-4"
                         placeholder="Dispute request url"></textarea>
                 </div>
 
@@ -134,14 +134,14 @@
                         Callback Url
                     </label>
                     <textarea id="callback_url" rows="3" name="callback_url"
-                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-4"
+                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-4"
                         placeholder="Callback url"></textarea>
                 </div>
 
             </div>
             <div class="border-t mt-5 border-gray-200 rounded-b">
                 <button
-                    class="text-white my-5 bg-blue-600 hover:bg-blue-900 focus:ring-4 focus:ring-blue-400 font-medium rounded-lg text-sm px-5 py-2.5 text-center"
+                    class="text-white my-5 bg-brand-600 hover:bg-brand-900 focus:ring-4 focus:ring-brand-400 font-medium rounded-lg text-sm px-5 py-2.5 text-center"
                     type="submit">Save all</button>
             </div>
         </form>

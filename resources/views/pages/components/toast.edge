@@ -1,6 +1,6 @@
 <div x-data="{ show: true, message: '{{ message }}', type: '{{ type }}'}"
     x-init="setTimeout(() => { show = false; }, 7000)">
-    <div class="max-w-xs text-md font-medium rounded-md shadow-lg mb-3 ml-3 text-white {{ type === 'error' ? 'bg-red-500' : type === 'success' ? 'bg-green-500' : type === 'info' ? 'bg-blue-500' : 'bg-purple-700' }}" role="alert" x-show="show">
+    <div class="max-w-xs text-md font-medium rounded-md shadow-lg mb-3 ml-3 text-white {{ type === 'error' ? 'bg-red-500' : type === 'success' ? 'bg-brand-500' : type === 'info' ? 'bg-brand-500' : 'bg-brand-700' }}" role="alert" x-show="show">
         <div class="flex p-4">
             <p x-text="message"></p>
 

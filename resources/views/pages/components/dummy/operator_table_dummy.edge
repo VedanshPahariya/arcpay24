@@ -23,7 +23,7 @@
         </div>
         <div class="order-last">
             <button class="shadow-lg">
-                <a class="flex flex-row w-40 justify-center items-center rounded-md bg-blue-600"
+                <a class="flex flex-row w-40 justify-center items-center rounded-md bg-brand-600"
                     href="{{ route('admin.operator.form') }}">
                     <span class="font-medium text-white">Create new</span>
                     <img class="decoration-white mx-2 my-2" width="25" height="25"
@@ -59,7 +59,7 @@
                 <input type="hidden" name="page" value="{{ operators.currentPage }}">
                 <div class="min-h-20 flex flex-col-reverse items-baseline">
                     <button type="submit"
-                        class="flex mb-3 mx-5 my-15 items-center px-4 py-2 font-medium tracking-wide text-white capitalize transition-colors duration-300 transform bg-blue-600 rounded-lg hover:bg-blue-500 focus:outline-none focus:ring focus:ring-blue-300 focus:ring-opacity-80">
+                        class="flex mb-3 mx-5 my-15 items-center px-4 py-2 font-medium tracking-wide text-white capitalize transition-colors duration-300 transform bg-brand-600 rounded-lg hover:bg-brand-500 focus:outline-none focus:ring focus:ring-brand-300 focus:ring-opacity-80">
                         <svg class="w-5 h-5 mx-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
                             fill="currentColor">
                             <path fill-rule="evenodd"
@@ -83,7 +83,7 @@
                 <div class="overflow-hidden border border-gray-200  md:rounded-lg">
 
                     <table class="min-w-full divide-y divide-gray-700">
-                        <thead class="bg-gray-700">
+                        <thead class="bg-brand-900">
                             <tr>
                                 <th scope="col"
                                     class="px-12 py-3.5 text-sm font-normal text-left rtl:text-right text-white">
@@ -140,7 +140,7 @@
                                             {{ csrfField() }}
                                             <input type="hidden" name="id" value="{{ operator.id }}">
                                             <button x-ref="switchButton" type="submit"
-                                                :class="switchOn ? 'bg-red-500' : 'bg-green-500'"
+                                                :class="switchOn ? 'bg-red-500' : 'bg-brand-500'"
                                                 class="relative inline-flex h-6 py-0.5 ml-4 focus:outline-none rounded-full w-10"
                                                 x-cloak>
                                                 <span :class="switchOn ? 'translate-x-[18px]' : 'translate-x-0.5'"
@@ -150,7 +150,7 @@
 
                                         <label @click="$refs.switchButton.click(); $refs.switchButton.focus()"
                                             :id="$id('switch')"
-                                            :class="{ 'text-red-500': switchOn, 'text-green-500': !switchOn }"
+                                            :class="{ 'text-red-500': switchOn, 'text-brand-600': !switchOn }"
                                             class="text-sm select-none" x-cloak>
                                             <b>
                                                 {{ operator.operator_down === 1 ? 'down 🥺' : 'up 😁' }}
@@ -168,7 +168,7 @@
 
                                 <td class="px-4 py-4 text-sm whitespace-nowrap">
                                     <div>
-                                        <h3 class="px-10 text-blue-500"><b>{{ operator.operator_type }}</b>
+                                        <h3 class="px-10 text-brand-600"><b>{{ operator.operator_type }}</b>
                                         </h3>
                                     </div>
                                 </td>
@@ -216,7 +216,7 @@
                                                     <div class="flex items-center justify-between pb-3">
                                                         <h3 class="text-lg font-semibold">Modal Title</h3>
                                                         <button @click="modalOpen=false"
-                                                            class="absolute top-0 right-0 flex items-center justify-center w-8 h-8 mt-5 mr-5 text-gray-600 rounded-full hover:text-gray-800 hover:bg-gray-50">
+                                                            class="absolute top-0 right-0 flex items-center justify-center w-8 h-8 mt-5 mr-5 text-gray-600 rounded-full hover:text-gray-800 hover:bg-brand-50">
                                                             <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg"
                                                                 fill="none" viewBox="0 0 24 24" stroke-width="1.5"
                                                                 stroke="currentColor">
@@ -245,7 +245,7 @@
                                                             <button @click="modalOpen=false" type="button"
                                                                 class="inline-flex items-center justify-center h-10 px-4 py-2 text-sm font-medium transition-colors border rounded-md focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:ring-offset-2">Previous</button>
                                                             <button @click="modalOpen=false" type="button"
-                                                                class="inline-flex items-center justify-center h-10 px-4 py-2 text-sm font-medium text-white transition-colors border border-transparent rounded-md focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2 bg-neutral-950 hover:bg-neutral-900">Next</button>
+                                                                class="inline-flex items-center justify-center h-10 px-4 py-2 text-sm font-medium text-white transition-colors border border-transparent rounded-md focus:outline-none focus:ring-2 focus:ring-brand-600 focus:ring-offset-2 bg-brand-600 hover:bg-brand-700">Next</button>
                                                         </div>
                                                     </div>
 
@@ -272,7 +272,7 @@
         @else 
         <a 
         @end
-            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
                 stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 15.75L3 12m0 0l3.75-3.75M3 12h18" />
@@ -288,7 +288,7 @@
         @else 
         <a 
         @end
-            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
             <span>
                 Next
             </span>

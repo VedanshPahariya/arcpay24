@@ -56,7 +56,7 @@
                     <div class="overflow-hidden border border-gray-200  md:rounded-lg">
 
                         <table class="min-w-full divide-y divide-gray-700">
-                            <thead class="bg-gray-700">
+                            <thead class="bg-brand-900">
                                 <tr>
                                     <th scope="col"
                                         class="px-12 py-3.5 text-sm font-normal text-left rtl:text-right text-white">
@@ -118,7 +118,7 @@
                                                 {{ csrfField() }}
                                                 <input type="hidden" name="id" value="{{ operator.id }}">
                                                 <button x-ref="switchButton" type="submit"
-                                                    :class="switchOn ? 'bg-red-500' : 'bg-green-500'"
+                                                    :class="switchOn ? 'bg-red-500' : 'bg-brand-500'"
                                                     class="relative inline-flex h-6 py-0.5 ml-4 focus:outline-none rounded-full w-10"
                                                     x-cloak>
                                                     <span :class="switchOn ? 'translate-x-[18px]' : 'translate-x-0.5'"
@@ -128,7 +128,7 @@
 
                                             <label @click="$refs.switchButton.click(); $refs.switchButton.focus()"
                                                 :id="$id('switch')"
-                                                :class="{ 'text-red-500': switchOn, 'text-green-500': !switchOn }"
+                                                :class="{ 'text-red-500': switchOn, 'text-brand-600': !switchOn }"
                                                 class="text-sm select-none" x-cloak>
                                                 <b>
                                                     {{ operator.operator_down === 1 ? 'down 🥺' : 'up 😁' }}
@@ -146,7 +146,7 @@
 
                                     <td class="px-4 py-4 text-sm whitespace-nowrap">
                                         <div>
-                                            <h3 class="px-10 text-blue-500"><b>{{ operator.operator_type }}</b>
+                                            <h3 class="px-10 text-brand-600"><b>{{ operator.operator_type }}</b>
                                             </h3>
                                         </div>
                                     </td>
@@ -237,7 +237,7 @@
                                                         @each(re in recs)
                                                             @if(operator.recharge_api === re.id) 
                                                                 <p class="text-pretty text-lg font-semibold text-gray-700" >
-                                                                    Current API : <span class="text-orange-600" >{{ re.name }}</span>
+                                                                    Current API : <span class="text-brand-800" >{{ re.name }}</span>
                                                                 </p>
                                                             @endif
                                                         @end
@@ -250,7 +250,7 @@
                                                                 <div class="flex w-11/12 border rounded-md px-4 py-2 m-1 items-center me-4">
                                                                     <input id="inline-radio-{{ re.id }}" type="radio"
                                                                         value="{{ re.id }}" name="rec"
-                                                                        class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                                        class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                                                                     <label for="inline-radio"
                                                                         class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                                                                         {{ re.name }}
@@ -259,14 +259,14 @@
                                                                 @end
                                                                 <div class="flex w-full flex-row justify-end items-center border-t border-gray-200 px-2 my-2">
                                                                 <button type="submit"
-                                                                class="text-white my-2 bg-gradient-to-r from-blue-500 via-blue-600 to-blue-700 hover:bg-gradient-to-br focus:ring-4 focus:outline-none focus:ring-blue-300 dark:focus:ring-blue-800 font-medium rounded-lg text-sm px-5 py-2.5 text-center me-2 mb-2">
+                                                                class="text-white my-2 bg-gradient-to-r from-brand-500 via-brand-600 to-brand-700 hover:bg-gradient-to-br focus:ring-4 focus:outline-none focus:ring-brand-300 dark:focus:ring-brand-800 font-medium rounded-lg text-sm px-5 py-2.5 text-center me-2 mb-2">
                                                                 Add API
                                                             </button>
                                                             </div>
                                                             </div>
                                                         </form>
                                                         @else
-                                                        <p class="text-md font-semibold text-rose-500 ">
+                                                        <p class="text-md font-semibold text-amber-700 ">
                                                             Recharge APIs not found
                                                         </p>
                                                         @endif
@@ -291,7 +291,7 @@
 
         <div class=" flex items-center justify-between mt-6">
             <a href="?page={{ previous }}"
-                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
                     stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 15.75L3 12m0 0l3.75-3.75M3 12h18" />
@@ -303,7 +303,7 @@
             </a>
 
             <a href="?page={{ next }}"
-                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
                 <span>
                     Next
                 </span>

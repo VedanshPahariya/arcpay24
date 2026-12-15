@@ -1,0 +1,163 @@
+{{-- ═══════════════════════════════════════════════════════════════════════════
+     ArcPay24 brand theme — included in the <head> of every page.
+     Loads Tailwind from CDN with the ArcPay24 colours, the Inter font,
+     the favicon and a few global style fixes.
+
+     COLOUR RULE (60-30-10)
+       60%  White / near-white   → page background (surface #F6FAF7), cards, tables, forms
+       30%  Deep green           → navbars, sidebars, table headers, headings (brand-800/900)
+       10%  Bright green accent  → buttons, links, active items, focus rings (brand-600, hover brand-700)
+     Red / amber are used ONLY for status meaning (Failed, Pending, errors, warnings).
+
+     To change the brand colour later, edit the "brand" scale below — every page uses it.
+     ═══════════════════════════════════════════════════════════════════════════ --}}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a5337'/%3E%3Cpath d='M18 46 L32 16 L46 46' fill='none' stroke='%23ffffff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M24 36 H40' stroke='%2347b985' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0a5337">
+<meta name="application-name" content="ArcPay24">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+    tailwind.config = {
+        // Dark styles only when a "dark" class is set on <html> — never automatically.
+        darkMode: 'class',
+        theme: {
+            extend: {
+                colors: {
+                    // ArcPay24 green. 600 = buttons/links (white text passes WCAG AA),
+                    // 800/900 = navigation and headings.
+                    brand: {
+                        50: '#effaf4',
+                        100: '#d8f3e4',
+                        200: '#b2e6ca',
+                        300: '#7fd3a9',
+                        400: '#47b985',
+                        500: '#1f9d66',
+                        600: '#0f7f50',
+                        700: '#0b6843',
+                        800: '#0a5337',
+                        900: '#08442e',
+                        950: '#04261a',
+                    },
+                    // Old templates use "primary-*"; it now points to the same green.
+                    primary: {
+                        50: '#effaf4',
+                        100: '#d8f3e4',
+                        200: '#b2e6ca',
+                        300: '#7fd3a9',
+                        400: '#47b985',
+                        500: '#1f9d66',
+                        600: '#0f7f50',
+                        700: '#0b6843',
+                        800: '#0a5337',
+                        900: '#08442e',
+                        950: '#04261a',
+                    },
+                    surface: '#f6faf7',
+                },
+                fontFamily: {
+                    sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                },
+            },
+        },
+    };
+</script>
+
+<style>
+    :root {
+        --brand-50: #effaf4;
+        --brand-100: #d8f3e4;
+        --brand-500: #1f9d66;
+        --brand-600: #0f7f50;
+        --brand-700: #0b6843;
+        --brand-800: #0a5337;
+        --brand-900: #08442e;
+        --surface: #f6faf7;
+    }
+
+    html,
+    body {
+        font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    /* 60% — calm near-white page background */
+    body {
+        background-color: var(--surface);
+        color: #1f2937;
+    }
+
+    ::selection {
+        background: var(--brand-100);
+        color: var(--brand-900);
+    }
+
+    /* Old blue gradient helper (built CSS) → ArcPay24 green */
+    .gradient {
+        background: linear-gradient(90deg, var(--brand-900) 0%, var(--brand-600) 100%) !important;
+    }
+
+    /* Consistent green focus ring on every form control */
+    input:focus,
+    select:focus,
+    textarea:focus {
+        --tw-ring-color: rgb(15 127 80 / 0.35) !important;
+        border-color: var(--brand-600) !important;
+    }
+
+    input[type="checkbox"],
+    input[type="radio"] {
+        accent-color: var(--brand-600);
+    }
+
+    a {
+        text-underline-offset: 2px;
+    }
+
+    /* Tables: soft row hover so long reports are easier to read */
+    table tbody tr {
+        transition: background-color .12s ease;
+    }
+
+    table tbody tr:hover {
+        background-color: var(--brand-50);
+    }
+
+    /* Flatpickr date picker in brand green */
+    .flatpickr-day.selected,
+    .flatpickr-day.startRange,
+    .flatpickr-day.endRange,
+    .flatpickr-day.selected:hover {
+        background: var(--brand-600) !important;
+        border-color: var(--brand-600) !important;
+    }
+
+    .flatpickr-day.inRange {
+        background: var(--brand-100) !important;
+        border-color: var(--brand-100) !important;
+        box-shadow: -5px 0 0 var(--brand-100), 5px 0 0 var(--brand-100) !important;
+    }
+
+    .flatpickr-day.today {
+        border-color: var(--brand-500) !important;
+    }
+
+    /* Slim, quiet scrollbars */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: #b2e6ca transparent;
+    }
+
+    *::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    *::-webkit-scrollbar-thumb {
+        background: #b2e6ca;
+        border-radius: 8px;
+    }
+</style>

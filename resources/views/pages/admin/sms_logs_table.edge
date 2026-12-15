@@ -49,39 +49,39 @@
     <div class="mx-2 my-2">
         <div class="relative mx-2 overflow-x-auto shadow-lg shadow-white rounded-lg mb-5">
             <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700 overflow-x-auto">
-                <thead class="text-md text-white uppercase bg-gray-800">
+                <thead class="text-xs text-white uppercase tracking-wide bg-brand-900">
                     <tr>
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                             <div class=" flex justify-center content-center">
                                 S. No.
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                             <div class=" flex justify-center content-center">
                                 Transcation Types
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                             <div class=" flex justify-center content-center">
                                 Status
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                             <div class=" flex justify-center content-center">
                                 Response Id
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 SMS
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 Time
                             </div>
@@ -103,20 +103,19 @@
 
                         <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
                             <div class=" flex justify-center content-center">
-                                <p class="font-medium text-purple-500 ">{{ data.transcation_types }}</p>
+                                <p class="font-medium text-brand-600 ">{{ data.transcation_types }}</p>
                             </div>
                         </td>
 
                         <td class="px-3 py-2 text-sm font-medium whitespace-nowrap">
                             <div class=" flex justify-center content-center">
-                                <p class="font-medium px-2 py-2 rounded-lg text-white {{ data.msg_status==="Success"
-                                    ? 'bg-green-400' : 'bg-rose-500' }} ">{{ data.msg_status }}</p>
+                                @!component('pages/components/status_badge', { status: data.msg_status })
                         </div>
                     </td>
 
                     <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
                                 <div class=" flex justify-center content-center">
-                                    <p class="font-medium text-yellow-400 ">{{ data.res_id }}</p>
+                                    <p class="font-medium text-brand-800 ">{{ data.res_id }}</p>
                                 </div>
                         </td>
 
@@ -128,7 +127,7 @@
 
                         <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
                             <div class=" flex justify-center content-center">
-                                <p class="font-medium text-green-400 ">
+                                <p class="font-medium text-brand-600 ">
                                     {{ new Date(data.createdAt).toLocaleDateString('en-US', { day:
                                         '2-digit', month: 'short',
                                         year: 'numeric' }) + ' ' + new Date(data.createdAt).toLocaleTimeString('en-US', {
@@ -168,7 +167,7 @@
 
         <div class=" flex items-center justify-between mt-6">
             <a href="?page={{ previous }}"
-                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
                     stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 15.75L3 12m0 0l3.75-3.75M3 12h18" />
@@ -180,7 +179,7 @@
             </a>
 
             <a href="?page={{ next }}"
-                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
                 <span>
                     Next
                 </span>

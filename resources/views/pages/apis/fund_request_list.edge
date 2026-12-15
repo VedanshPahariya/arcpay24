@@ -51,7 +51,7 @@
             <h1 class="text-lg font-medium text-gray-800">Bank & Fund request</h1>
 
             <p class="mt-1 text-sm text-gray-500"> You can manage bank and fund request from here. </p>
-            <p class="mt-1 text-md font-semibold font-mono text-gray-700"> Total requests :<span class="text-green-700">
+            <p class="mt-1 text-md font-semibold font-mono text-gray-700"> Total requests :<span class="text-brand-700">
                     {{ list.total }}
                 </span> </p>
 
@@ -81,7 +81,7 @@
 
                 <div class="min-h-20 flex flex-col-reverse items-baseline">
                     <button type="submit"
-                        class="flex mb-1 mx-5 my-15 items-center px-4 py-2 font-medium tracking-wide text-white capitalize transition-colors duration-300 transform bg-blue-600 rounded-lg hover:bg-blue-500 focus:outline-none focus:ring focus:ring-blue-300 focus:ring-opacity-80">
+                        class="flex mb-1 mx-5 my-15 items-center px-4 py-2 font-medium tracking-wide text-white capitalize transition-colors duration-300 transform bg-brand-600 rounded-lg hover:bg-brand-500 focus:outline-none focus:ring focus:ring-brand-300 focus:ring-opacity-80">
                         <svg class="w-5 h-5 mx-1 rotate-svg transition transform" xmlns="http://www.w3.org/2000/svg"
                             viewBox="0 0 20 20" fill="currentColor">
                             <path fill-rule="evenodd"
@@ -100,57 +100,57 @@
 
     <div class="relative mx-2 overflow-x-auto shadow-lg shadow-white rounded-lg mb-5">
         <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700 overflow-x-auto">
-            <thead class="text-md text-white uppercase bg-gray-800">
+            <thead class="text-xs text-white uppercase tracking-wide bg-brand-900">
                 <tr>
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             S. No.
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             Bank Name
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             Payment Method
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white ">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             Amount
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                         <div class=" flex justify-center content-center">
                             UTR
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             Status
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             Remark
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             Requested At
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             Admin response
                         </div>
@@ -171,35 +171,35 @@
 
                     <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
                         <div class=" flex justify-center content-center">
-                            <p class="font-medium text-blue-500 ">{{ data.bank_name }}</p>
+                            <p class="font-medium text-brand-600 ">{{ data.bank_name }}</p>
                         </div>
                     </td>
 
                     <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
                         <div class=" flex justify-center content-center">
                             @if(data.payment_method === 'upi') 
-                            <p class="font-medium text-green-700 text-pretty">UPI</p>
+                            <p class="font-medium text-brand-700 text-pretty">UPI</p>
                             @elseif(data.payment_method === 'imps')
-                            <p class="font-medium text-blue-700 text-pretty">IMPS</p>
+                            <p class="font-medium text-brand-700 text-pretty">IMPS</p>
                             @elseif(data.payment_method === 'neft')
-                            <p class="font-medium text-orange-700 text-pretty">NEFT</p>
+                            <p class="font-medium text-brand-800 text-pretty">NEFT</p>
                             @elseif(data.payment_method === 'rtgs')
-                            <p class="font-medium text-cyan-700 text-pretty">RTGS</p>
+                            <p class="font-medium text-brand-700 text-pretty">RTGS</p>
                             @elseif(data.payment_method === 'cdm')
-                            <p class="font-medium text-indigo-700 text-pretty">CDM</p
+                            <p class="font-medium text-brand-700 text-pretty">CDM</p
                             @elseif(data.payment_method === 'third_party_transfer')
                             <p class="font-medium text-slate-700 text-pretty">Third Party Transfer</p
                             @elseif(data.payment_method === 'cash_deposit')
-                            <p class="font-medium text-amber-700 text-pretty">Cash Deposite</p
+                            <p class="font-medium text-brand-800 text-pretty">Cash Deposite</p
                             @else
-                            <p class="font-medium text-rose-500 text-pretty">{{ data.payment_method }}</p
+                            <p class="font-medium text-brand-800 text-pretty">{{ data.payment_method }}</p
                             @endif
                         </div>
                     </td>
 
                     <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
                         <div class=" flex justify-center content-center">
-                            <p class="font-bold text-pretty text-green-500 ">{{ data.requested_amount }}</p>
+                            <p class="font-bold text-pretty text-brand-600 ">{{ data.requested_amount }}</p>
                         </div>
                     </td>
 
@@ -211,9 +211,7 @@
 
                     <td class="px-3 py-2 text-sm font-medium whitespace-nowrap">
                         <div class=" flex justify-center content-center">
-                            <p class="font-medium px-2 py-2 rounded-lg w-20 text-white flex justify-center items-center 
-                            {{ data.status==="Pending" ? 'bg-yellow-400' : data.status==="Approved" ? "bg-green-400" :
-                                data.status==="Rejected" ? "bg-red-500" : "text-gray-600" }} ">{{ data.status }}</p>
+                            @!component('pages/components/status_badge', { status: data.status })
                         </div>
                     </td>
 
@@ -269,7 +267,7 @@
 
     <div class=" flex items-center justify-between mt-6">
         <a href="?page={{ previous }}"
-            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
                 stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 15.75L3 12m0 0l3.75-3.75M3 12h18" />
@@ -281,7 +279,7 @@
         </a>
 
         <a href="?page={{ next }}"
-            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
             <span>
                 Next
             </span>

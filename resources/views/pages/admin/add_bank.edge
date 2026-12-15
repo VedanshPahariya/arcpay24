@@ -23,7 +23,7 @@
                         Bank Name
                     </label>
                     <select name="name" id="name"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         required form="add_bank_details">
                         @each(m in banks)
                         <option class="px-5" value="{{ m }}">{{ m }}</option>
@@ -37,7 +37,7 @@
                         Branch Name
                     </label>
                     <input type="text" name="branch" id="branch"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         placeholder="Branch name" required>
                 </div>
 
@@ -47,7 +47,7 @@
                         Account holder Name
                     </label>
                     <input type="text" name="account_holder" id="account_holder"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         placeholder="Account holder name" required>
                 </div>
 
@@ -57,7 +57,7 @@
                         Account Number
                     </label>
                     <input type="text" name="account_number" id="account_number"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         placeholder="Account number" required>
                 </div>
 
@@ -67,7 +67,7 @@
                         IFSC Code
                     </label>
                     <input type="text" name="ifsc_code" id="ifsc_code"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         placeholder="IFSC Code" required>
                 </div>
 
@@ -77,7 +77,7 @@
                         Cdm Charge
                     </label>
                     <input type="number" name="cdm_charge" id="cdm_charge"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         value="0" min="0" required>
                 </div>
 
@@ -87,7 +87,7 @@
                         Third party transfer charge
                     </label>
                     <input type="number" name="third_party_transfer_charge" id="third_party_transfer_charge"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         value="0" min="0" required>
                 </div>
 
@@ -97,7 +97,7 @@
                         Cash deposite charge
                     </label>
                     <input type="number" name="cash_deposite_charge" id="cash_deposite_charge"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         value="0" min="0" required>
                 </div>
 
@@ -111,13 +111,13 @@
                     <div class="flex  border-2 border-gray-200 px-5 py-3 rounded-md">
                         <div class="flex items-center me-4 px-2">
                             <input id="inline-2-radio" type="radio" value="true" name="upi"
-                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                             <label for="inline-2-radio"
                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
                         </div>
                         <div class="flex items-center me-4 px-2">
                             <input checked id="inline-checked-radio" type="radio" value="false" name="upi"
-                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                             <label for="inline-checked-radio"
                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
                         </div>
@@ -134,13 +134,13 @@
                     <div class="flex border-2 border-gray-200 px-5 py-3 rounded-md">
                         <div class="flex items-center me-4 px-2">
                             <input id="inline-2-radio" type="radio" value="true" name="imps"
-                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                             <label for="inline-2-radio"
                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
                         </div>
                         <div class="flex items-center me-4 px-2">
                             <input checked id="inline-checked-radio" type="radio" value="false" name="imps"
-                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                             <label for="inline-checked-radio"
                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
                         </div>
@@ -157,13 +157,13 @@
                     <div class="flex border-2 border-gray-200 px-5 py-3 rounded-md">
                         <div class="flex items-center me-4 px-2">
                             <input id="inline-2-radio" type="radio" value="true" name="neft"
-                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                             <label for="inline-2-radio"
                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
                         </div>
                         <div class="flex items-center me-4 px-2">
                             <input checked id="inline-checked-radio" type="radio" value="false" name="neft"
-                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                             <label for="inline-checked-radio"
                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
                         </div>
@@ -179,13 +179,13 @@
                     <div class="flex border-2 border-gray-200 px-5 py-3 rounded-md">
                         <div class="flex items-center me-4 px-2">
                             <input id="inline-2-radio" type="radio" value="true" name="rtgs"
-                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                             <label for="inline-2-radio"
                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
                         </div>
                         <div class="flex items-center me-4 px-2">
                             <input checked id="inline-checked-radio" type="radio" value="false" name="rtgs"
-                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                             <label for="inline-checked-radio"
                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
                         </div>
@@ -202,13 +202,13 @@
                     <div class="flex border-2 border-gray-200 px-5 py-3 rounded-md">
                         <div class="flex items-center me-4 px-2">
                             <input id="inline-2-radio" type="radio" value="true" name="cdm"
-                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                             <label for="inline-2-radio"
                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
                         </div>
                         <div class="flex items-center me-4 px-2">
                             <input checked id="inline-checked-radio" type="radio" value="false" name="cdm"
-                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                             <label for="inline-checked-radio"
                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
                         </div>
@@ -224,14 +224,14 @@
                     <div class="flex border-2 border-gray-200 px-5 py-3 rounded-md">
                         <div class="flex items-center me-4 px-2">
                             <input id="inline-2-radio" type="radio" value="true" name="third_party_transfer"
-                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                             <label for="inline-2-radio"
                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
                         </div>
                         <div class="flex items-center me-4 px-2">
                             <input checked id="inline-checked-radio" type="radio" value="false"
                                 name="third_party_transfer"
-                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                             <label for="inline-checked-radio"
                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
                         </div>
@@ -248,13 +248,13 @@
                     <div class="flex border-2 border-gray-200 px-5 py-3 rounded-md">
                         <div class="flex items-center me-4 px-2">
                             <input id="inline-2-radio" type="radio" value="true" name="cash_deposite"
-                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                             <label for="inline-2-radio"
                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
                         </div>
                         <div class="flex items-center me-4 px-2">
                             <input checked id="inline-checked-radio" type="radio" value="false" name="cash_deposite"
-                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                             <label for="inline-checked-radio"
                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
                         </div>
@@ -268,14 +268,14 @@
                         Remark
                     </label>
                     <input type="text" name="remark" id="remark"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-2.5"
+                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
                         placeholder="Remark, not required">
                 </div>
             </div>
     </div>
     <div class="border-t mx-5 mt-5 border-gray-200 rounded-b">
         <button
-            class="text-white my-5 bg-blue-500 hover:bg-blue-700 focus:ring-4 focus:ring-blue-400 font-medium rounded-lg text-sm px-5 py-2.5 text-center"
+            class="text-white my-5 bg-brand-500 hover:bg-brand-700 focus:ring-4 focus:ring-brand-400 font-medium rounded-lg text-sm px-5 py-2.5 text-center"
             type="submit">Add Bank</button>
     </div>
     </form>

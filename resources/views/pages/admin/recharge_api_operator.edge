@@ -18,7 +18,7 @@
                 <div class="w-1/3">
                     <div class="mx-1 px-2 py-1 max-w-full">
                         <select name="reqId" id="reqId"
-                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 ">
+                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand-500 focus:border-brand-500 block w-full p-2.5 ">
                             @each(api in apis)
                             @if(api.id == selectedValue)
                             <option selected value="{{ api.id }}">{{ api.name }}</option>
@@ -29,7 +29,7 @@
                         </select>
                     </div>
                 </div>
-                <div class="bg-blue-500 text-white rounded-lg font-medium text-lg">
+                <div class="bg-brand-500 text-white rounded-lg font-medium text-lg">
                     <button type="submit" class="mx-1 px-2 py-1">GET</button>
                 </div>
             </div>
@@ -43,7 +43,7 @@
 
         <div class="relative overflow-x-auto shadow-lg rounded-lg">
             <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700">
-                <thead class="text-md text-white uppercase bg-gray-800">
+                <thead class="text-xs text-white uppercase tracking-wide bg-brand-900">
                     <tr>
                         <th scope="col" class="px-6 py-3">
                             Index
@@ -66,11 +66,11 @@
                     @else
                     @each((data, index) in list)
                     <tr class="bg-white border-b border-l border-r border-gray-400">
-                        <td class="px-6 py-4 bg-gradient-to-r from-cyan-300 to-blue-300 text-gray-600">
+                        <td class="px-6 py-4 bg-gradient-to-r from-brand-300 to-brand-300 text-gray-600">
                             <b> {{ index + 1 }}. </b>
                         </td>
                         <td
-                            class="px-6 py-4 font-bold text-lg bg-gradient-to-r from-blue-300 to-rose-100 text-gray-800">
+                            class="px-6 py-4 font-bold text-lg bg-brand-50 text-brand-900">
                             <u> {{ data.operator_name }} </u>
                         </td>
                         <td class="px-6 py-4 ">
@@ -95,7 +95,7 @@
                                                             value="range" class="hidden peer" required />
                                                         @endif
                                                         <label for="range"
-                                                            class="inline-flex items-center justify-between w-full p-5 text-gray-500 bg-white border border-gray-200 rounded-lg cursor-pointer dark:hover:text-gray-300 dark:border-gray-700 dark:peer-checked:text-blue-500 peer-checked:border-blue-600 peer-checked:text-blue-600 hover:text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:bg-gray-800 dark:hover:bg-gray-700">
+                                                            class="inline-flex items-center justify-between w-full p-5 text-gray-500 bg-white border border-gray-200 rounded-lg cursor-pointer dark:hover:text-gray-300 dark:border-gray-700 dark:peer-checked:text-brand-600 peer-checked:border-brand-600 peer-checked:text-brand-600 hover:text-gray-600 hover:bg-brand-50 dark:text-gray-400 dark:bg-gray-800 dark:hover:bg-gray-700">
                                                             <div class="block">
                                                                 <div class="w-full text-lg font-semibold">Amount Range
                                                                 </div>
@@ -114,7 +114,7 @@
                                                             value="choices" class="hidden peer" />
                                                         @endif
                                                         <label for="choices"
-                                                            class="inline-flex items-center justify-between w-full p-5 text-gray-500 bg-white border border-gray-200 rounded-lg cursor-pointer dark:hover:text-gray-300 dark:border-gray-700 dark:peer-checked:text-blue-500 peer-checked:border-blue-600 peer-checked:text-blue-600 hover:text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:bg-gray-800 dark:hover:bg-gray-700">
+                                                            class="inline-flex items-center justify-between w-full p-5 text-gray-500 bg-white border border-gray-200 rounded-lg cursor-pointer dark:hover:text-gray-300 dark:border-gray-700 dark:peer-checked:text-brand-600 peer-checked:border-brand-600 peer-checked:text-brand-600 hover:text-gray-600 hover:bg-brand-50 dark:text-gray-400 dark:bg-gray-800 dark:hover:bg-gray-700">
                                                             <div class="block">
                                                                 <div class="w-full text-lg font-semibold">Amount Choices
                                                                 </div>
@@ -133,13 +133,13 @@
                                                 Min and max range
                                             </p>
                                             <div
-                                                class="flex w-3/5 pb-2 flex-col sm:flex-row justify-around bg-blue-300 rounded-lg">
+                                                class="flex w-3/5 pb-2 flex-col sm:flex-row justify-around bg-brand-300 rounded-lg">
                                                 <div class="p-3 m-1 mx-2">
                                                     <label for="name" class="block mb-3 text-sm font-medium text-black">
                                                         Enter min amount
                                                     </label>
                                                     <input type="tel" id="min" name="min" value="{{ data.min_range }}"
-                                                        class="block w-full px-4 py-2 text-gray-700 focus:text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                                        class="block w-full px-4 py-2 text-gray-700 focus:text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
                                                         maxlength="10" minlength="1" pattern="[0-9]*"
                                                         inputmode="numeric" required>
                                                 </div>
@@ -148,7 +148,7 @@
                                                         Enter max amount
                                                     </label>
                                                     <input type="tel" id="max" name="max" value="{{ data.max_range }}"
-                                                        class="block w-full px-4 py-2 text-gray-700 focus:text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                                        class="block w-full px-4 py-2 text-gray-700 focus:text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
                                                         maxlength="10" minlength="1" pattern="[0-9]*"
                                                         inputmode="numeric" required>
                                                 </div>
@@ -159,7 +159,7 @@
                                             <p class="font-bold ml-5 text-lg w-3/5 text-gray-500">
                                                 Amount choices
                                             </p>
-                                            <div class="flex w-full pb-2 rounded-lg bg-rose-300 flex-row">
+                                            <div class="flex w-full pb-2 rounded-lg bg-brand-50 ring-1 ring-brand-100 flex-row">
                                                 <div class="p-3 w-full m-1 mx-2">
                                                     <label for="name" class="block mb-3 text-sm font-medium text-black">
                                                         Enter amount choices, comma seperated
@@ -167,13 +167,13 @@
                                                     @if(data.amount_accepted !==null)
                                                     <input type="tel" id="amount_choices" name="amount_choices[]"
                                                         value="{{ data.amount_accepted }}"
-                                                        class="block w-full bg-fuchsia-500 py-2 text-gray-700 focus:text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                                        class="block w-full bg-brand-500 py-2 text-gray-700 focus:text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
                                                         maxlength="1000" minlength="1" pattern="[0-9, ]*"
                                                         inputmode="numeric" />
                                                     @else
                                                     <input type="tel" id="amount_choices" name="amount_choices[]"
                                                         placeholder="Enter amount choices"
-                                                        class="block w-full bg-fuchsia-500 py-2 text-gray-700 focus:text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                                        class="block w-full bg-brand-500 py-2 text-gray-700 focus:text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
                                                         maxlength="1000" minlength="1" pattern="[0-9, ]*"
                                                         inputmode="numeric" />
                                                     @endif
@@ -192,15 +192,15 @@
                                         <div class="flex flex-row h-10 w-full justify-end items-center">
                                             <button class="relative inline-block text-lg group">
                                                 <span
-                                                    class="relative z-10 block px-5 py-3 overflow-hidden font-medium leading-tight text-blue-600 transition-colors duration-300 ease-out border-2 border-blue-800 rounded-lg group-hover:text-white">
+                                                    class="relative z-10 block px-5 py-3 overflow-hidden font-medium leading-tight text-brand-600 transition-colors duration-300 ease-out border-2 border-brand-800 rounded-lg group-hover:text-white">
                                                     <span
                                                         class="absolute inset-0 w-full h-full px-5 py-3 rounded-lg bg-gray-50"></span>
                                                     <span
-                                                        class="absolute left-0 w-48 h-48 -ml-2 transition-all duration-300 origin-top-right -rotate-90 -translate-x-full translate-y-12 bg-blue-700 group-hover:-rotate-180 ease"></span>
+                                                        class="absolute left-0 w-48 h-48 -ml-2 transition-all duration-300 origin-top-right -rotate-90 -translate-x-full translate-y-12 bg-brand-700 group-hover:-rotate-180 ease"></span>
                                                     <span class="relative">Submit</span>
                                                 </span>
                                                 <span
-                                                    class="absolute bottom-0 right-0 w-full h-12 -mb-1 -mr-1 transition-all duration-200 ease-linear bg-blue-700 rounded-lg group-hover:mb-0 group-hover:mr-0"
+                                                    class="absolute bottom-0 right-0 w-full h-12 -mb-1 -mr-1 transition-all duration-200 ease-linear bg-brand-700 rounded-lg group-hover:mb-0 group-hover:mr-0"
                                                     data-rounded="rounded-lg">
                                                 </span>
                                             </button>

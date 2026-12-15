@@ -1,17 +1,17 @@
 <!-- component -->
-<div class="w-full shadow-lg text-gray-700 flex flex-col bg-white dark-mode:text-gray-200 dark-mode:bg-gray-800">
-    <div class="flex flex-row justify-end bg-blue-100">
-        <p class="px-2 mx-2 py-2"><u><span class="text-xl text-gray-600">Welcome, </span><span
-                    class="text-xl text-blue-600"><b>{{ auth.user.name }}!</b></span></u></p>
+<div class="w-full shadow-md text-brand-50 flex flex-col bg-brand-900 sticky top-0 z-40">
+    <div class="flex flex-row justify-end bg-brand-950 border-b border-brand-800">
+        <p class="px-4 py-1.5 text-sm"><span class="text-brand-200">Welcome, </span><span
+                    class="font-semibold text-white">{{ auth.user.name }}!</span></p>
 
     </div>
     <div x-data="{ open: false }"
         class="w-full flex flex-col max-w-screen-xl px-4 mx-auto md:items-center md:justify-between md:flex-row md:px-6 lg:px-8">
-        <div class="p-4 flex flex-row items-center justify-between">
+        <div class="py-3 flex flex-row items-center justify-between">
             <a href="/api" class="px-3 flex items-center space-x-3 rtl:space-x-reverse">
-                <span class="self-center text-xl text-gray-500 font-bold whitespace-nowrap">Zappio Digital</span>
+                @!component('pages/components/brand_logo', { onDark: true })
             </a>
-            <button class="md:hidden rounded-lg focus:outline-none focus:shadow-outline" @click="open = !open">
+            <button class="md:hidden p-2 rounded-lg text-brand-50 hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-400" @click="open = !open">
                 <svg fill="currentColor" viewBox="0 0 20 20" class="w-6 h-6">
                     <path x-show="!open" fill-rule="evenodd"
                         d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM9 15a1 1 0 011-1h6a1 1 0 110 2h-6a1 1 0 01-1-1z"
@@ -25,8 +25,8 @@
         <nav :class="{'flex': open, 'hidden': !open}"
             class="flex-col flex-grow pb-4 md:pb-0 hidden md:flex md:justify-end md:flex-row"
             x-data="{ active: localStorage.getItem('active') || 'Blog' }">
-            <a onclick=show() :class="{ 'bg-gray-200 underline': active === 'Dashboard' }" @click="active = 'Blog'"
-                class="px-4 py-2 mt-2 text-sm font-semibold text-gray-900 bg-gray-200 rounded-lg dark-mode:bg-gray-700 dark-mode:hover:bg-gray-600 dark-mode:focus:bg-gray-600 dark-mode:focus:text-white dark-mode:hover:text-white dark-mode:text-gray-200 md:mt-0 hover:text-gray-900 focus:text-gray-900 hover:bg-gray-200 focus:bg-gray-200 focus:outline-none focus:shadow-outline"
+            <a onclick=show() :class="{ 'ring-2 ring-brand-300': active === 'Dashboard' }" @click="active = 'Blog'"
+                class="px-4 py-2 mt-2 text-sm font-semibold text-white bg-brand-600 rounded-lg md:mt-0 hover:bg-brand-700 focus:outline-none transition"
                 href="{{ route('api.dashboard') }}">
                 Dashboard
             </a>
@@ -34,7 +34,7 @@
 
             <div @click.away="open = false" class="relative" x-data="{ open: false }">
                 <button @click="open = !open"
-                    class="flex flex-row items-center w-full px-4 py-2 mt-2 text-sm font-semibold text-left bg-transparent rounded-lg dark-mode:bg-transparent dark-mode:focus:text-white dark-mode:hover:text-white dark-mode:focus:bg-gray-600 dark-mode:hover:bg-gray-600 md:w-auto md:inline md:mt-0 md:ml-4 hover:text-gray-900 focus:text-gray-900 hover:bg-gray-200 focus:bg-gray-200 focus:outline-none focus:shadow-outline">
+                    class="flex flex-row items-center w-full px-4 py-2 mt-2 text-sm font-semibold text-left text-brand-50 rounded-lg md:w-auto md:inline md:mt-0 md:ml-2 hover:bg-brand-800 hover:text-white focus:bg-brand-800 focus:outline-none transition">
                     <span>Bank, Fund & Wallet</span>
                 </button>
                 <div x-show="open" x-transition:enter="transition ease-out duration-100"
@@ -43,29 +43,29 @@
                     x-transition:leave="transition ease-in duration-75"
                     x-transition:leave-start="transform opacity-100 scale-100"
                     x-transition:leave-end="transform opacity-0 scale-95"
-                    class="absolute right-0 w-full mt-2 origin-top-right rounded-md shadow-lg md:w-48">
-                    <div class="px-2 py-2 bg-white rounded-md shadow dark-mode:bg-gray-800">
-                        <a class="block px-4 py-2 mt-2 text-sm font-semibold bg-transparent rounded-lg dark-mode:bg-transparent dark-mode:hover:bg-gray-600 dark-mode:focus:bg-gray-600 dark-mode:focus:text-white dark-mode:hover:text-white dark-mode:text-gray-200 md:mt-0 hover:text-gray-900 focus:text-gray-900 hover:bg-gray-200 focus:bg-gray-200 focus:outline-none focus:shadow-outline"
+                    class="absolute right-0 w-full mt-2 origin-top-right rounded-xl shadow-lg md:w-52 z-50">
+                    <div class="p-1.5 bg-white rounded-xl ring-1 ring-brand-100">
+                        <a class="block px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-brand-50 hover:text-brand-800 focus:bg-brand-50 focus:outline-none transition"
                             href="{{ route('api.bank.fundRequest') }}" onclick=show()>Bank & Fund</a>
-                        <a class="block px-4 py-2 mt-2 text-sm font-semibold bg-transparent rounded-lg dark-mode:bg-transparent dark-mode:hover:bg-gray-600 dark-mode:focus:bg-gray-600 dark-mode:focus:text-white dark-mode:hover:text-white dark-mode:text-gray-200 md:mt-0 hover:text-gray-900 focus:text-gray-900 hover:bg-gray-200 focus:bg-gray-200 focus:outline-none focus:shadow-outline"
+                        <a class="block px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-brand-50 hover:text-brand-800 focus:bg-brand-50 focus:outline-none transition"
                             href="{{ route('api.bank.fundRequestList') }}" onclick=show()>Fund request</a>
-                        <a class="block px-4 py-2 mt-2 text-sm font-semibold bg-transparent rounded-lg dark-mode:bg-transparent dark-mode:hover:bg-gray-600 dark-mode:focus:bg-gray-600 dark-mode:focus:text-white dark-mode:hover:text-white dark-mode:text-gray-200 md:mt-0 hover:text-gray-900 focus:text-gray-900 hover:bg-gray-200 focus:bg-gray-200 focus:outline-none focus:shadow-outline"
+                        <a class="block px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-brand-50 hover:text-brand-800 focus:bg-brand-50 focus:outline-none transition"
                             href="{{ route('api.bank.wallet') }}" onclick=show()>Wallet</a>
                     </div>
                 </div>
             </div>
 
-            <a class="px-4 py-2 mt-2 text-sm font-semibold bg-transparent rounded-lg dark-mode:bg-transparent dark-mode:hover:bg-gray-600 dark-mode:focus:bg-gray-600 dark-mode:focus:text-white dark-mode:hover:text-white dark-mode:text-gray-200 md:mt-0 md:ml-4 hover:text-gray-900 focus:text-gray-900 hover:bg-gray-200 focus:bg-gray-200 focus:outline-none focus:shadow-outline"
+            <a class="px-4 py-2 mt-2 text-sm font-semibold text-brand-50 rounded-lg md:mt-0 md:ml-2 hover:bg-brand-800 hover:text-white focus:bg-brand-800 focus:outline-none transition"
                 onclick=show() href="{{ route('api.commission') }}">
                 Commission Slab
             </a>
 
-            <a class="px-4 py-2 mt-2 text-sm font-semibold bg-transparent rounded-lg dark-mode:bg-transparent dark-mode:hover:bg-gray-600 dark-mode:focus:bg-gray-600 dark-mode:focus:text-white dark-mode:hover:text-white dark-mode:text-gray-200 md:mt-0 md:ml-4 hover:text-gray-900 focus:text-gray-900 hover:bg-gray-200 focus:bg-gray-200 focus:outline-none focus:shadow-outline"
+            <a class="px-4 py-2 mt-2 text-sm font-semibold text-brand-50 rounded-lg md:mt-0 md:ml-2 hover:bg-brand-800 hover:text-white focus:bg-brand-800 focus:outline-none transition"
                 onclick=show() href="{{ route('api.kyc.form') }}">KYC</a>
 
             <div @click.away="open = false" class="relative" x-data="{ open: false }">
                 <button @click="open = !open"
-                    class="flex flex-row items-center w-full px-4 py-2 mt-2 text-sm font-semibold text-left bg-transparent rounded-lg dark-mode:bg-transparent dark-mode:focus:text-white dark-mode:hover:text-white dark-mode:focus:bg-gray-600 dark-mode:hover:bg-gray-600 md:w-auto md:inline md:mt-0 md:ml-4 hover:text-gray-900 focus:text-gray-900 hover:bg-gray-200 focus:bg-gray-200 focus:outline-none focus:shadow-outline">
+                    class="flex flex-row items-center w-full px-4 py-2 mt-2 text-sm font-semibold text-left text-brand-50 rounded-lg md:w-auto md:inline md:mt-0 md:ml-2 hover:bg-brand-800 hover:text-white focus:bg-brand-800 focus:outline-none transition">
                     <span>Report</span>
                 </button>
                 <div x-show="open" x-transition:enter="transition ease-out duration-100"
@@ -74,11 +74,11 @@
                     x-transition:leave="transition ease-in duration-75"
                     x-transition:leave-start="transform opacity-100 scale-100"
                     x-transition:leave-end="transform opacity-0 scale-95"
-                    class="absolute right-0 w-full mt-2 origin-top-right rounded-md shadow-lg md:w-48">
-                    <div class="px-2 py-2 bg-white rounded-md shadow dark-mode:bg-gray-800">
-                        <a class="block px-4 py-2 mt-2 text-sm font-semibold bg-transparent rounded-lg dark-mode:bg-transparent dark-mode:hover:bg-gray-600 dark-mode:focus:bg-gray-600 dark-mode:focus:text-white dark-mode:hover:text-white dark-mode:text-gray-200 md:mt-0 hover:text-gray-900 focus:text-gray-900 hover:bg-gray-200 focus:bg-gray-200 focus:outline-none focus:shadow-outline"
+                    class="absolute right-0 w-full mt-2 origin-top-right rounded-xl shadow-lg md:w-52 z-50">
+                    <div class="p-1.5 bg-white rounded-xl ring-1 ring-brand-100">
+                        <a class="block px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-brand-50 hover:text-brand-800 focus:bg-brand-50 focus:outline-none transition"
                             onclick=show() href="{{ route('api.report.get') }}">Recharge Report</a>
-                        <a class="block px-4 py-2 mt-2 text-sm font-semibold bg-transparent rounded-lg dark-mode:bg-transparent dark-mode:hover:bg-gray-600 dark-mode:focus:bg-gray-600 dark-mode:focus:text-white dark-mode:hover:text-white dark-mode:text-gray-200 md:mt-0 hover:text-gray-900 focus:text-gray-900 hover:bg-gray-200 focus:bg-gray-200 focus:outline-none focus:shadow-outline"
+                        <a class="block px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-brand-50 hover:text-brand-800 focus:bg-brand-50 focus:outline-none transition"
                         onclick=show() href="{{ route('api.report.daybook') }}">Daybook Report</a>
                     </div>
                 </div>
@@ -86,7 +86,7 @@
 
             <div @click.away="open = false" class="relative" x-data="{ open: false }">
                 <button @click="open = !open"
-                    class="flex flex-row items-center w-full px-4 py-2 mt-2 text-sm font-semibold text-left bg-transparent rounded-lg dark-mode:bg-transparent dark-mode:focus:text-white dark-mode:hover:text-white dark-mode:focus:bg-gray-600 dark-mode:hover:bg-gray-600 md:w-auto md:inline md:mt-0 md:ml-4 hover:text-gray-900 focus:text-gray-900 hover:bg-gray-200 focus:bg-gray-200 focus:outline-none focus:shadow-outline">
+                    class="flex flex-row items-center w-full px-4 py-2 mt-2 text-sm font-semibold text-left text-brand-50 rounded-lg md:w-auto md:inline md:mt-0 md:ml-2 hover:bg-brand-800 hover:text-white focus:bg-brand-800 focus:outline-none transition">
                     <span>API & Settings</span>
                 </button>
                 <div x-show="open" x-transition:enter="transition ease-out duration-100"
@@ -95,24 +95,24 @@
                     x-transition:leave="transition ease-in duration-75"
                     x-transition:leave-start="transform opacity-100 scale-100"
                     x-transition:leave-end="transform opacity-0 scale-95"
-                    class="absolute right-0 w-full mt-2 origin-top-right rounded-md shadow-lg md:w-48">
-                    <div class="px-2 py-2 bg-white rounded-md shadow dark-mode:bg-gray-800">
-                        <a class="block px-4 py-2 mt-2 text-sm font-semibold bg-transparent rounded-lg dark-mode:bg-transparent dark-mode:hover:bg-gray-600 dark-mode:focus:bg-gray-600 dark-mode:focus:text-white dark-mode:hover:text-white dark-mode:text-gray-200 md:mt-0 hover:text-gray-900 focus:text-gray-900 hover:bg-gray-200 focus:bg-gray-200 focus:outline-none focus:shadow-outline"
+                    class="absolute right-0 w-full mt-2 origin-top-right rounded-xl shadow-lg md:w-52 z-50">
+                    <div class="p-1.5 bg-white rounded-xl ring-1 ring-brand-100">
+                        <a class="block px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-brand-50 hover:text-brand-800 focus:bg-brand-50 focus:outline-none transition"
                             href="{{ route('api.user.tokenform') }}" onclick=show()>API Token</a>
-                        <a class="block px-4 py-2 mt-2 text-sm font-semibold bg-transparent rounded-lg dark-mode:bg-transparent dark-mode:hover:bg-gray-600 dark-mode:focus:bg-gray-600 dark-mode:focus:text-white dark-mode:hover:text-white dark-mode:text-gray-200 md:mt-0 hover:text-gray-900 focus:text-gray-900 hover:bg-gray-200 focus:bg-gray-200 focus:outline-none focus:shadow-outline"
+                        <a class="block px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-brand-50 hover:text-brand-800 focus:bg-brand-50 focus:outline-none transition"
                             href="{{ route('api-docs') }}" onclick=show()>API Docs</a>
-                        <a class="block px-4 py-2 mt-2 text-sm font-semibold bg-transparent rounded-lg dark-mode:bg-transparent dark-mode:hover:bg-gray-600 dark-mode:focus:bg-gray-600 dark-mode:focus:text-white dark-mode:hover:text-white dark-mode:text-gray-200 md:mt-0 hover:text-gray-900 focus:text-gray-900 hover:bg-gray-200 focus:bg-gray-200 focus:outline-none focus:shadow-outline"
+                        <a class="block px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-brand-50 hover:text-brand-800 focus:bg-brand-50 focus:outline-none transition"
                             href="{{ route('api.user.get-callback') }}" onclick=show()>Callback URL</a>
-                        <a class="block px-4 py-2 mt-2 text-sm font-semibold bg-transparent rounded-lg dark-mode:bg-transparent dark-mode:hover:bg-gray-600 dark-mode:focus:bg-gray-600 dark-mode:focus:text-white dark-mode:hover:text-white dark-mode:text-gray-200 md:mt-0 hover:text-gray-900 focus:text-gray-900 hover:bg-gray-200 focus:bg-gray-200 focus:outline-none focus:shadow-outline"
+                        <a class="block px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-brand-50 hover:text-brand-800 focus:bg-brand-50 focus:outline-none transition"
                             href="{{ route('api.user.getIp') }}" onclick=show()>IP address</a>
-                        <a class="block px-4 py-2 mt-2 text-sm font-semibold bg-transparent rounded-lg dark-mode:bg-transparent dark-mode:hover:bg-gray-600 dark-mode:focus:bg-gray-600 dark-mode:focus:text-white dark-mode:hover:text-white dark-mode:text-gray-200 md:mt-0 hover:text-gray-900 focus:text-gray-900 hover:bg-gray-200 focus:bg-gray-200 focus:outline-none focus:shadow-outline"
+                        <a class="block px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-brand-50 hover:text-brand-800 focus:bg-brand-50 focus:outline-none transition"
                             href="{{ route('api.user.edit-self-form') }}" onclick=show()>Edit Self</a>
                     </div>
                 </div>
             </div>
 
 
-            <a class="px-4 py-2 mt-2 text-sm font-semibold bg-transparent rounded-lg dark-mode:bg-transparent dark-mode:hover:bg-gray-600 dark-mode:focus:bg-gray-600 dark-mode:focus:text-white dark-mode:hover:text-white dark-mode:text-gray-200 md:mt-0 md:ml-4 hover:text-gray-900 focus:text-gray-900 hover:bg-gray-200 focus:bg-gray-200 focus:outline-none focus:shadow-outline"
+            <a class="px-4 py-2 mt-2 text-sm font-semibold text-brand-50 rounded-lg md:mt-0 md:ml-2 hover:bg-brand-800 hover:text-white focus:bg-brand-800 focus:outline-none transition"
                 onclick=show() href="{{ route('route.logout') }}">Logout</a>
         </nav>
     </div>

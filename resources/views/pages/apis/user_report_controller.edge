@@ -55,7 +55,7 @@
 
         <div class="flex flex-row my-3 mb-3 mx-2 justify-start items-center">
             <p class="text-lg font-medium text-pretty text-gray-600">
-                Total Recharges: <span class="text-green-600">{{ res.total }}</span>
+                Total Recharges: <span class="text-brand-600">{{ res.total }}</span>
             </p>
             <hr>
         </div>
@@ -68,7 +68,7 @@
                             Select an operator
                         </label>
                         <select id="op" name="op"
-                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500">
+                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand-500 focus:border-brand-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-brand-500 dark:focus:border-brand-500">
                             <option disabled selected>Choose a operator</option>
                             @each(op in ops)
                             <option value="{{ op.id }}">{{ op.operator_name }}</option>
@@ -80,7 +80,7 @@
                             Choose status
                         </label>
                         <select id="status" name="status"
-                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500">
+                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand-500 focus:border-brand-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-brand-500 dark:focus:border-brand-500">
                             <option disabled selected>Choose status</option>
                             <option value="Pending">Pending</option>
                             <option value="Success">Success</option>
@@ -94,7 +94,7 @@
                             Choose API
                         </label>
                         <select id="rec" name="rec"
-                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500">
+                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand-500 focus:border-brand-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-brand-500 dark:focus:border-brand-500">
                             <option disabled selected>Choose API</option>
                             @each(re in recs)
                             <option value="{{ re.id }}">{{ re.name }}</option>
@@ -107,7 +107,7 @@
                             Choose criteria
                         </label>
                         <select id="criteria" name="criteria"
-                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500">
+                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand-500 focus:border-brand-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-brand-500 dark:focus:border-brand-500">
                             <option disabled selected>Choose Criteria</option>
                             <option value="Request Id">Request Id</option>
                             <option value="Vendor Id">Vendor Id</option>
@@ -154,7 +154,7 @@
                             Limit
                         </label>
                         <select id="limit" name="limit"
-                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500">
+                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand-500 focus:border-brand-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-brand-500 dark:focus:border-brand-500">
                             <option disabled selected>Choose limit</option>
                             <option value=10>10</option>
                             <option value=20>20</option>
@@ -165,7 +165,7 @@
                     </div>
                     <div class="w-4/5 flex justify-center items-end">
                         <button type="submit"
-                            class="text-white w-32 bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 me-2 mb-2 focus:outline-none">
+                            class="text-white w-32 bg-brand-700 hover:bg-brand-800 focus:ring-4 focus:ring-brand-300 font-medium rounded-lg text-sm px-5 py-2.5 me-2 mb-2 focus:outline-none">
                             Submit
                         </button>
 
@@ -177,58 +177,58 @@
 
         <div class="mx-2 overflow-x-auto shadow-lg shadow-white rounded-lg mb-5">
             <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700 overflow-x-auto">
-                <thead class="text-md text-white uppercase bg-gray-800">
+                <thead class="text-xs text-white uppercase tracking-wide bg-brand-900">
                     <tr>
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                             <div class=" flex justify-center content-center">
                                 S. No.
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                             <div class=" flex justify-center content-center">
                                 Outlet
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                             <div class=" flex justify-center content-center">
                                 Account
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                             <div class=" flex justify-center content-center">
                                 Operator
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 Status
                             </div>
                         </th>
 
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 Request ID
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 Live Id
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 Response Id
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 Debited Amount
                             </div>
@@ -236,32 +236,32 @@
                         
                     
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 Amount
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 Commission
                             </div>
                         </th>
 
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 Recharge At
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 Last Modified Id
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 Mark dispute
                             </div>
@@ -280,9 +280,9 @@
                             </div>
                         </td>
 
-                        <td class="px-5 py-4 bg-gray-400 text-sm font-medium whitespace-nowrap">
+                        <td class="px-5 py-4 bg-brand-50/70 text-sm font-medium whitespace-nowrap">
                             <div class=" flex justify-center content-center">
-                                <p class="font-medium text-white ">{{ data.outlet_name }}</p>
+                                <p class="font-semibold text-brand-900 ">{{ data.outlet_name }}</p>
                             </div>
                         </td>
 
@@ -294,28 +294,25 @@
 
                         <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
                             <div class=" flex justify-center content-center">
-                                <p class="font-semibold text-pretty text-blue-600 ">{{ data.operator_name }}</p>
+                                <p class="font-semibold text-pretty text-brand-600 ">{{ data.operator_name }}</p>
                             </div>
                         </td>
 
                         <td class="px-3 py-2 text-sm font-medium whitespace-nowrap">
                             <div class=" flex justify-center content-center">
-                                <p class="font-medium px-2 py-2 text-white rounded-lg 
-                                {{ data.status==="Success"?'bg-green-400': data.status==="Pending" ?'bg-yellow-300':
-                                    data.status==="Failed" ?'bg-red-400': data.status==="Disputed"
-                                    ?'bg-gray-600': 'bg-blue-400' }} ">{{ data.status }}</p>
+                                @!component('pages/components/status_badge', { status: data.status })
                             </div>
                         </td>
 
                         <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
                                 <div class=" flex justify-center content-center">
-                                    <p class="font-semibold text-blue-500 ">{{ data.request_id }}</p>
+                                    <p class="font-semibold text-brand-600 ">{{ data.request_id }}</p>
                                 </div>
                         </td>
 
                         <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
                             <div class=" flex justify-center content-center">
-                                <p class="font-medium text-rose-500 ">{{ data.live_id === null ? "": data.live_id ===
+                                <p class="font-medium text-brand-800 ">{{ data.live_id === null ? "": data.live_id ===
                                     "Null" ? "" : data.live_id }}</p>
                             </div>
                         </td>
@@ -342,7 +339,7 @@
 
                         <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
                             <div class=" flex justify-center content-center">
-                                <p class="font-medium text-rose-400 ">{{ data.commission }}%</p>
+                                <p class="font-medium text-brand-800 ">{{ data.commission }}%</p>
                             </div>
                         </td>
 
@@ -411,7 +408,7 @@
 
         <div class=" flex items-center justify-between mt-6">
             <a href="?page={{ previous }}"
-                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
                     stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 15.75L3 12m0 0l3.75-3.75M3 12h18" />
@@ -423,7 +420,7 @@
             </a>
 
             <a href="?page={{ next }}"
-                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
                 <span>
                     Next
                 </span>

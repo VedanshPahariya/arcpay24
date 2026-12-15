@@ -5,20 +5,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>{{ title }}</title>
-    <meta name="author" content="Zappio Digital">
+    <title>{{ title }} · ArcPay24</title>
+    <meta name="author" content="ArcPay24">
     <meta name="description"
-        content="API Documentation for Zappio Digital - B2B recharge solutions. Complete guide for mobile, DTH, and data card recharge API integration.">
+        content="API Documentation for ArcPay24 - B2B recharge solutions. Complete guide for mobile, DTH, and data card recharge API integration.">
     <meta name="keywords"
         content="recharge API docs, B2B API documentation, API reference, recharge business API, integration guide">
 
     @vite(['resources/js/app.js'])
 
-    <meta property="og:title" content="API Documentation - Zappio Digital">
+    <meta property="og:title" content="API Documentation - ArcPay24">
     <meta property="og:description"
-        content="Complete API documentation for Zappio Digital B2B services. Easy integration guide with examples.">
+        content="Complete API documentation for ArcPay24 B2B services. Easy integration guide with examples.">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://zappiodigital.com/">
+    <meta property="og:url" content="https://arcpay24.com/">
 
     <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.3.1/css/all.css">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -32,11 +32,11 @@
 
     <style>
         .gradient-primary {
-            background: linear-gradient(135deg, #0000B3 0%, #6666FF 50%, #9999FF 100%);
+            background: linear-gradient(135deg, #04261a 0%, #08442e 55%, #0b6843 100%);
         }
 
         .gradient-secondary {
-            background: linear-gradient(90deg, #0000B3 0%, #9999FF 100%);
+            background: linear-gradient(90deg, #08442e 0%, #0f7f50 100%);
         }
 
         .api-card {
@@ -45,9 +45,9 @@
         }
 
         .api-card:hover {
-            border-color: #9999FF;
+            border-color: #7fd3a9;
             transform: translateY(-4px);
-            box-shadow: 0 12px 24px rgba(0, 0, 179, 0.15);
+            box-shadow: 0 12px 24px rgba(8, 68, 46, 0.12);
         }
 
         .method-badge {
@@ -59,12 +59,12 @@
         }
 
         .method-get {
-            background-color: #10b981;
+            background-color: #0f7f50;
             color: white;
         }
 
         .code-block {
-            background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+            background: linear-gradient(135deg, #0a1f17 0%, #04140e 100%);
             border-radius: 1rem;
             position: relative;
         }
@@ -87,11 +87,11 @@
         }
 
         .json-key {
-            color: #a78bfa;
+            color: #7fd3a9;
         }
 
         .json-string {
-            color: #34d399;
+            color: #d8f3e4;
         }
 
         .json-number {
@@ -118,9 +118,11 @@
             -webkit-overflow-scrolling: touch;
         }
     </style>
+    {{-- ArcPay24 theme (colours, font, favicon) — keep this last in <head> --}}
+    @include('pages/components/brand_head')
 </head>
 
-<body class="bg-gray-50 font-sans leading-normal tracking-normal">
+<body class="bg-surface text-gray-800 font-sans leading-normal tracking-normal">
 
     <!-- Header -->
     <header class="gradient-primary text-white py-16 slide-down">
@@ -129,21 +131,21 @@
                 <h1 class="text-4xl md:text-5xl font-bold mb-4">
                     API Documentation
                 </h1>
-                <p class="text-xl text-blue-100 mb-8">
-                    Complete guide to integrate Zappio Digital API into your application
+                <p class="text-xl text-brand-100 mb-8">
+                    Complete guide to integrate ArcPay24 API into your application
                 </p>
                 <div class="flex flex-wrap justify-center gap-4">
                     <div class="bg-white/10 backdrop-blur px-6 py-3 rounded-xl">
                         <div class="text-2xl font-bold">RESTful</div>
-                        <div class="text-sm text-blue-200">Architecture</div>
+                        <div class="text-sm text-brand-200">Architecture</div>
                     </div>
                     <div class="bg-white/10 backdrop-blur px-6 py-3 rounded-xl">
                         <div class="text-2xl font-bold">JSON</div>
-                        <div class="text-sm text-blue-200">Response Format</div>
+                        <div class="text-sm text-brand-200">Response Format</div>
                     </div>
                     <div class="bg-white/10 backdrop-blur px-6 py-3 rounded-xl">
                         <div class="text-2xl font-bold">HTTPS</div>
-                        <div class="text-sm text-blue-200">Secure Protocol</div>
+                        <div class="text-sm text-brand-200">Secure Protocol</div>
                     </div>
                 </div>
             </div>
@@ -154,19 +156,19 @@
     <nav class="bg-white shadow-md sticky top-0 z-50">
         <div class="container mx-auto px-6">
             <div class="flex overflow-x-auto py-4 gap-6">
-                <a href="#recharge" class="whitespace-nowrap text-gray-700 hover:text-blue-600 font-medium transition-colors">
+                <a href="#recharge" class="whitespace-nowrap text-gray-700 hover:text-brand-600 font-medium transition-colors">
                     Recharge Request
                 </a>
-                <a href="#status" class="whitespace-nowrap text-gray-700 hover:text-blue-600 font-medium transition-colors">
+                <a href="#status" class="whitespace-nowrap text-gray-700 hover:text-brand-600 font-medium transition-colors">
                     Status Check
                 </a>
-                <a href="#balance" class="whitespace-nowrap text-gray-700 hover:text-blue-600 font-medium transition-colors">
+                <a href="#balance" class="whitespace-nowrap text-gray-700 hover:text-brand-600 font-medium transition-colors">
                     Balance Check
                 </a>
-                <a href="#dispute" class="whitespace-nowrap text-gray-700 hover:text-blue-600 font-medium transition-colors">
+                <a href="#dispute" class="whitespace-nowrap text-gray-700 hover:text-brand-600 font-medium transition-colors">
                     Dispute Request
                 </a>
-                <a href="#callback" class="whitespace-nowrap text-gray-700 hover:text-blue-600 font-medium transition-colors">
+                <a href="#callback" class="whitespace-nowrap text-gray-700 hover:text-brand-600 font-medium transition-colors">
                     Callback URL
                 </a>
             </div>
@@ -183,7 +185,7 @@
                     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                         <div>
                             <h2 class="text-3xl font-bold mb-2">Recharge Request</h2>
-                            <p class="text-blue-100">Initiate a recharge transaction</p>
+                            <p class="text-brand-100">Initiate a recharge transaction</p>
                         </div>
                         <span class="method-badge method-get">GET</span>
                     </div>
@@ -194,11 +196,11 @@
                     <div class="mb-8">
                         <label class="block text-sm font-semibold text-gray-700 mb-2">Base URL</label>
                         <div class="flex items-center gap-2 bg-gray-100 p-4 rounded-lg">
-                            <code class="flex-1 text-blue-600 font-mono text-sm md:text-base overflow-x-auto">
-                                https://zappiodigital.com/recharge-request
+                            <code class="flex-1 text-brand-600 font-mono text-sm md:text-base overflow-x-auto">
+                                https://arcpay24.com/recharge-request
                             </code>
-                            <button onclick="copyToClipboard('https://zappiodigital.com/recharge-request')" 
-                                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap">
+                            <button onclick="copyToClipboard('https://arcpay24.com/recharge-request')" 
+                                    class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors whitespace-nowrap">
                                 <i class="fas fa-copy"></i>
                             </button>
                         </div>
@@ -210,34 +212,34 @@
                             <h3 class="text-xl font-bold text-gray-800 mb-4">Request Parameters</h3>
                             <div class="table-responsive">
                                 <table class="w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
-                                    <thead class="bg-gray-800 text-white">
+                                    <thead class="bg-brand-900 text-white">
                                         <tr>
                                             <th class="px-6 py-3 text-left font-semibold">Field</th>
                                             <th class="px-6 py-3 text-left font-semibold">Description</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-gray-200">
-                                        <tr class="hover:bg-gray-50">
+                                        <tr class="hover:bg-brand-50">
                                             <td class="px-6 py-4 font-medium text-gray-900">uid</td>
                                             <td class="px-6 py-4 text-gray-600">Your unique user ID</td>
                                         </tr>
-                                        <tr class="hover:bg-gray-50">
+                                        <tr class="hover:bg-brand-50">
                                             <td class="px-6 py-4 font-medium text-gray-900">token</td>
                                             <td class="px-6 py-4 text-gray-600">Your secret API token</td>
                                         </tr>
-                                        <tr class="hover:bg-gray-50">
+                                        <tr class="hover:bg-brand-50">
                                             <td class="px-6 py-4 font-medium text-gray-900">accountNumber</td>
                                             <td class="px-6 py-4 text-gray-600">Phone number to recharge</td>
                                         </tr>
-                                        <tr class="hover:bg-gray-50">
+                                        <tr class="hover:bg-brand-50">
                                             <td class="px-6 py-4 font-medium text-gray-900">amount</td>
                                             <td class="px-6 py-4 text-gray-600">Recharge amount</td>
                                         </tr>
-                                        <tr class="hover:bg-gray-50">
+                                        <tr class="hover:bg-brand-50">
                                             <td class="px-6 py-4 font-medium text-gray-900">operator</td>
                                             <td class="px-6 py-4 text-gray-600">Operator code</td>
                                         </tr>
-                                        <tr class="hover:bg-gray-50">
+                                        <tr class="hover:bg-brand-50">
                                             <td class="px-6 py-4 font-medium text-gray-900">reqId</td>
                                             <td class="px-6 py-4 text-gray-600">Your unique transaction ID</td>
                                         </tr>
@@ -271,11 +273,11 @@
         <!-- Status Check -->
         <section id="status" class="mb-16 slide-down">
             <div class="api-card bg-white rounded-2xl shadow-lg overflow-hidden">
-                <div class="bg-gradient-to-r from-purple-600 to-purple-400 p-6 text-white">
+                <div class="bg-gradient-to-r from-brand-600 to-brand-400 p-6 text-white">
                     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                         <div>
                             <h2 class="text-3xl font-bold mb-2">Status Check</h2>
-                            <p class="text-purple-100">Check transaction status</p>
+                            <p class="text-brand-100">Check transaction status</p>
                         </div>
                         <span class="method-badge method-get">GET</span>
                     </div>
@@ -286,11 +288,11 @@
                     <div class="mb-8">
                         <label class="block text-sm font-semibold text-gray-700 mb-2">Base URL</label>
                         <div class="flex items-center gap-2 bg-gray-100 p-4 rounded-lg">
-                            <code class="flex-1 text-blue-600 font-mono text-sm md:text-base overflow-x-auto">
-                                https://zappiodigital.com/recharge-status
+                            <code class="flex-1 text-brand-600 font-mono text-sm md:text-base overflow-x-auto">
+                                https://arcpay24.com/recharge-status
                             </code>
-                            <button onclick="copyToClipboard('https://zappiodigital.com/recharge-status')" 
-                                    class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors whitespace-nowrap">
+                            <button onclick="copyToClipboard('https://arcpay24.com/recharge-status')" 
+                                    class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors whitespace-nowrap">
                                 <i class="fas fa-copy"></i>
                             </button>
                         </div>
@@ -302,22 +304,22 @@
                             <h3 class="text-xl font-bold text-gray-800 mb-4">Request Parameters</h3>
                             <div class="table-responsive">
                                 <table class="w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
-                                    <thead class="bg-gray-800 text-white">
+                                    <thead class="bg-brand-900 text-white">
                                         <tr>
                                             <th class="px-6 py-3 text-left font-semibold">Field</th>
                                             <th class="px-6 py-3 text-left font-semibold">Description</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-gray-200">
-                                        <tr class="hover:bg-gray-50">
+                                        <tr class="hover:bg-brand-50">
                                             <td class="px-6 py-4 font-medium text-gray-900">uid</td>
                                             <td class="px-6 py-4 text-gray-600">Your unique user ID</td>
                                         </tr>
-                                        <tr class="hover:bg-gray-50">
+                                        <tr class="hover:bg-brand-50">
                                             <td class="px-6 py-4 font-medium text-gray-900">token</td>
                                             <td class="px-6 py-4 text-gray-600">Your secret API token</td>
                                         </tr>
-                                        <tr class="hover:bg-gray-50">
+                                        <tr class="hover:bg-brand-50">
                                             <td class="px-6 py-4 font-medium text-gray-900">reqId</td>
                                             <td class="px-6 py-4 text-gray-600">Your unique transaction ID</td>
                                         </tr>
@@ -353,11 +355,11 @@
         <!-- Balance Check -->
         <section id="balance" class="mb-16 slide-down">
             <div class="api-card bg-white rounded-2xl shadow-lg overflow-hidden">
-                <div class="bg-gradient-to-r from-green-600 to-green-400 p-6 text-white">
+                <div class="bg-gradient-to-r from-brand-600 to-brand-400 p-6 text-white">
                     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                         <div>
                             <h2 class="text-3xl font-bold mb-2">Balance Check</h2>
-                            <p class="text-green-100">Get wallet balance</p>
+                            <p class="text-brand-100">Get wallet balance</p>
                         </div>
                         <span class="method-badge method-get">GET</span>
                     </div>
@@ -368,11 +370,11 @@
                     <div class="mb-8">
                         <label class="block text-sm font-semibold text-gray-700 mb-2">Base URL</label>
                         <div class="flex items-center gap-2 bg-gray-100 p-4 rounded-lg">
-                            <code class="flex-1 text-blue-600 font-mono text-sm md:text-base overflow-x-auto">
-                                https://zappiodigital.com/get-balance
+                            <code class="flex-1 text-brand-600 font-mono text-sm md:text-base overflow-x-auto">
+                                https://arcpay24.com/get-balance
                             </code>
-                            <button onclick="copyToClipboard('https://zappiodigital.com/get-balance')" 
-                                    class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors whitespace-nowrap">
+                            <button onclick="copyToClipboard('https://arcpay24.com/get-balance')" 
+                                    class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors whitespace-nowrap">
                                 <i class="fas fa-copy"></i>
                             </button>
                         </div>
@@ -384,18 +386,18 @@
                             <h3 class="text-xl font-bold text-gray-800 mb-4">Request Parameters</h3>
                             <div class="table-responsive">
                                 <table class="w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
-                                    <thead class="bg-gray-800 text-white">
+                                    <thead class="bg-brand-900 text-white">
                                         <tr>
                                             <th class="px-6 py-3 text-left font-semibold">Field</th>
                                             <th class="px-6 py-3 text-left font-semibold">Description</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-gray-200">
-                                        <tr class="hover:bg-gray-50">
+                                        <tr class="hover:bg-brand-50">
                                             <td class="px-6 py-4 font-medium text-gray-900">uid</td>
                                             <td class="px-6 py-4 text-gray-600">Your unique user ID</td>
                                         </tr>
-                                        <tr class="hover:bg-gray-50">
+                                        <tr class="hover:bg-brand-50">
                                             <td class="px-6 py-4 font-medium text-gray-900">token</td>
                                             <td class="px-6 py-4 text-gray-600">Your secret API token</td>
                                         </tr>
@@ -441,10 +443,10 @@
                     <div class="mb-8">
                         <label class="block text-sm font-semibold text-gray-700 mb-2">Base URL</label>
                         <div class="flex items-center gap-2 bg-gray-100 p-4 rounded-lg">
-                            <code class="flex-1 text-blue-600 font-mono text-sm md:text-base overflow-x-auto">
-                                https://zappiodigital.com/dispute-request
+                            <code class="flex-1 text-brand-600 font-mono text-sm md:text-base overflow-x-auto">
+                                https://arcpay24.com/dispute-request
                             </code>
-                            <button onclick="copyToClipboard('https://zappiodigital.com/dispute-request')" 
+                            <button onclick="copyToClipboard('https://arcpay24.com/dispute-request')" 
                                     class="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors whitespace-nowrap">
                                 <i class="fas fa-copy"></i>
                             </button>
@@ -457,22 +459,22 @@
                             <h3 class="text-xl font-bold text-gray-800 mb-4">Request Parameters</h3>
                             <div class="table-responsive">
                                 <table class="w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
-                                    <thead class="bg-gray-800 text-white">
+                                    <thead class="bg-brand-900 text-white">
                                         <tr>
                                             <th class="px-6 py-3 text-left font-semibold">Field</th>
                                             <th class="px-6 py-3 text-left font-semibold">Description</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-gray-200">
-                                        <tr class="hover:bg-gray-50">
+                                        <tr class="hover:bg-brand-50">
                                             <td class="px-6 py-4 font-medium text-gray-900">uid</td>
                                             <td class="px-6 py-4 text-gray-600">Your unique user ID</td>
                                         </tr>
-                                        <tr class="hover:bg-gray-50">
+                                        <tr class="hover:bg-brand-50">
                                             <td class="px-6 py-4 font-medium text-gray-900">token</td>
                                             <td class="px-6 py-4 text-gray-600">Your secret API token</td>
                                         </tr>
-                                        <tr class="hover:bg-gray-50">
+                                        <tr class="hover:bg-brand-50">
                                             <td class="px-6 py-4 font-medium text-gray-900">resId</td>
                                             <td class="px-6 py-4 text-gray-600">Unique ID provided by us</td>
                                         </tr>
@@ -503,11 +505,11 @@
         <!-- Callback URL -->
         <section id="callback" class="mb-16 slide-down">
             <div class="api-card bg-white rounded-2xl shadow-lg overflow-hidden">
-                <div class="bg-gradient-to-r from-indigo-600 to-indigo-400 p-6 text-white">
+                <div class="bg-gradient-to-r from-brand-600 to-brand-400 p-6 text-white">
                     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                         <div>
                             <h2 class="text-3xl font-bold mb-2">Callback URL</h2>
-                            <p class="text-indigo-100">Receive transaction updates</p>
+                            <p class="text-brand-100">Receive transaction updates</p>
                         </div>
                         <span class="method-badge method-get">GET</span>
                     </div>
@@ -518,7 +520,7 @@
                     <div class="mb-8">
                         <label class="block text-sm font-semibold text-gray-700 mb-2">Your Callback URL</label>
                         <div class="flex items-center gap-2 bg-gray-100 p-4 rounded-lg">
-                            <code class="flex-1 text-blue-600 font-mono text-sm md:text-base overflow-x-auto">
+                            <code class="flex-1 text-brand-600 font-mono text-sm md:text-base overflow-x-auto">
                                 http://yourdomain.com/callbackpage
                             </code>
                         </div>
@@ -532,14 +534,14 @@
                         <h3 class="text-xl font-bold text-gray-800 mb-4">Callback Parameters</h3>
                         <div class="table-responsive">
                             <table class="w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
-                                <thead class="bg-gray-800 text-white">
+                                <thead class="bg-brand-900 text-white">
                                     <tr>
                                         <th class="px-6 py-3 text-left font-semibold">Field</th>
                                         <th class="px-6 py-3 text-left font-semibold">Description</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-gray-200">
-                                    <tr class="hover:bg-gray-50">
+                                    <tr class="hover:bg-brand-50">
                                         <td class="px-6 py-4 font-medium text-gray-900">status</td>
                                         <td class="px-6 py-4 text-gray-600">Success, Failed, Pending</td>
                                     </tr>
@@ -553,7 +555,7 @@
 
         <!-- Getting Started Guide -->
         <section class="mb-16 slide-down">
-            <div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-8 text-blue-800 shadow-xl">
+            <div class="bg-gradient-to-r from-brand-600 to-brand-600 rounded-2xl p-8 text-brand-800 shadow-xl">
                 <h2 class="text-3xl font-bold mb-6 text-center">Getting Started</h2>
                 <div class="grid md:grid-cols-3 gap-6">
                     <div class="bg-white/10 backdrop-blur rounded-xl p-6">
@@ -589,29 +591,29 @@
                     <p class="text-gray-600">Our support team is here to assist you 24/7</p>
                 </div>
                 <div class="grid md:grid-cols-3 gap-6">
-                    <div class="text-center p-6 border border-gray-200 rounded-xl hover:border-blue-500 transition-colors">
+                    <div class="text-center p-6 border border-gray-200 rounded-xl hover:border-brand-500 transition-colors">
                         <div class="w-16 h-16 gradient-secondary rounded-full flex items-center justify-center mx-auto mb-4">
                             <i class="fas fa-book text-white text-2xl"></i>
                         </div>
                         <h3 class="font-bold text-lg mb-2">Documentation</h3>
                         <p class="text-gray-600 text-sm mb-4">Comprehensive guides and tutorials</p>
-                        <a href="#" class="text-blue-600 hover:text-blue-700 font-medium">Read Docs →</a>
+                        <a href="#" class="text-brand-600 hover:text-brand-700 font-medium">Read Docs →</a>
                     </div>
-                    <div class="text-center p-6 border border-gray-200 rounded-xl hover:border-blue-500 transition-colors">
+                    <div class="text-center p-6 border border-gray-200 rounded-xl hover:border-brand-500 transition-colors">
                         <div class="w-16 h-16 gradient-secondary rounded-full flex items-center justify-center mx-auto mb-4">
                             <i class="fas fa-headset text-white text-2xl"></i>
                         </div>
                         <h3 class="font-bold text-lg mb-2">Support Team</h3>
                         <p class="text-gray-600 text-sm mb-4">Contact our expert support staff</p>
-                        <a href="#" class="text-blue-600 hover:text-blue-700 font-medium">Get Support →</a>
+                        <a href="#" class="text-brand-600 hover:text-brand-700 font-medium">Get Support →</a>
                     </div>
-                    <div class="text-center p-6 border border-gray-200 rounded-xl hover:border-blue-500 transition-colors">
+                    <div class="text-center p-6 border border-gray-200 rounded-xl hover:border-brand-500 transition-colors">
                         <div class="w-16 h-16 gradient-secondary rounded-full flex items-center justify-center mx-auto mb-4">
                             <i class="fab fa-whatsapp text-white text-2xl"></i>
                         </div>
                         <h3 class="font-bold text-lg mb-2">WhatsApp</h3>
                         <p class="text-gray-600 text-sm mb-4">Quick support via WhatsApp</p>
-                        <a href="#" class="text-blue-600 hover:text-blue-700 font-medium">Message Us →</a>
+                        <a href="#" class="text-brand-600 hover:text-brand-700 font-medium">Message Us →</a>
                     </div>
                 </div>
             </div>
@@ -620,31 +622,33 @@
     </main>
 
     <!-- Footer -->
-    <footer class="bg-gray-900 text-gray-300 py-12">
+    <footer class="bg-brand-950 text-brand-100 py-12">
         <div class="container mx-auto px-6">
             <div class="text-center">
-                <h3 class="text-2xl font-bold text-white mb-2">Zappio Digital</h3>
-                <p class="text-gray-400 mb-6">B2B Recharge API Solutions</p>
+                <div class="flex justify-center mb-3">
+                    @!component('pages/components/brand_logo', { onDark: true })
+                </div>
+                <p class="text-brand-200/80 mb-6">B2B Recharge API Solutions</p>
                 <div class="flex justify-center gap-4 mb-6">
-                    <a href="#" class="w-10 h-10 bg-gray-800 hover:bg-blue-600 rounded-full flex items-center justify-center transition-colors">
+                    <a href="#" class="w-10 h-10 bg-white/10 hover:bg-brand-600 rounded-full flex items-center justify-center transition-colors">
                         <i class="fab fa-facebook-f"></i>
                     </a>
-                    <a href="#" class="w-10 h-10 bg-gray-800 hover:bg-blue-400 rounded-full flex items-center justify-center transition-colors">
+                    <a href="#" class="w-10 h-10 bg-white/10 hover:bg-brand-600 rounded-full flex items-center justify-center transition-colors">
                         <i class="fab fa-twitter"></i>
                     </a>
-                    <a href="#" class="w-10 h-10 bg-gray-800 hover:bg-blue-700 rounded-full flex items-center justify-center transition-colors">
+                    <a href="#" class="w-10 h-10 bg-white/10 hover:bg-brand-600 rounded-full flex items-center justify-center transition-colors">
                         <i class="fab fa-linkedin-in"></i>
                     </a>
                 </div>
-                <p class="text-sm text-gray-500">
-                    © 2026 Zappio Digital. All rights reserved.
+                <p class="text-sm text-brand-200/70">
+                    © 2026 ArcPay24. All rights reserved.
                 </p>
             </div>
         </div>
     </footer>
 
     <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-6 right-6 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg transform transition-all duration-300 items-center gap-3 z-50" style="transform: translateX(150%);">
+    <div id="toast" class="fixed bottom-6 right-6 bg-brand-600 text-white px-6 py-3 rounded-lg shadow-lg transform transition-all duration-300 items-center gap-3 z-50" style="transform: translateX(150%);">
         <i class="fas fa-check-circle"></i>
         <span id="toast-message">Copied to clipboard!</span>
     </div>
@@ -743,9 +747,9 @@
             });
 
             navLinks.forEach(link => {
-                link.classList.remove('text-blue-600', 'font-bold');
+                link.classList.remove('text-brand-600', 'font-bold');
                 if (link.getAttribute('href') === `#${current}`) {
-                    link.classList.add('text-blue-600', 'font-bold');
+                    link.classList.add('text-brand-600', 'font-bold');
                 }
             });
         });

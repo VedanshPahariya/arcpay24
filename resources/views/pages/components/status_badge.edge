@@ -1,0 +1,27 @@
+{{-- ═══════════════════════════════════════════════════════════════
+     ArcPay24 status badge — one look for every status in the app.
+     Usage: @!component('pages/components/status_badge', { status: data.status })
+     Matching ignores case and extra spaces (" Success" = "success").
+       Success / Approved / Verified  → green   (brand)
+       Pending                         → amber
+       Failed / Rejected / Not verified→ red
+       Disputed                        → orange
+       Refunded                        → slate (neutral)
+       anything else                   → gray
+     ═══════════════════════════════════════════════════════════════ --}}
+@let(key = String(status ?? '').trim().toLowerCase())
+@let(tone = ['success', 'approved', 'verified'].includes(key) ? 'bg-brand-100 text-brand-800 ring-brand-600/20'
+    : key === 'pending' ? 'bg-amber-100 text-amber-800 ring-amber-600/20'
+    : ['failed', 'rejected', 'not verified'].includes(key) ? 'bg-red-100 text-red-700 ring-red-600/20'
+    : key === 'disputed' ? 'bg-orange-100 text-orange-800 ring-orange-600/20'
+    : key === 'refunded' ? 'bg-slate-200 text-slate-700 ring-slate-500/20'
+    : 'bg-gray-100 text-gray-700 ring-gray-500/20')
+@let(dot = ['success', 'approved', 'verified'].includes(key) ? 'bg-brand-600'
+    : key === 'pending' ? 'bg-amber-500'
+    : ['failed', 'rejected', 'not verified'].includes(key) ? 'bg-red-600'
+    : key === 'disputed' ? 'bg-orange-500'
+    : key === 'refunded' ? 'bg-slate-500'
+    : 'bg-gray-400')
+<span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ring-1 ring-inset whitespace-nowrap {{ tone }}">
+    <span class="h-1.5 w-1.5 rounded-full {{ dot }}"></span>{{ String(status ?? '').trim() || '—' }}
+</span>

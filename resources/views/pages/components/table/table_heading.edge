@@ -4,7 +4,7 @@
 
         <p class="mt-1 text-sm text-gray-500"> {{ subheading }} </p>
         @if(value)
-        <p class="mt-1 text-md font-semibold font-mono text-gray-700"> {{ title }} :<span class="text-blue-600"> {{
+        <p class="mt-1 text-md font-semibold font-mono text-gray-700"> {{ title }} :<span class="text-brand-600"> {{
                 value }} </span> </p>
         @end
 
@@ -15,7 +15,7 @@
         <div class="flex order-1 justify-end items-center mx-2 my-2">
             @if(url2)
             <button class="shadow-lg">
-                <a class="flex md:flex-row flex-col md:w-40 w-30 p-1 justify-center items-center rounded-md bg-green-700"
+                <a class="flex md:flex-row flex-col md:w-40 w-30 p-1 justify-center items-center rounded-md bg-brand-700"
                     href="{{ urlCreate }}">
                     <span class="font-medium text-white">{{ url2Data }}</span>
                     <img class="decoration-white mx-1 my-1" width="25" height="25"
@@ -28,7 +28,7 @@
 
         <div class="order-last flex justify-center items-center mx-2 my-2">
             <button class="shadow-lg">
-                <a class="flex md:flex-row flex-col md:w-40 w-30 p-1 justify-center items-center rounded-md bg-blue-600"
+                <a class="flex md:flex-row flex-col md:w-40 w-30 p-1 justify-center items-center rounded-md bg-brand-600"
                     href="{{ urlCreate }}">
                     <span class="font-medium text-white">Create new</span>
                     <img class="decoration-white mx-1 my-1" width="25" height="25"

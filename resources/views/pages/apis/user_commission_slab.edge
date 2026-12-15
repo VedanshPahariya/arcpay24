@@ -68,7 +68,7 @@
 
                 <div class="min-h-20 flex flex-col-reverse items-baseline">
                     <button type="submit"
-                        class="flex mb-1 mx-5 my-15 items-center px-4 py-2 font-medium tracking-wide text-white capitalize transition-colors duration-300 transform bg-blue-600 rounded-lg hover:bg-blue-500 focus:outline-none focus:ring focus:ring-blue-300 focus:ring-opacity-80">
+                        class="flex mb-1 mx-5 my-15 items-center px-4 py-2 font-medium tracking-wide text-white capitalize transition-colors duration-300 transform bg-brand-600 rounded-lg hover:bg-brand-500 focus:outline-none focus:ring focus:ring-brand-300 focus:ring-opacity-80">
                         <svg class="w-5 h-5 mx-1 rotate-svg transition transform" xmlns="http://www.w3.org/2000/svg"
                             viewBox="0 0 20 20" fill="currentColor">
                             <path fill-rule="evenodd"
@@ -86,33 +86,33 @@
 
     <div class="mx-2 overflow-x-auto shadow-lg shadow-white rounded-lg mb-5">
         <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700 overflow-x-auto">
-            <thead class="text-md text-white uppercase bg-gray-800">
+            <thead class="text-xs text-white uppercase tracking-wide bg-brand-900">
                 <tr>
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             S. No.
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             Operator
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             Operator Code
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white ">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             Commission
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                         <div class=" flex justify-center content-center">
                             Surcharge
                         </div>
@@ -133,7 +133,7 @@
 
                     <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
                         <div class=" flex flex-col justify-center content-center">
-                            <p class="font-semibold text-blue-600 ">{{ val.operator_name }}</p>
+                            <p class="font-semibold text-brand-600 ">{{ val.operator_name }}</p>
                             <p class="font-medium text-gray-600 ">{{ val.operator_type }}</p>
                         </div>
                     </td>
@@ -146,7 +146,7 @@
 
                     <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
                         <div class=" flex justify-center content-center">
-                            <p class="font-medium text-green-500 ">{{ val.commission }}%</p>
+                            <p class="font-medium text-brand-600 ">{{ val.commission }}%</p>
                         </div>
                     </td>
 

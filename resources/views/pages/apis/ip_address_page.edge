@@ -13,7 +13,7 @@
             <form action="{{ route('api.user.addIP') }}" method="post">
                 <div class="mt-1 mb-3 flex flex-col items-center justify-center">
                     <p class="text-xl mb-3 font-bold text-gray-500 text-center">
-                        Current IP: <span class="text-rose-300 px-2">{{ ip === null ? "Ip not found." : ip }}</span>
+                        Current IP: <span class="text-brand-700 px-2">{{ ip === null ? "Ip not found." : ip }}</span>
                     </p>
                 </div>
                 {{ csrfField() }}
@@ -31,7 +31,7 @@
 
                 <div class="flex flex-row justify-end items-center mt-5 mr-1">
                     <button onsubmit=show()
-                        class="flex justify-center items-center tracking-wide font-semibold bg-indigo-500 text-gray-100 px-4 py-2 rounded-lg hover:bg-indigo-700 transition-all duration-300 ease-in-out focus:shadow-outline focus:outline-none"
+                        class="flex justify-center items-center tracking-wide font-semibold bg-brand-500 text-gray-100 px-4 py-2 rounded-lg hover:bg-brand-700 transition-all duration-300 ease-in-out focus:shadow-outline focus:outline-none"
                         type="submit">
                         <span>
                             Submit

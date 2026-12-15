@@ -9,6 +9,8 @@
 //   ends in 9 → Pending  (status 0)  → stays Pending, no refund
 //   ends in 3 → slow: answers after 130 s → ArcPay24 gives up at 120 s → Pending
 //   anything else → Success (status 1)
+// Add &force=fail / &force=pending / &force=success to the URL to always get that
+// result (the test script uses this to test switching to the next API).
 // ═══════════════════════════════════════════════════════════════════════════
 import http from 'node:http';
 
@@ -31,10 +33,14 @@ const server = http.createServer((req, res) => {
 
     const amount = String(url.searchParams.get('amount') || '');
     const tid = url.searchParams.get('tid') || '';
+    const force = url.searchParams.get('force');
     const last = amount.slice(-1);
     const txid = `MOCK${Date.now()}`;
     console.log(new Date().toISOString(), 'recharge', Object.fromEntries(url.searchParams));
 
+    if (force === 'fail') return send({ status: 2, opid: null, txid, msg: 'Failed (mock: force=fail)' });
+    if (force === 'pending') return send({ status: 0, opid: null, txid, msg: 'Pending (mock: force=pending)' });
+    if (force === 'success') return send({ status: 1, opid: `OP${tid}`, txid, msg: 'Success (mock: force=success)' });
     if (last === '7') return send({ status: 2, opid: null, txid, msg: 'Failed (mock: amount ends in 7)' });
     if (last === '9') return send({ status: 0, opid: null, txid, msg: 'Pending (mock: amount ends in 9)' });
     if (last === '3') {

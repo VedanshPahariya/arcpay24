@@ -1,0 +1,523 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// ArcPay24 — end-to-end transaction test (LOCAL TEST DATABASE ONLY)
+//
+// Calls the real API like a client would, then checks the database after every
+// step: recharge status, wallet debit / refund, duplicate protection, all API
+// switch modes, failover to the next vendor, parallel requests, balance & status
+// endpoints, rate limits, and a final "every rupee accounted for" ledger check.
+//
+// Needs (see arcdb/README.md):
+//   1. the test database      mysql -u root -p < arcdb/arcpay24_local.sql
+//   2. the mock vendor        node arcdb/mock_vendor.js
+//   3. the app                npm start
+// Then:
+//   node arcdb/test_transactions.js            normal run (~30 s)
+//   node arcdb/test_transactions.js --slow     + the 120 s vendor-timeout test
+//   node arcdb/test_transactions.js --risky    + checks for known bugs that CRASH
+//                                              or FREEZE the app (restart it after);
+//                                              --risky=callback or --risky=dispute for one
+//   --url=http://127.0.0.1:3333   app address     --vendor=http://127.0.0.1:4000
+//
+// Safety: it only runs against the database named arcpay24_local and an app on
+// this computer. It changes test settings while it runs and puts them back at
+// the end (even if a test fails). Exit code: 0 = all passed, 1 = something failed.
+// ═══════════════════════════════════════════════════════════════════════════
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import mysql from 'mysql2/promise';
+
+// ── settings ────────────────────────────────────────────────────────────────
+const args = process.argv.slice(2);
+const flag = (name) => args.includes(`--${name}`);
+const opt = (name, def) => (args.find(a => a.startsWith(`--${name}=`)) || '').split('=').slice(1).join('=') || def;
+const APP = opt('url', 'http://127.0.0.1:3333').replace(/\/$/, '');
+const VENDOR = opt('vendor', 'http://127.0.0.1:4000').replace(/\/$/, '');
+const UID = 2;
+const TOKEN = 'arcpay24-local-test-token';
+const ACCOUNT = '9876543210';
+const RUN = `T${Date.now().toString(36)}`; // unique prefix → every run uses new reqIds
+let seq = 0;
+const reqId = (label) => `${RUN}-${++seq}-${label}`.slice(0, 60);
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const env = Object.fromEntries(
+    (fs.existsSync(path.join(ROOT, '.env')) ? fs.readFileSync(path.join(ROOT, '.env'), 'utf8') : '')
+        .split(/\r?\n/).filter(l => /^\s*[A-Z_]+\s*=/.test(l))
+        .map(l => { const i = l.indexOf('='); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^["']|["']$/g, '')]; })
+);
+
+// ── output ──────────────────────────────────────────────────────────────────
+const tty = process.stdout.isTTY;
+const c = (code, s) => (tty ? `\x1b[${code}m${s}\x1b[0m` : s);
+const green = s => c(32, s), red = s => c(31, s), yellow = s => c(33, s), dim = s => c(2, s), bold = s => c(1, s);
+const results = [];
+let currentGroup = '';
+const group = (name) => { currentGroup = name; console.log(`\n${bold(name)}`); };
+const pass = (name, info = '') => { results.push({ group: currentGroup, name, ok: true }); console.log(`  ${green('✔')} ${name}${info ? dim('  ' + info) : ''}`); };
+const fail = (name, why) => { results.push({ group: currentGroup, name, ok: false, why }); console.log(`  ${red('✘')} ${name}\n      ${red(why)}`); };
+const skip = (name, why) => { results.push({ group: currentGroup, name, ok: null, why }); console.log(`  ${yellow('–')} ${name} ${dim('(' + why + ')')}`); };
+
+// One check = a name + a function that throws with a clear reason on failure.
+async function check(name, fn) {
+    try {
+        const info = await fn();
+        pass(name, typeof info === 'string' ? info : '');
+    } catch (e) {
+        fail(name, e.message);
+    }
+}
+const expect = (cond, why) => { if (!cond) throw new Error(why); };
+const money = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+const rupee = n => `₹${money(n).toFixed(2)}`;
+const sameMoney = (a, b) => Math.abs(money(a) - money(b)) < 0.005;
+
+// ── HTTP + DB helpers ───────────────────────────────────────────────────────
+async function api(pathname, params = {}, { auth = true, timeoutMs = 30000 } = {}) {
+    const u = new URL(APP + pathname);
+    if (auth) { u.searchParams.set('uid', UID); u.searchParams.set('token', TOKEN); }
+    for (const [k, v] of Object.entries(params)) if (v !== undefined) u.searchParams.set(k, v);
+    const t0 = Date.now();
+    const res = await fetch(u, { signal: AbortSignal.timeout(timeoutMs) });
+    const text = await res.text();
+    let body; try { body = JSON.parse(text); } catch { body = { raw: text.slice(0, 200) }; }
+    return { code: res.status, body, ms: Date.now() - t0 };
+}
+const recharge = (operator, amount, label = 'r', extra = {}, timeoutMs = 30000) =>
+    api('/recharge-request', { accountNumber: ACCOUNT, operator, amount, reqId: extra.reqId ?? reqId(label), ...extra }, { timeoutMs });
+
+let db;
+const q = async (sql, params = []) => (await db.query(sql, params))[0];
+const one = async (sql, params = []) => (await q(sql, params))[0];
+const wallet = async () => Number((await one('SELECT balance FROM wallets WHERE user_id = ?', [UID])).balance);
+const rowFor = (rid) => one('SELECT * FROM recharges WHERE user_id = ? AND request_id = ?', [UID, rid]);
+const resetRateLimits = () => q('DELETE FROM rate_limits').catch(() => {});
+let commissionByCode = {};
+const expectedDebit = (op, amount) => money(amount - (amount * (commissionByCode[op].commission - commissionByCode[op].surcharge)) / 100);
+let hasReqIdTable = false;
+
+// Settings the tests change; saved first, always restored at the end.
+let saved = {};
+async function saveSettings() {
+    saved.userSwitch = await one('SELECT user_api_switch_choices AS s, recharge_api_id AS a FROM user_api_switches WHERE user_id = ?', [UID]);
+    saved.wallet = await one('SELECT capping FROM wallets WHERE user_id = ?', [UID]);
+    saved.ops = await q('SELECT id, operator_down FROM operators');
+    saved.user = await one('SELECT is_Active FROM users WHERE id = ?', [UID]);
+}
+async function restoreSettings() {
+    if (!db || !saved.userSwitch) return;
+    await q('UPDATE user_api_switches SET user_api_switch_choices = ?, recharge_api_id = ? WHERE user_id = ?', [saved.userSwitch.s, saved.userSwitch.a, UID]);
+    await q('UPDATE wallets SET capping = ? WHERE user_id = ?', [saved.wallet.capping, UID]);
+    for (const o of saved.ops) await q('UPDATE operators SET operator_down = ? WHERE id = ?', [o.operator_down, o.id]);
+    await q('UPDATE users SET is_Active = ? WHERE id = ?', [saved.user.is_Active, UID]);
+    await removeFailoverApi();
+}
+const setSwitch = (mode) => q('UPDATE user_api_switches SET user_api_switch_choices = ? WHERE user_id = ?', [mode, UID]);
+
+// A temporary second vendor that always fails (mock_vendor.js &force=fail), used to test failover.
+let failoverApiId = null;
+async function addFailoverApi() {
+    const base = await one('SELECT * FROM recharge_apis WHERE id = 1');
+    const r = await q(`INSERT INTO recharge_apis (name, api_method, recharge_request_url, status_key, liveid_key, response_id_key, message_key, success_codes, failed_codes, created_at, updated_at)
+        VALUES (?, 'GET', ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+        [`TEST ${RUN} always-fail`, base.recharge_request_url + '&force=fail', base.status_key, base.liveid_key, base.response_id_key, base.message_key, base.success_codes, base.failed_codes]);
+    failoverApiId = r.insertId;
+    await q(`INSERT INTO recharge_api_operators (operator_id, operator_name, operator_code, transcation_rules, min_range, max_range, recharge_api)
+        SELECT operator_id, operator_name, operator_code, transcation_rules, min_range, max_range, ? FROM recharge_api_operators WHERE recharge_api = 1`, [failoverApiId]);
+    const sw = await one('SELECT id FROM user_api_switches WHERE user_id = ?', [UID]);
+    // priority 900 → tried first (the app orders by priority, highest first)
+    await q('INSERT INTO user_api_switch_groups (user_api_switch_id, operator_id, recharge_api_id, operator_blocked, priority_number) VALUES (?, 2, ?, 0, 900)', [sw.id, failoverApiId]);
+}
+async function removeFailoverApi() {
+    if (!failoverApiId) return;
+    await q('DELETE FROM user_api_switch_groups WHERE recharge_api_id = ?', [failoverApiId]);
+    await q('DELETE FROM recharge_api_operators WHERE recharge_api = ?', [failoverApiId]);
+    await q('UPDATE recharges SET api_id = NULL WHERE api_id = ?', [failoverApiId]);
+    await q('DELETE FROM recharge_apis WHERE id = ?', [failoverApiId]);
+    failoverApiId = null;
+}
+
+// Every recharge must be internally consistent; returns a short summary.
+async function checkRow(rid, { status, debit, op }) {
+    const row = await rowFor(rid);
+    expect(row, `no row in recharges for reqId ${rid}`);
+    expect(row.status === status, `DB status is "${row.status}", expected "${status}"`);
+    expect(sameMoney(row.debited_amount, debit), `DB debited_amount ${rupee(row.debited_amount)}, expected ${rupee(debit)}`);
+    if (op) expect(Number(row.operator_id) === commissionByCode[op].operator_id, `DB operator_id ${row.operator_id}, expected ${commissionByCode[op].operator_id} (${op})`);
+    if (row.responses) {
+        try { JSON.parse(row.responses); } catch { throw new Error('recharges.responses is not valid JSON'); }
+    }
+    if (hasReqIdTable) {
+        const link = await one('SELECT recharge_id FROM recharge_request_ids WHERE user_id = ? AND request_id = ?', [UID, rid]);
+        expect(link && Number(link.recharge_id) === Number(row.id), `recharge_request_ids row missing or not linked to recharge #${row.id}`);
+    }
+    return row;
+}
+
+// One recharge + every check that should hold for it.
+async function rechargeCase(name, { op, amount, http, status, debited, message, label, timeoutMs = 30000 }) {
+    await check(name, async () => {
+        const before = await wallet();
+        const rid = reqId(label || op);
+        const r = await recharge(op, amount, label, { reqId: rid }, timeoutMs);
+        expect(r.code === http, `HTTP ${r.code}, expected ${http} — ${JSON.stringify(r.body).slice(0, 160)}`);
+        expect(r.body.status === status, `API status "${r.body.status}", expected "${status}" — ${r.body.message || ''}`);
+        if (message) expect(String(r.body.message || '').includes(message), `message "${r.body.message}", expected to contain "${message}"`);
+        const debit = debited ? expectedDebit(op, amount) : 0;
+        const after = await wallet();
+        expect(sameMoney(before - after, debit), `wallet moved ${rupee(before - after)}, expected ${rupee(debit)} (before ${rupee(before)}, after ${rupee(after)})`);
+        await checkRow(rid, { status, debit, op });
+        if (status === 'Success') expect(r.body.liveId, 'Success without liveId');
+        return `${op} ₹${amount} → ${status}, debited ${rupee(debit)}, ${r.ms} ms`;
+    });
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+async function main() {
+    console.log(bold('ArcPay24 transaction test') + dim(`  run ${RUN}  app ${APP}  vendor ${VENDOR}`));
+
+    // ── 0. Pre-flight ───────────────────────────────────────────────────────
+    group('0. Pre-flight');
+    const appHost = new URL(APP).hostname;
+    if (!['127.0.0.1', 'localhost', '::1'].includes(appHost)) {
+        console.log(red(`  Refusing to run: ${APP} is not this computer. This script is for the local test app only.`));
+        process.exit(2);
+    }
+    if (env.DB_DATABASE !== 'arcpay24_local') {
+        console.log(red(`  Refusing to run: .env DB_DATABASE is "${env.DB_DATABASE || '(missing)'}". This script only runs on the test database "arcpay24_local".`));
+        process.exit(2);
+    }
+    try {
+        db = await mysql.createConnection({
+            host: env.DB_HOST || '127.0.0.1', port: Number(env.DB_PORT || 3306),
+            user: env.DB_USER, password: env.DB_PASSWORD || '', database: env.DB_DATABASE, decimalNumbers: true,
+        });
+        pass('database reachable', `${env.DB_USER}@${env.DB_HOST}/${env.DB_DATABASE}`);
+    } catch (e) {
+        fail('database reachable', `${e.message} — is MySQL running and is .env correct?`);
+        return;
+    }
+    let ready = true;
+    await check('app reachable', async () => {
+        const r = await fetch(APP + '/login', { signal: AbortSignal.timeout(8000) }).catch(e => { throw new Error(`${APP} not answering (${e.cause?.code || e.message}) — run: npm start`); });
+        expect(r.ok, `GET /login → HTTP ${r.status}`);
+    }).then(() => { if (results.at(-1).ok === false) ready = false; });
+    await check('mock vendor reachable', async () => {
+        const r = await fetch(VENDOR + '/balance', { signal: AbortSignal.timeout(5000) }).catch(e => { throw new Error(`${VENDOR} not answering (${e.cause?.code || e.message}) — run: node arcdb/mock_vendor.js`); });
+        expect(r.ok, `GET /balance → HTTP ${r.status}`);
+    }).then(() => { if (results.at(-1).ok === false) ready = false; });
+    await check('test data present', async () => {
+        const u = await one('SELECT id, role, ip, api_token, is_Active, slab_id FROM users WHERE id = ?', [UID]);
+        expect(u, 'API test user (id 2) not found — re-import arcdb/arcpay24_local.sql');
+        expect(u.role === 'Api' && u.api_token === TOKEN, 'API test user has wrong role/token — re-import arcdb/arcpay24_local.sql');
+        expect(u.ip === '127.0.0.1', `API test user IP is "${u.ip}", must be 127.0.0.1`);
+        const api1 = await one('SELECT recharge_request_url FROM recharge_apis WHERE id = 1');
+        expect(api1 && api1.recharge_request_url.startsWith(VENDOR), `vendor API #1 does not point at the mock vendor (${api1?.recharge_request_url})`);
+        for (const r of await q('SELECT cs.operator_code, cs.commission, cs.surcharge, cs.operator_id FROM commission_slabs cs WHERE cs.slab_master_id = ?', [u.slab_id])) {
+            commissionByCode[r.operator_code] = { commission: Number(r.commission), surcharge: Number(r.surcharge), operator_id: Number(r.operator_id) };
+        }
+        for (const op of ['RJ01', 'AT01', 'VI01', 'BS01', 'GP01', 'TP01']) expect(commissionByCode[op], `operator ${op} missing from the commission package`);
+        hasReqIdTable = !!(await one("SELECT 1 AS x FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'recharge_request_ids'"));
+        expect(hasReqIdTable, 'table recharge_request_ids missing — re-import arcdb/arcpay24_local.sql');
+        return `6 operators, wallet ${rupee(await wallet())}`;
+    }).then(() => { if (results.at(-1).ok === false) ready = false; });
+    if (!ready) return;
+
+    await saveSettings();
+    await setSwitch('user_wise');
+    await q('UPDATE wallets SET capping = 0 WHERE user_id = ?', [UID]);
+    // A run uses about ₹3,700 of test money; top the TEST wallet back up to ₹10,000 so repeated runs never run dry
+    if (await wallet() < 8000) {
+        await q('UPDATE wallets SET balance = 10000 WHERE user_id = ?', [UID]);
+        console.log(dim('  (test wallet topped up to ₹10,000)'));
+    }
+    await resetRateLimits();
+    const runStartWallet = await wallet();
+    const runStart = await one('SELECT NOW() AS t');
+
+    // ── 1. Sign-in and input checks ─────────────────────────────────────────
+    group('1. API sign-in and input checks');
+    await check('no uid / token → 401', async () => {
+        const r = await api('/recharge-request', { accountNumber: ACCOUNT, operator: 'AT01', amount: 100, reqId: reqId('noauth') }, { auth: false });
+        expect(r.code === 401, `HTTP ${r.code}`);
+    });
+    await check('wrong token → 401, nothing charged', async () => {
+        const before = await wallet();
+        const u = new URL(APP + '/recharge-request');
+        Object.entries({ uid: UID, token: 'wrong-token', accountNumber: ACCOUNT, operator: 'AT01', amount: 100, reqId: reqId('badtok') }).forEach(([k, v]) => u.searchParams.set(k, v));
+        const r = await fetch(u); expect(r.status === 401, `HTTP ${r.status}`);
+        expect(sameMoney(before, await wallet()), 'wallet changed');
+    });
+    await check('admin account cannot use the API → 401', async () => {
+        const u = new URL(APP + '/recharge-request');
+        Object.entries({ uid: 1, token: TOKEN, accountNumber: ACCOUNT, operator: 'AT01', amount: 100, reqId: reqId('admin') }).forEach(([k, v]) => u.searchParams.set(k, v));
+        const r = await fetch(u); expect(r.status === 401, `HTTP ${r.status}`);
+    });
+    for (const [name, params] of [
+        ['missing amount → 400', { accountNumber: ACCOUNT, operator: 'AT01', reqId: reqId('noamt') }],
+        ['amount "abc" → 400', { accountNumber: ACCOUNT, operator: 'AT01', amount: 'abc', reqId: reqId('abc') }],
+        ['missing reqId → 400', { accountNumber: ACCOUNT, operator: 'AT01', amount: 100 }],
+        ['missing account number → 400', { operator: 'AT01', amount: 100, reqId: reqId('noacc') }],
+        ['unknown operator code → 400', { accountNumber: ACCOUNT, operator: 'XX99', amount: 100, reqId: reqId('badop') }],
+    ]) {
+        await check(name, async () => {
+            const before = await wallet();
+            const r = await api('/recharge-request', params);
+            expect(r.code === 400, `HTTP ${r.code} — ${JSON.stringify(r.body).slice(0, 140)}`);
+            expect(sameMoney(before, await wallet()), 'wallet changed');
+        });
+    }
+    await check('inactive user → 403, nothing charged', async () => {
+        await q('UPDATE users SET is_Active = 0 WHERE id = ?', [UID]);
+        try {
+            const before = await wallet();
+            const r = await recharge('AT01', 100, 'inactive');
+            expect(r.code === 403, `HTTP ${r.code}`);
+            expect(sameMoney(before, await wallet()), 'wallet changed');
+        } finally { await q('UPDATE users SET is_Active = 1 WHERE id = ?', [UID]); }
+    });
+
+    // ── 2. Successful recharge for every operator ───────────────────────────
+    group('2. Successful recharge, every operator (debit = amount − commission %)');
+    for (const [op, amount] of [['RJ01', 100], ['AT01', 150], ['VI01', 200], ['BS01', 250], ['GP01', 300], ['TP01', 400]]) {
+        await rechargeCase(`${op} ₹${amount} succeeds`, { op, amount, http: 200, status: 'Success', debited: true });
+    }
+
+    // ── 3. Vendor results ───────────────────────────────────────────────────
+    group('3. Vendor results');
+    await rechargeCase('vendor says Failed → refunded in full (HTTP 422)', { op: 'AT01', amount: 107, http: 422, status: 'Failed', debited: false, label: 'vfail' });
+    await rechargeCase('vendor says Pending → debit kept (HTTP 202)', { op: 'AT01', amount: 109, http: 202, status: 'Pending', debited: true, label: 'vpend' });
+    if (flag('slow')) {
+        console.log(dim('  … waiting up to 2 minutes for the slow vendor (this is expected)'));
+        await rechargeCase('vendor too slow → gives up at 120 s → Pending, debit kept', { op: 'AT01', amount: 103, http: 202, status: 'Pending', debited: true, label: 'vslow', message: 'timed out', timeoutMs: 180000 });
+    } else {
+        skip('vendor too slow → Pending after 120 s', 'takes 2 minutes — run with --slow');
+    }
+
+    // ── 4. Amount rules and account limits ──────────────────────────────────
+    group('4. Amount rules and limits (nothing may be charged)');
+    await rechargeCase('below operator minimum (₹5, min ₹10) → Failed', { op: 'RJ01', amount: 5, http: 422, status: 'Failed', debited: false, message: 'Unacceptable amount', label: 'min' });
+    await rechargeCase('above operator maximum (₹6000, max ₹5000) → Failed', { op: 'RJ01', amount: 6000, http: 422, status: 'Failed', debited: false, message: 'Unacceptable amount', label: 'max' });
+    await rechargeCase('Google Play ₹250 (not one of 100/300/500/1000) → Failed', { op: 'GP01', amount: 250, http: 422, status: 'Failed', debited: false, message: 'Unacceptable amount', label: 'choice' });
+    await rechargeCase('Google Play ₹500 (allowed choice) → Success', { op: 'GP01', amount: 500, http: 200, status: 'Success', debited: true, label: 'choiceok' });
+    await q('UPDATE operators SET operator_down = 1 WHERE operator_code = ?', ['VI01']);
+    try {
+        await rechargeCase('operator marked down → Failed', { op: 'VI01', amount: 100, http: 422, status: 'Failed', debited: false, message: 'operator down', label: 'down' });
+    } finally { await q('UPDATE operators SET operator_down = 0 WHERE operator_code = ?', ['VI01']); }
+    {
+        const bal = await wallet();
+        await q('UPDATE wallets SET capping = ? WHERE user_id = ?', [money(bal - 50), UID]); // only ₹50 usable
+        try {
+            await rechargeCase('not enough usable balance (capping) → Failed', { op: 'AT01', amount: 100, http: 422, status: 'Failed', debited: false, message: 'Insufficient balance', label: 'nobal' });
+        } finally { await q('UPDATE wallets SET capping = 0 WHERE user_id = ?', [UID]); }
+    }
+
+    // ── 5. Duplicate protection ─────────────────────────────────────────────
+    group('5. Duplicate reqId protection');
+    await check('same reqId twice → 2nd is 409, charged once', async () => {
+        const rid = reqId('dup');
+        const before = await wallet();
+        const a = await recharge('AT01', 100, 'dup', { reqId: rid });
+        const b = await recharge('AT01', 100, 'dup', { reqId: rid });
+        expect(a.code === 200, `1st: HTTP ${a.code}`);
+        expect(b.code === 409, `2nd: HTTP ${b.code}, expected 409`);
+        const rows = await q('SELECT id FROM recharges WHERE user_id = ? AND request_id = ?', [UID, rid]);
+        expect(rows.length === 1, `${rows.length} recharges stored for one reqId`);
+        expect(sameMoney(before - await wallet(), expectedDebit('AT01', 100)), 'wallet not charged exactly once');
+    });
+    await check('failed recharge still uses up its reqId (retry needs a new one)', async () => {
+        const rid = reqId('dupfail');
+        const a = await recharge('AT01', 107, 'dupfail', { reqId: rid });
+        const b = await recharge('AT01', 100, 'dupfail', { reqId: rid });
+        expect(a.body.status === 'Failed', `1st: ${a.body.status}`);
+        expect(b.code === 409, `retry with same reqId: HTTP ${b.code}, expected 409`);
+    });
+
+    // ── 6. API switch modes ─────────────────────────────────────────────────
+    group('6. API switch modes (how the vendor is chosen)');
+    await resetRateLimits();
+    await setSwitch('user_wise');
+    await rechargeCase('user wise → Success', { op: 'AT01', amount: 100, http: 200, status: 'Success', debited: true, label: 'uw' });
+    await setSwitch('operator_wise');
+    await rechargeCase('operator wise → Success', { op: 'VI01', amount: 100, http: 200, status: 'Success', debited: true, label: 'ow' });
+    await setSwitch('group_wise');
+    await rechargeCase('multiple APIs (group wise) → Success', { op: 'RJ01', amount: 100, http: 200, status: 'Success', debited: true, label: 'gw' });
+    await setSwitch('unassign');
+    await rechargeCase('unassign (tries every API) → Success', { op: 'BS01', amount: 100, http: 200, status: 'Success', debited: true, label: 'un' });
+    await setSwitch('block');
+    await rechargeCase('blocked user → Failed, refunded', { op: 'AT01', amount: 100, http: 422, status: 'Failed', debited: false, message: 'blocked', label: 'blk' });
+    await setSwitch('group_wise');
+    await addFailoverApi();
+    try {
+        await check('failover: 1st API fails → 2nd API succeeds → charged once', async () => {
+            const before = await wallet();
+            const rid = reqId('fo');
+            const r = await recharge('AT01', 100, 'fo', { reqId: rid });
+            expect(r.code === 200 && r.body.status === 'Success', `HTTP ${r.code} ${r.body.status} — ${r.body.message || ''}`);
+            expect(sameMoney(before - await wallet(), expectedDebit('AT01', 100)), `wallet moved ${rupee(before - await wallet())}`);
+            const row = await checkRow(rid, { status: 'Success', debit: expectedDebit('AT01', 100), op: 'AT01' });
+            const log = JSON.parse(row.responses || '[]');
+            expect(log.length === 2, `expected 2 vendor calls in the log, found ${log.length}`);
+            expect(Number(row.api_id) === 1, `finished on API #${row.api_id}, expected #1`);
+            return 'always-fail API tried first, mock vendor finished it';
+        });
+        await rechargeCase('failover: every API fails → Failed, refunded once', { op: 'AT01', amount: 107, http: 422, status: 'Failed', debited: false, label: 'foall' });
+    } finally {
+        await removeFailoverApi();
+        await setSwitch('user_wise');
+    }
+
+    // ── 7. Many requests at the same time ───────────────────────────────────
+    group('7. Many requests at the same time');
+    await resetRateLimits();
+    await check('10 different recharges in parallel → all succeed, wallet exact', async () => {
+        const before = await wallet();
+        const rs = await Promise.all(Array.from({ length: 10 }, (_, i) => recharge('AT01', 100, `par${i}`)));
+        const codes = rs.map(r => r.code);
+        expect(codes.every(cd => cd === 200), `HTTP codes ${codes.join(',')}`);
+        const want = money(expectedDebit('AT01', 100) * 10);
+        const moved = money(before - await wallet());
+        expect(sameMoney(moved, want), `wallet moved ${rupee(moved)}, expected ${rupee(want)} (lost or double update)`);
+        return `${rupee(moved)} in ${Math.max(...rs.map(r => r.ms))} ms`;
+    });
+    await check('same reqId sent 5 times at once → exactly 1 accepted', async () => {
+        const rid = reqId('race');
+        const before = await wallet();
+        const rs = await Promise.all(Array.from({ length: 5 }, () => recharge('AT01', 100, 'race', { reqId: rid })));
+        const ok = rs.filter(r => r.code === 200).length, dup = rs.filter(r => r.code === 409).length;
+        expect(ok === 1 && dup === 4, `accepted ${ok}, duplicates ${dup}, other ${5 - ok - dup}`);
+        const rows = await q('SELECT id FROM recharges WHERE user_id = ? AND request_id = ?', [UID, rid]);
+        expect(rows.length === 1, `${rows.length} recharges stored`);
+        expect(sameMoney(before - await wallet(), expectedDebit('AT01', 100)), 'not charged exactly once');
+    });
+
+    // ── 8. Balance and status endpoints ─────────────────────────────────────
+    group('8. Balance and status endpoints');
+    await resetRateLimits();
+    let lastSuccess = await one("SELECT request_id, amount FROM recharges WHERE user_id = ? AND status = 'Success' AND request_id LIKE ? ORDER BY id DESC LIMIT 1", [UID, `${RUN}-%`]);
+    await check('get-balance matches the wallet in the database', async () => {
+        const r = await api('/get-balance');
+        expect(r.code === 200, `HTTP ${r.code}`);
+        expect(sameMoney(r.body.balance, await wallet()), `API says ${r.body.balance}, DB says ${await wallet()}`);
+        return rupee(r.body.balance);
+    });
+    await check('recharge-status returns the stored status', async () => {
+        expect(lastSuccess, 'no successful recharge in this run to look up');
+        const r = await api('/recharge-status', { reqId: lastSuccess.request_id });
+        expect(r.code === 200 && r.body.status === 'Success', `HTTP ${r.code} status ${r.body.status}`);
+        expect(Number(r.body.amount) === Number(lastSuccess.amount), `amount ${r.body.amount}`);
+    });
+    await check('recharge-status for an unknown reqId → not found (no data leaked)', async () => {
+        const r = await api('/recharge-status', { reqId: reqId('nope') });
+        expect(r.code !== 200 && !r.body.status, `HTTP ${r.code} ${JSON.stringify(r.body).slice(0, 100)}`);
+    });
+    await check('balance/status rate limit (5 per minute) kicks in → 429', async () => {
+        await resetRateLimits();
+        const codes = [];
+        for (let i = 0; i < 6; i++) codes.push((await api('/get-balance')).code);
+        expect(codes.slice(0, 5).every(cd => cd === 200) && codes[5] === 429, `codes ${codes.join(',')}`);
+    });
+    await resetRateLimits();
+
+    // ── 9. Callback endpoint ────────────────────────────────────────────────
+    group('9. Callback endpoint (/callback)');
+    await check('callback on an already-successful recharge must NOT charge again', async () => {
+        const rid = reqId('cb');
+        const r = await recharge('AT01', 100, 'cb', { reqId: rid });
+        expect(r.body.status === 'Success', `setup recharge: ${r.body.status}`);
+        const before = await wallet();
+        const cb = await api('/callback', { tid: rid, resId: r.body.responseId, op: 'AT01', status: 'Success' });
+        const moved = money(before - await wallet());
+        if (moved > 0) await q('UPDATE wallets SET balance = balance + ? WHERE user_id = ?', [moved, UID]); // undo, so the ledger check stays meaningful
+        expect(moved === 0, `KNOWN BUG: wallet charged AGAIN ${rupee(moved)} (HTTP ${cb.code}). Every /callback call debits the wallet — undone by the test.`);
+    });
+
+    // ── 10. Risky checks (known bugs that crash / freeze the app) ───────────
+    group('10. Checks that can crash or freeze the app');
+    // Each of these knocks the app over, so only one can really be tested per app start:
+    //   --risky            both (the 2nd is reported as "app already down" if the 1st broke it)
+    //   --risky=callback   only the /callback freeze      --risky=dispute   only the dispute crash
+    const riskyArg = args.find(a => a === '--risky' || a.startsWith('--risky='));
+    const riskyWhich = riskyArg ? (riskyArg.split('=')[1] || 'callback,dispute').split(',') : [];
+    const appAnswers = async () => {
+        await resetRateLimits();
+        return api('/get-balance', {}, { timeoutMs: 6000 }).then(r => r.code === 200).catch(() => false);
+    };
+    if (riskyWhich.includes('callback')) {
+        await check('callback with missing fields must not freeze the app', async () => {
+            expect(await appAnswers(), 'app is not answering before this check — restart it and run again');
+            for (let i = 0; i < 12; i++) await api('/callback', { tid: 'x' }, { timeoutMs: 4000 }).catch(() => {});
+            expect(await appAnswers(), 'KNOWN BUG: app stopped answering after bad /callback requests (database connections leaked). Restart the app.');
+        });
+    } else {
+        skip('callback with missing fields freezes the app', 'known bug — run with --risky=callback, then restart the app');
+    }
+    if (riskyWhich.includes('dispute')) {
+        await check('dispute on a successful recharge must not crash the app', async () => {
+            expect(await appAnswers(), 'app is already down (from the check above) — restart it and run with --risky=dispute');
+            const r = await recharge('AT01', 100, 'disp');
+            expect(r.body.responseId, `setup recharge failed: ${r.body.status} ${r.body.message || ''}`);
+            await api('/dispute-request', { resId: r.body.responseId }, { timeoutMs: 6000 }).catch(() => {});
+            await new Promise(res => setTimeout(res, 2000));
+            expect(await appAnswers(), 'KNOWN BUG: the app CRASHED after /dispute-request (unknown column vendor_id in a background step). Restart the app.');
+        });
+    } else {
+        skip('dispute request crashes the app', 'known bug — run with --risky=dispute, then restart the app');
+    }
+
+    // ── 11. Ledger ──────────────────────────────────────────────────────────
+    group('11. Ledger: every rupee accounted for');
+    await check('wallet change = sum of debits of this run (no money lost or created)', async () => {
+        const rows = await q('SELECT status, debited_amount FROM recharges WHERE user_id = ? AND request_id LIKE ?', [UID, `${RUN}-%`]);
+        const sum = money(rows.reduce((s, r) => s + Number(r.debited_amount || 0), 0));
+        const moved = money(runStartWallet - await wallet());
+        expect(sameMoney(sum, moved), `recharges say ${rupee(sum)} was charged, wallet moved ${rupee(moved)} — difference ${rupee(moved - sum)}`);
+        const failedCharged = rows.filter(r => r.status === 'Failed' && Number(r.debited_amount) !== 0).length;
+        expect(failedCharged === 0, `${failedCharged} Failed recharges still have money debited`);
+        return `${rows.length} recharges, ${rupee(sum)} charged`;
+    });
+    await check('every recharge of this run has a reqId record', async () => {
+        const missing = await one(`SELECT COUNT(*) AS n FROM recharges r LEFT JOIN recharge_request_ids x ON x.user_id = r.user_id AND x.request_id = r.request_id
+            WHERE r.user_id = ? AND r.request_id LIKE ? AND x.id IS NULL`, [UID, `${RUN}-%`]);
+        expect(Number(missing.n) === 0, `${missing.n} recharges without a recharge_request_ids row`);
+    });
+    await check('no recharge left in an unfinished state', async () => {
+        const odd = await q("SELECT request_id, status FROM recharges WHERE user_id = ? AND request_id LIKE ? AND status NOT IN ('Success','Failed','Pending','Disputed','Refunded')", [UID, `${RUN}-%`]);
+        expect(odd.length === 0, `unexpected statuses: ${odd.map(o => `${o.request_id}=${o.status}`).join(', ')}`);
+    });
+    void runStart;
+}
+
+// ── run + always restore + summary ──────────────────────────────────────────
+// Ctrl+C (or a closed terminal) mid-run: put the test settings back before exiting,
+// so the test user is never left inactive / blocked / with a changed switch.
+let stopping = false;
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    process.on(sig, async () => {
+        if (stopping) process.exit(130);
+        stopping = true;
+        console.log(yellow(`\n\nStopped (${sig}) — putting test settings back…`));
+        try { await restoreSettings(); await resetRateLimits(); console.log(green('Test settings restored.')); }
+        catch (e) { console.log(red(`Could not restore: ${e.message} — re-import arcdb/arcpay24_local.sql`)); }
+        process.exit(130);
+    });
+}
+const started = Date.now();
+let crashed = null;
+try { await main(); } catch (e) { crashed = e; }
+try { await restoreSettings(); } catch (e) { console.log(red(`\nCould not restore test settings: ${e.message} — re-import arcdb/arcpay24_local.sql`)); }
+try { await resetRateLimits(); } catch { /* ignore */ }
+if (db) await db.end().catch(() => {});
+
+const passed = results.filter(r => r.ok === true).length;
+const failed = results.filter(r => r.ok === false);
+const skipped = results.filter(r => r.ok === null).length;
+console.log('\n' + '─'.repeat(70));
+if (crashed) console.log(red(`Test run stopped early: ${crashed.message}`));
+console.log(`${bold('Result')}  ${green(passed + ' passed')}   ${failed.length ? red(failed.length + ' failed') : '0 failed'}   ${yellow(skipped + ' skipped')}   ${dim(((Date.now() - started) / 1000).toFixed(1) + ' s')}`);
+if (failed.length) {
+    console.log(red('\nFailed:'));
+    for (const f of failed) console.log(`  ${red('✘')} [${f.group.split('.')[0]}] ${f.name}\n      ${f.why}`);
+}
+console.log(dim('\nTest settings were put back. Run again any time; each run uses new reqIds.'));
+process.exit(failed.length || crashed ? 1 : 0);

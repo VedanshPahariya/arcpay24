@@ -3,7 +3,7 @@ import app from '@adonisjs/core/services/app';
 import { defineConfig, stores } from '@adonisjs/session';
 const sessionConfig = defineConfig({
     enabled: true,
-    cookieName: 'zappio_digital_session',
+    cookieName: 'arcpay24_session',
     clearWithBrowser: false,
     age: '2h',
     cookie: {

@@ -26,7 +26,7 @@
                             <div class="space-y-3">
 
                                 <input type="hidden" id="slab_master_id" name="slab_master_id" value="1"
-                                    class="block w-full h-12 px-4 py-2 text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                    class="block w-full h-12 px-4 py-2 text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
                                     required>
 
                                 {{-- SMS API URL --}}
@@ -36,7 +36,7 @@
                                             Choose operator
                                         </label>
                                         <select name="operator_name" id="operator_name"
-                                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 ">
+                                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand-500 focus:border-brand-500 block w-full p-2.5 ">
                                             @each(value in operators)
                                             <option>
                                                 {{ value.operator_name }}
@@ -53,7 +53,7 @@
                                     </label>
                                     <input type="text" id="commission" name="commission" placeholder="commission"
                                         required
-                                        class="block w-full h-12 px-4 py-2 text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm">
+                                        class="block w-full h-12 px-4 py-2 text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm">
                                 </div>
 
                                 {{-- Surcharge --}}
@@ -62,14 +62,14 @@
                                         Surcharge
                                     </label>
                                     <input type="text" id="surcharge" name="surcharge" placeholder="Surcharge" required
-                                        class="block w-full h-12 px-4 py-2 text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm">
+                                        class="block w-full h-12 px-4 py-2 text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm">
                                 </div>
 
 
 
                                 <div class="col-span-full">
                                     <button type="submit"
-                                        class="inline-flex items-center mt-2 justify-center w-full h-12 gap-3 px-5 py-3 font-medium text-white duration-200 bg-gray-900 rounded-xl hover:bg-gray-700 focus:ring-2 focus:ring-offset-2 focus:ring-black">
+                                        class="inline-flex items-center mt-2 justify-center w-full h-12 gap-3 px-5 py-3 font-medium text-white duration-200 bg-brand-600 rounded-xl hover:bg-brand-700 focus:ring-2 focus:ring-offset-2 focus:ring-brand-600">
                                         Add SMS Api
                                     </button>
                                 </div>

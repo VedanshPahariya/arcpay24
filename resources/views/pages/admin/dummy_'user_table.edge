@@ -77,72 +77,72 @@
                 <div class="overflow-hidden border border-gray-200  md:rounded-lg">
 
                     <table class="min-w-full divide-y divide-gray-700 shadow-md shadow-white">
-                        <thead class="bg-gray-700">
+                        <thead class="bg-brand-900">
                             <tr>
                                 <th scope="col"
-                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                                    class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                                     <div class=" flex justify-center content-center">
                                         S. No.
                                     </div>
                                 </th>
 
                                 <th scope="col"
-                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                                    class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                                     <div class=" flex justify-center content-center">
                                         Name
                                     </div>
                                 </th>
 
                                 <th scope="col"
-                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                                    class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                                     <div class=" flex justify-center content-center">
                                         Phone
                                     </div>
                                 </th>
 
                                 <th scope="col"
-                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white ">
+                                    class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                                     <div class=" flex justify-center content-center">
                                         Outlet
                                     </div>
                                 </th>
 
-                                <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                                <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                                     <div class=" flex justify-center content-center">
                                         Balance
                                     </div>
                                 </th>
 
                                 <th scope="col"
-                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                                    class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                                     <div class=" flex justify-center content-center">
                                         Slab
                                     </div>
                                 </th>
 
                                 <th scope="col"
-                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                                    class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                                     <div class=" flex justify-center content-center">
                                         KYC
                                     </div>
                                 </th>
 
                                 <th scope="col"
-                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                                    class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                                     <div class=" flex justify-center content-center">
                                         Edit
                                     </div>
                                 </th>
 
                                 <th scope="col"
-                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                                    class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                                     <div class=" flex justify-center content-center">
                                         Wallet
                                     </div>
                                 </th>
 
                                 <th scope="col"
-                                    class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                                    class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                                     <div class=" flex justify-center content-center">
                                         Password
                                     </div>
@@ -179,7 +179,7 @@
 
                                 <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
                                     <div class=" flex justify-center content-center">
-                                        <p class="font-medium text-blue-500 ">{{ user.wallet.balance }} </p> /
+                                        <p class="font-medium text-brand-600 ">{{ user.wallet.balance }} </p> /
                                         <p class="font-medium text-red-500 "> {{ user.wallet.capping }}</p>
                                     </div>
                                 </td>
@@ -192,10 +192,7 @@
 
                                 <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
                                     <div class=" flex justify-center content-center">
-                                        <p class="font-medium {{ user.kyc_status === "not verified" ? 'text-red-500' :
-                                            user.kyc_status==="verified" ? 'text-green-400' :
-                                            user.kyc_status==="pending" ? 'text-blue-400'
-                                            : 'text-yellow-500 font-medium' }} ">{{ user.kyc_status }}</p>
+                                        @!component('pages/components/status_badge', { status: user.kyc_status })
                                     </div>
                                 </td>
 
@@ -313,7 +310,7 @@
                                                     <!-- Modal header -->
                                                     <div
                                                         class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
-                                                        <p class="text-lg font-bold text-blue-500">
+                                                        <p class="text-lg font-bold text-brand-600">
                                                             Add balance and capping
                                                         </p>
                                                         <button type="button"
@@ -350,7 +347,7 @@
                                                                         <div class="flex items-center me-4">
                                                                             <input id="add" type="radio" value="add"
                                                                                 name="balAction"
-                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500">
+                                                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500">
                                                                             <label for="inline-radio"
                                                                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                                                                                 Add
@@ -359,7 +356,7 @@
                                                                         <div class="flex items-center me-4">
                                                                             <input id="withdraw" type="radio"
                                                                                 value="withdraw" name="balAction"
-                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                                                                             <label for="inline-checked-radio"
                                                                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                                                                                 Withdraw
@@ -368,7 +365,7 @@
                                                                         <div class="flex items-center me-4">
                                                                             <input checked id="noAction" type="radio"
                                                                                 value="noAction" name="balAction"
-                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                                                                             <label for="inline-checked-radio"
                                                                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                                                                                 No Action
@@ -391,7 +388,7 @@
                                                                         <div class="flex items-center me-4">
                                                                             <input id="add" type="radio" value="add"
                                                                                 name="capAction"
-                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                                                                             <label for="inline-radio"
                                                                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                                                                                 Add
@@ -400,7 +397,7 @@
                                                                         <div class="flex items-center me-4">
                                                                             <input id="withdraw" type="radio"
                                                                                 value="withdraw" name="capAction"
-                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                                                                             <label for="inline-checked-radio"
                                                                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                                                                                 Withdraw
@@ -409,7 +406,7 @@
                                                                         <div class="flex items-center me-4">
                                                                             <input checked id="noAction" type="radio"
                                                                                 value="noAction" name="capAction"
-                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                                                                             <label for="inline-radio"
                                                                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                                                                                 No Action
@@ -433,7 +430,7 @@
                                                             </ul>
 
                                                             <button type="submit"
-                                                                class="text-white inline-flex w-full justify-center bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center ">
+                                                                class="text-white inline-flex w-full justify-center bg-brand-700 hover:bg-brand-800 focus:ring-4 focus:outline-none focus:ring-brand-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center ">
                                                                 Submit
                                                             </button>
                                                         </form>
@@ -468,7 +465,7 @@
                                                     <!-- Modal header -->
                                                     <div
                                                         class="flex items-center justify-between p-4 md:p-5 border-b rounded-t dark:border-gray-600">
-                                                        <p class="text-lg font-bold text-blue-500">
+                                                        <p class="text-lg font-bold text-brand-600">
                                                             Change password and pin
                                                         </p>
                                                         <button type="button"
@@ -506,7 +503,7 @@
                                                                             <input id="change" type="radio"
                                                                                 value="change" name="passAction"
                                                                                 @click="passAction = 'change'"
-                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                                                                             <label for="inline-radio"
                                                                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                                                                                 Change
@@ -516,7 +513,7 @@
                                                                             <input checked id="noAction" type="radio"
                                                                                 value="noAction" name="passAction"
                                                                                 @click="passAction = 'noAction'"
-                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300">
+                                                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300">
                                                                             <label for="inline-radio"
                                                                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                                                                                 No Action
@@ -544,7 +541,7 @@
                                                                             <input id="change" type="radio"
                                                                                 value="change" name="pinAction"
                                                                                 @click="pinAction = 'change'"
-                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
                                                                             <label for="inline-radio"
                                                                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                                                                                 Change
@@ -554,7 +551,7 @@
                                                                             <input checked id="noAction" type="radio"
                                                                                 value="noAction" name="pinAction"
                                                                                 @click="pinAction = 'noAction'"
-                                                                                class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300">
+                                                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300">
                                                                             <label for="inline-radio"
                                                                                 class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                                                                                 No Action
@@ -582,7 +579,7 @@
                                                             </ul>
 
                                                             <button type="submit"
-                                                                class="text-white inline-flex w-full justify-center bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center ">
+                                                                class="text-white inline-flex w-full justify-center bg-brand-700 hover:bg-brand-800 focus:ring-4 focus:outline-none focus:ring-brand-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center ">
                                                                 Submit
                                                             </button>
                                                         </form>
@@ -609,7 +606,7 @@
 
     <div class=" flex items-center justify-between mt-6">
         <a href="{{ previousPageUrl === undefined ? '#' : previousPageUrl }}"
-            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
                 stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 15.75L3 12m0 0l3.75-3.75M3 12h18" />
@@ -621,7 +618,7 @@
         </a>
 
         <a href="{{ nextPageUrl === undefined ? '#' : nextPageUrl }}"
-            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
             <span>
                 Next
             </span>

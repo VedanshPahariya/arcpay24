@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>{{ title }}: Admin</title>
-    <meta name="author" content="Zappio Digital">
+    <title>{{ title }} · ArcPay24 Admin</title>
+    <meta name="author" content="ArcPay24">
     <meta name="description"
         content="Leading provider of recharge services, multi-recharge solutions, B2B business, and API services. Reliable, fast, and efficient services for all your needs.">
     <meta name="keywords"
@@ -15,11 +15,11 @@
     @vite(['resources/js/app.js'])
 
 
-    <meta property="og:title" content="Zappio Digital - Recharge & Business Solutions">
+    <meta property="og:title" content="ArcPay24 - Recharge & Business Solutions">
     <meta property="og:description"
         content="Leading provider of recharge services, multi-recharge solutions, B2B business, and API services. Reliable, fast, and efficient services for all your needs.">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://zappiodigital.com/">
+    <meta property="og:url" content="https://arcpay24.com/">
 
 
 
@@ -53,18 +53,20 @@
     </style>
 
 
+    {{-- ArcPay24 theme (colours, font, favicon) — keep this last in <head> --}}
+    @include('pages/components/brand_head')
 </head>
 
-<body class="bg-gray-100 full m-0 p-0 font-sans leading-normal tracking-normal mb-2">
+<body class="bg-surface text-gray-800 full m-0 p-0 font-sans leading-normal tracking-normal mb-2">
 
 
-    <div id="overlay" class="fixed hidden inset-0 bg-transparent bg-opacity-50 z-50 items-center justify-center">
+    <div id="overlay" class="fixed hidden inset-0 bg-white/60 backdrop-blur-[1px] z-50 items-center justify-center">
         <!-- Loader -->
         <div class="flex space-x-2 justify-center items-center bg-transparent p-6 rounded-lg ">
             <span class="sr-only">Loading...</span>
-            <div class="h-8 w-8 bg-gray-800 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
-            <div class="h-8 w-8 bg-gray-800 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
-            <div class="h-8 w-8 bg-gray-800 rounded-full animate-bounce"></div>
+            <div class="h-8 w-8 bg-brand-600 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+            <div class="h-8 w-8 bg-brand-600 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+            <div class="h-8 w-8 bg-brand-600 rounded-full animate-bounce"></div>
         </div>
     </div>
 
@@ -74,65 +76,65 @@
     <div class="mx-2 my-2">
         <div class="relative mx-2 overflow-x-auto shadow-lg shadow-white rounded-lg mb-5">
             <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700 overflow-x-auto">
-                <thead class="text-md text-white uppercase bg-gray-800">
+                <thead class="text-xs text-white uppercase tracking-wide bg-brand-900">
                     <tr>
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                             <div class=" flex justify-center content-center">
                                 S. No.
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                             <div class=" flex justify-center content-center">
                                 Outlet
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                             <div class=" flex justify-center content-center">
                                 Account
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                             <div class=" flex justify-center content-center">
                                 Operator
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 Status
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 Live ID
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 API
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 API Request Count
                             </div>
                         </th>
                         
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 Amount
                             </div>
                         </th>
 
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 Debited Amount
                             </div>
@@ -140,13 +142,13 @@
 
 
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 Response Time
                             </div>
                         </th>
 
-                        <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                        <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                             <div class=" flex justify-center content-center">
                                 Recharge At
                             </div>
@@ -167,7 +169,7 @@
 
                         <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
                             <div class=" flex justify-center content-center">
-                                <p class="font-medium text-purple-500 ">{{ data.outlet_name }}</p>
+                                <p class="font-medium text-brand-600 ">{{ data.outlet_name }}</p>
                             </div>
                         </td>
 
@@ -185,10 +187,7 @@
 
                         <td class="px-3 py-2 text-sm font-medium whitespace-nowrap">
                             <div class=" flex justify-center content-center">
-                                <p class="font-medium px-2 py-2 rounded-lg text-white 
-                                 {{ data.status===" Success"?'bg-green-500': data.status==="Pending" ?'bg-yellow-400':
-                                    data.status==="Failed" ?'bg-red-500': data.status==="Disputed"
-                                    ?'bg-gray-600': 'bg-blue-500' }} ">{{ data.status }}</p>
+                                @!component('pages/components/status_badge', { status: data.status })
                             </div>
                         </td>
 
@@ -215,7 +214,7 @@
 
                         <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
                             <div class=" flex justify-center content-center">
-                                <p class="font-medium text-yellow-600 ">{{ data.amount }}</p>
+                                <p class="font-medium text-brand-800 ">{{ data.amount }}</p>
                             </div>
                         </td>
                         
@@ -223,19 +222,19 @@
                         
                         <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
                             <div class=" flex justify-center content-center">
-                                <p class="font-medium text-yellow-600 ">{{ data.debited_amount }}</p>
-                            </div>
-                        </td>
-
-                        <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
-                            <div class=" flex justify-center content-center">
-                                <p class="font-medium text-yellow-600 ">{{ data.response_time }}</p>
+                                <p class="font-medium text-brand-800 ">{{ data.debited_amount }}</p>
                             </div>
                         </td>
 
                         <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
                             <div class=" flex justify-center content-center">
-                                <p class="font-medium text-purple-400 ">{{ new
+                                <p class="font-medium text-brand-800 ">{{ data.response_time }}</p>
+                            </div>
+                        </td>
+
+                        <td class=" px-5 py-4 text-sm font-medium whitespace-nowrap">
+                            <div class=" flex justify-center content-center">
+                                <p class="font-medium text-brand-600 ">{{ new
                                     Date(data.createdAt).toLocaleDateString('en-US', { day:
                                     '2-digit', month: 'short',
                                     year: 'numeric' }) + ' ' + new Date(data.createdAt).toLocaleTimeString('en-US', {

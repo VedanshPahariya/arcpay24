@@ -1,6 +1,7 @@
-<h1>{{ error.code }} - Server error </h1>
-<p>
-  This template is rendered by the
-  <a href="http://docs.adonisjs.com/guides/exception-handling#status-pages">status pages feature</a>
-  of the global exception handler.
-</p>
+{{-- Production 5xx (exception handler status page). Layout: pages/components/error_layout.edge --}}
+@!component('pages/components/error_layout', {
+  code: String(error && error.status ? error.status : 500),
+  title: 'Something went wrong on our side',
+  message: 'Please try again in a moment. If the problem continues, contact ArcPay24 support.',
+  pageTitle: 'Server error'
+})

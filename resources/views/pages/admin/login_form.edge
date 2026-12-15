@@ -4,148 +4,130 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Login - Zappio Digital</title>
-    <meta name="author" content="Zappio Digital">
-    <meta name="description" content="Login to Zappio Digital - Leading provider of B2B recharge API services. Access your enterprise dashboard.">
+    <title>Login - ArcPay24</title>
+    <meta name="author" content="ArcPay24">
+    <meta name="description" content="Login to ArcPay24 - Leading provider of B2B recharge API services. Access your enterprise dashboard.">
     
     @vite(['resources/js/app.js'])
 
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    <style>
-        body { font-family: 'Outfit', sans-serif; }
-        .glass-panel { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(59, 130, 246, 0.2); }
-        .input-focus-effect { transition: all 0.3s ease; }
-        .input-focus-effect:focus { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(59, 130, 246, 0.2); border-color: #3b82f6; }
-        .ambient-blob { position: absolute; border-radius: 50%; filter: blur(100px); z-index: 0; animation: pulse-blob 10s infinite alternate; }
-        @keyframes pulse-blob { 
-            0% { transform: scale(1) translate(0, 0); opacity: 0.3; } 
-            100% { transform: scale(1.1) translate(20px, -20px); opacity: 0.5; } 
-        }
-    </style>
+    {{-- ArcPay24 theme (colours, font, favicon) — keep this last in <head> --}}
+    @include('pages/components/brand_head')
 </head>
 
-<body class="bg-slate-900 text-slate-300 selection:bg-blue-600 selection:text-white relative antialiased">
-<div class="min-h-screen w-full flex flex-col justify-center py-12 overflow-x-hidden">
-
-    <!-- Ambient Background -->
-    <div class="fixed inset-0 pointer-events-none z-0">
-        <div class="ambient-blob bg-blue-600 w-[500px] h-[500px] top-[-100px] left-[-100px] mix-blend-screen opacity-20"></div>
-        <div class="ambient-blob bg-indigo-600 w-[600px] h-[600px] bottom-[-200px] right-[-100px] mix-blend-screen opacity-20" style="animation-delay: -5s;"></div>
-    </div>
+<body class="bg-surface text-gray-800 antialiased">
+<div class="min-h-screen w-full flex flex-col lg:flex-row">
 
     <!-- Loading Overlay -->
-    <div id="overlay" class="fixed hidden inset-0 bg-slate-900/80 backdrop-blur-sm z-50 items-center justify-center">
-        <div class="glass-panel p-8 rounded-2xl shadow-2xl shadow-blue-900/20 text-center">
+    <div id="overlay" class="fixed hidden inset-0 bg-white/70 backdrop-blur-sm z-50 items-center justify-center">
+        <div class="bg-white p-8 rounded-2xl shadow-xl ring-1 ring-brand-100 text-center">
             <div class="flex space-x-2 justify-center items-center mb-4">
-                <div class="h-4 w-4 bg-blue-500 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
-                <div class="h-4 w-4 bg-indigo-500 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
-                <div class="h-4 w-4 bg-blue-400 rounded-full animate-bounce"></div>
+                <div class="h-3.5 w-3.5 bg-brand-600 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+                <div class="h-3.5 w-3.5 bg-brand-600 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+                <div class="h-3.5 w-3.5 bg-brand-600 rounded-full animate-bounce"></div>
             </div>
-            <p class="text-blue-300 font-medium">Authenticating...</p>
+            <p class="text-brand-800 font-medium">Signing you in…</p>
         </div>
     </div>
 
-    <div class="w-full max-w-6xl p-4 mx-auto relative z-10 flex flex-col lg:flex-row items-center gap-12">
-        
-        <!-- Left Side: Branding -->
-        <div class="hidden lg:flex lg:w-1/2 flex-col justify-center text-left">
-            <a href="/" class="inline-flex items-center gap-3 mb-8 group">
-                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/30 group-hover:rotate-12 transition-transform">
-                    <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                </div>
-                <span class="text-4xl font-extrabold text-white tracking-tight">Zappio<span class="text-blue-500">Digital</span></span>
+    <!-- Left: brand panel (30% deep green) -->
+    <aside class="hidden lg:flex lg:w-5/12 xl:w-1/2 relative overflow-hidden bg-brand-900 text-white">
+        <div class="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-brand-700/40"></div>
+        <div class="absolute -bottom-32 -right-20 w-[28rem] h-[28rem] rounded-full bg-brand-800"></div>
+        <div class="relative z-10 flex flex-col justify-between w-full p-12 xl:p-16">
+            <a href="/" class="inline-flex">
+                @!component('pages/components/brand_logo', { onDark: true, size: 'lg' })
             </a>
-            <h1 class="text-4xl xl:text-5xl font-extrabold text-white mb-6 leading-tight">
-                Welcome to the <br/> Enterprise Portal
-            </h1>
-            <p class="text-xl text-slate-400 font-light mb-10 max-w-md">
-                Secure access to your high-performance B2B recharge dashboards and analytics.
-            </p>
 
-            <div class="space-y-6">
-                <div class="flex items-center gap-4">
-                    <div class="w-10 h-10 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center shrink-0">
-                        <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
-                    </div>
-                    <div>
-                        <h3 class="text-white font-bold">Encrypted Session</h3>
-                        <p class="text-sm text-slate-400">Military-grade AES-256 protection</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-4">
-                    <div class="w-10 h-10 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0">
-                        <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                    </div>
-                    <div>
-                        <h3 class="text-white font-bold">Lighting Fast Access</h3>
-                        <p class="text-sm text-slate-400">Optimized infrastructure routing</p>
-                    </div>
-                </div>
+            <div class="max-w-md">
+                <h1 class="text-4xl xl:text-5xl font-extrabold leading-tight mb-5">
+                    Recharge &amp; payments,<br><span class="text-brand-300">made simple.</span>
+                </h1>
+                <p class="text-lg text-brand-100/90 mb-10">
+                    Sign in to manage recharges, wallets, commissions and reports from one dashboard.
+                </p>
+
+                <ul class="space-y-5">
+                    <li class="flex items-start gap-4">
+                        <span class="w-10 h-10 rounded-xl bg-white/10 ring-1 ring-white/15 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5 text-brand-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                        </span>
+                        <div>
+                            <h3 class="font-semibold">Secure sign-in</h3>
+                            <p class="text-sm text-brand-100/80">Encrypted sessions and IP-locked API access</p>
+                        </div>
+                    </li>
+                    <li class="flex items-start gap-4">
+                        <span class="w-10 h-10 rounded-xl bg-white/10 ring-1 ring-white/15 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5 text-brand-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        </span>
+                        <div>
+                            <h3 class="font-semibold">Fast, live reports</h3>
+                            <p class="text-sm text-brand-100/80">Track every recharge and wallet movement in real time</p>
+                        </div>
+                    </li>
+                </ul>
             </div>
+
+            <p class="text-sm text-brand-200/70">&copy; ArcPay24. All rights reserved.</p>
         </div>
+    </aside>
 
-        <!-- Right Side: Login Form -->
-        <div class="w-full lg:w-1/2 max-w-md mx-auto">
-            <div class="glass-panel p-8 sm:p-10 rounded-3xl shadow-2xl shadow-blue-900/20">
-                
-                <div class="lg:hidden text-center mb-8">
-                    <a href="/" class="inline-flex items-center gap-2 mb-2">
-                        <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
-                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                        </div>
-                        <span class="text-2xl font-extrabold text-white">Zappio<span class="text-blue-500">Digital</span></span>
-                    </a>
-                    <p class="text-slate-400 text-sm">Enterprise Portal Login</p>
+    <!-- Right: sign-in card (60% white) -->
+    <main class="flex-1 flex items-center justify-center px-4 py-12 sm:px-8">
+        <div class="w-full max-w-md">
+
+            <div class="lg:hidden flex justify-center mb-8">
+                <a href="/">
+                    @!component('pages/components/brand_logo', { size: 'lg' })
+                </a>
+            </div>
+
+            <div class="bg-white p-8 sm:p-10 rounded-2xl shadow-xl shadow-brand-900/5 ring-1 ring-gray-200/70">
+
+                <div class="mb-8">
+                    <h2 class="text-2xl font-bold text-brand-900 mb-1">Sign in</h2>
+                    <p class="text-gray-500 text-sm">Use your registered mobile number and password.</p>
                 </div>
 
-                <div class="mb-6">
-                    @if(flashMessages.has('notification'))
-                        <div class="p-4 mb-4 text-sm rounded-lg flex items-center gap-3 border {{ flashMessages.get('notification').type === 'error' ? 'bg-red-500/10 border-red-500/50 text-red-500' : 'bg-green-500/10 border-green-500/50 text-green-500' }}">
-                            <svg class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                                @if(flashMessages.get('notification').type === 'error')
-                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
-                                @else
-                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
-                                @endif
-                            </svg>
-                            <span class="font-medium">{{ flashMessages.get('notification').message }}</span>
-                        </div>
-                    @endif
-                </div>
-
-                <div class="text-center mb-8 hidden lg:block">
-                    <h2 class="text-2xl font-bold text-white mb-1">Sign In</h2>
-                    <p class="text-slate-400 text-sm">Provide your authorized credentials</p>
-                </div>
+                @if(flashMessages.has('notification'))
+                    <div class="p-4 mb-6 text-sm rounded-xl flex items-center gap-3 border {{ flashMessages.get('notification').type === 'error' ? 'bg-red-50 border-red-200 text-red-700' : 'bg-brand-50 border-brand-200 text-brand-800' }}">
+                        <svg class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            @if(flashMessages.get('notification').type === 'error')
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
+                            @else
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                            @endif
+                        </svg>
+                        <span class="font-medium">{{ flashMessages.get('notification').message }}</span>
+                    </div>
+                @endif
 
                 <form action="{{ route('login.post') }}" method="post" class="space-y-5">
                     {{ csrfField() }}
-                    
+
                     <div>
-                        <label for="phone" class="block text-sm font-semibold text-slate-300 mb-2">Registered Mobile</label>
+                        <label for="phone" class="block text-sm font-semibold text-gray-700 mb-2">Mobile number</label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                <svg class="h-5 w-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
+                                <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
                             </div>
                             <input
-                                class="input-focus-effect w-full pl-11 pr-4 py-3.5 rounded-xl font-medium bg-slate-800/50 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:bg-slate-800"
-                                type="tel" id="phone" name="phone" placeholder="10-digit number" 
+                                class="w-full pl-11 pr-4 py-3 rounded-xl font-medium bg-white border border-gray-300 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-brand-600/15 focus:border-brand-600 transition"
+                                type="tel" id="phone" name="phone" placeholder="10-digit number"
                                 maxlength="10" minlength="10" pattern="[0-9]*" inputmode="numeric" required />
                         </div>
                     </div>
 
                     <div>
-                        <label for="password" class="block text-sm font-semibold text-slate-300 mb-2">Access Key</label>
+                        <label for="password" class="block text-sm font-semibold text-gray-700 mb-2">Password</label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                <svg class="h-5 w-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                                <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
                             </div>
                             <input
-                                class="input-focus-effect w-full pl-11 pr-12 py-3.5 rounded-xl font-medium bg-slate-800/50 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:bg-slate-800"
+                                class="w-full pl-11 pr-12 py-3 rounded-xl font-medium bg-white border border-gray-300 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-brand-600/15 focus:border-brand-600 transition"
                                 id="password" name="password" type="password" placeholder="••••••••" required />
-                            <button type="button" onclick="togglePassword()" class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-500 hover:text-blue-400 transition-colors">
+                            <button type="button" onclick="togglePassword()" aria-label="Show or hide password" class="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-brand-700 transition-colors">
                                 <svg id="eye-icon" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
@@ -154,34 +136,35 @@
                         </div>
                     </div>
 
+                    <!-- 10% accent: the one primary action -->
                     <button onclick="show()" type="submit"
-                        class="w-full py-4 mt-8 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold rounded-xl hover:from-blue-500 hover:to-indigo-500 transition-all shadow-lg shadow-blue-600/20 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
-                        <span>Login</span>
+                        class="w-full py-3.5 mt-6 bg-brand-600 text-white font-semibold rounded-xl hover:bg-brand-700 focus:outline-none focus:ring-4 focus:ring-brand-600/25 transition shadow-sm flex items-center justify-center gap-2">
+                        <span>Sign in</span>
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
                     </button>
                 </form>
 
-                <div class="mt-8 pt-6 border-t border-slate-700/50 text-center">
-                    <p class="text-slate-400 text-sm mb-4">No authorized node yet?</p>
-                    <a href="#" class="inline-flex items-center gap-2 text-blue-500 font-semibold hover:text-blue-400 transition-colors border border-blue-500/30 px-6 py-2 rounded-lg hover:bg-blue-500/10">
-                        Request API Integration
+                <div class="mt-8 pt-6 border-t border-gray-100 text-center">
+                    <p class="text-gray-500 text-sm mb-3">Don't have an account yet?</p>
+                    <a href="#" class="inline-flex items-center gap-2 text-brand-700 font-semibold hover:text-brand-800 transition-colors ring-1 ring-inset ring-brand-200 px-5 py-2 rounded-lg hover:bg-brand-50">
+                        Request API integration
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
                     </a>
                 </div>
+            </div>
 
-                <div class="mt-6 text-center">
-                    <a href="/" class="inline-flex items-center gap-2 text-slate-500 hover:text-slate-300 text-sm transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-                        Return to Hub
-                    </a>
-                </div>
-
-                <p class="mt-8 text-xs text-center text-slate-500">
-                    Connection governed by <a href="#" class="text-blue-500 hover:underline">Terms of Service</a> & <a href="#" class="text-blue-500 hover:underline">Privacy Policy</a>
-                </p>
+            <div class="mt-6 flex items-center justify-between text-sm">
+                <a href="/" class="inline-flex items-center gap-1.5 text-gray-500 hover:text-brand-700 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                    Back to home
+                </a>
+                <span class="text-xs text-gray-400">
+                    <a href="#" class="hover:text-brand-700 hover:underline">Terms</a> ·
+                    <a href="#" class="hover:text-brand-700 hover:underline">Privacy</a>
+                </span>
             </div>
         </div>
-    </div>
+    </main>
 </div>
 
     <script>

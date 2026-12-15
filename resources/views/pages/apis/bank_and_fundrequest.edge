@@ -58,14 +58,14 @@
             <h1 class="text-lg font-medium text-gray-800">Bank & Fund request</h1>
 
             <p class="mt-1 text-sm text-gray-500"> You can manage bank and fund request from here. </p>
-            <p class="mt-1 text-md font-semibold font-mono text-gray-700"> Total bank :<span class="text-green-700">
+            <p class="mt-1 text-md font-semibold font-mono text-gray-700"> Total bank :<span class="text-brand-700">
                     {{ data.bank_lists.length }}
                 </span> </p>
 
         </div>
         <div class="order-last flex justify-center items-center">
             <button class="shadow-lg">
-                <a class="flex flex-row w-30 md:w-60 justify-center items-center rounded-md bg-green-700 flex-wrap" href="{{ route('api.bank.fundRequestList') }}">
+                <a class="flex flex-row w-30 md:w-60 justify-center items-center rounded-md bg-brand-700 flex-wrap" href="{{ route('api.bank.fundRequestList') }}">
                     <span class="font-medium text-white mx-2 my-2">Fund Request lists</span>
                     <img class="decoration-white mx-2 my-2" width="36" height="36"
                         src="https://img.icons8.com/plasticine/100/list.png" alt="list" /> </a>
@@ -87,7 +87,7 @@
 
                 <div class="min-h-20 flex flex-col-reverse items-baseline">
                     <button type="submit"
-                        class="flex mb-1 mx-5 my-15 items-center px-4 py-2 font-medium tracking-wide text-white capitalize transition-colors duration-300 transform bg-blue-600 rounded-lg hover:bg-blue-500 focus:outline-none focus:ring focus:ring-blue-300 focus:ring-opacity-80">
+                        class="flex mb-1 mx-5 my-15 items-center px-4 py-2 font-medium tracking-wide text-white capitalize transition-colors duration-300 transform bg-brand-600 rounded-lg hover:bg-brand-500 focus:outline-none focus:ring focus:ring-brand-300 focus:ring-opacity-80">
                         <svg class="w-5 h-5 mx-1 rotate-svg transition transform" xmlns="http://www.w3.org/2000/svg"
                             viewBox="0 0 20 20" fill="currentColor">
                             <path fill-rule="evenodd"
@@ -106,51 +106,51 @@
 
     <div class="relative mx-2 overflow-x-auto shadow-lg shadow-white rounded-lg mb-5">
         <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700 overflow-x-auto">
-            <thead class="text-md text-white uppercase bg-gray-800">
+            <thead class="text-xs text-white uppercase tracking-wide bg-brand-900">
                 <tr>
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             S. No.
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             Bank Name
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             Branch
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white ">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             Account Holder
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left text-white ">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left text-white">
                         <div class=" flex justify-center content-center">
                             Account Number
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             Ifsc Code
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             Remark
                         </div>
                     </th>
 
-                    <th scope="col" class="px-5 py-5 text-sm font-normal text-left rtl:text-right text-white">
+                    <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-left rtl:text-right text-white">
                         <div class=" flex justify-center content-center">
                             Fund Request
                         </div>
@@ -189,7 +189,7 @@
 
                     <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
                         <div class=" flex justify-center content-center">
-                            <p class="font-medium text-blue-500 ">{{ bank.account_number }} </p>
+                            <p class="font-medium text-brand-600 ">{{ bank.account_number }} </p>
                         </div>
                     </td>
 

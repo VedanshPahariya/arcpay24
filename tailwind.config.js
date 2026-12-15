@@ -8,18 +8,34 @@ export default {
   theme: {
     extend: {
       colors: {
+        // ArcPay24 green — keep in sync with resources/views/pages/components/brand_head.edge
         primary: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
-        }
+          50: '#effaf4',
+          100: '#d8f3e4',
+          200: '#b2e6ca',
+          300: '#7fd3a9',
+          400: '#47b985',
+          500: '#1f9d66',
+          600: '#0f7f50',
+          700: '#0b6843',
+          800: '#0a5337',
+          900: '#08442e',
+          950: '#04261a',
+        },
+        brand: {
+          50: '#effaf4',
+          100: '#d8f3e4',
+          200: '#b2e6ca',
+          300: '#7fd3a9',
+          400: '#47b985',
+          500: '#1f9d66',
+          600: '#0f7f50',
+          700: '#0b6843',
+          800: '#0a5337',
+          900: '#08442e',
+          950: '#04261a',
+        },
+        surface: '#f6faf7',
       }
     },
   },

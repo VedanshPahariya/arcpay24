@@ -14,27 +14,27 @@
 
                         <div class="bg-gray-200 p-4 flex-wrap">
                             <span class="">Bank Name:</span>
-                            <span class="text-blue-500 underline font-medium"> {{ data.bank_name }} </span>
+                            <span class="text-brand-600 underline font-medium"> {{ data.bank_name }} </span>
                         </div>
 
                         <div class="bg-gray-200 p-4 flex-wrap">
                             <span class="">Branch:</span>
-                            <span class="text-blue-500 underline font-medium"> {{ data.branch_name }} </span>
+                            <span class="text-brand-600 underline font-medium"> {{ data.branch_name }} </span>
                         </div>
 
                         <div class="bg-gray-200 p-4 flex-wrap">
                             <span class="">Account holder:</span>
-                            <span class="text-blue-500 underline font-medium"> {{ data.account_holder_name }} </span>
+                            <span class="text-brand-600 underline font-medium"> {{ data.account_holder_name }} </span>
                         </div>
 
                         <div class="bg-gray-200 p-4 flex-wrap">
                             <span class="">Account number:</span>
-                            <span class="text-blue-500 underline font-medium"> {{ data.account_number }} </span>
+                            <span class="text-brand-600 underline font-medium"> {{ data.account_number }} </span>
                         </div>
 
                         <div class="bg-gray-200 p-4 flex-wrap">
                             <span class="">Ifsc code:</span>
-                            <span class="text-blue-500 underline font-medium"> {{ data.ifsc_code }} </span>
+                            <span class="text-brand-600 underline font-medium"> {{ data.ifsc_code }} </span>
                         </div>
 
                         <p class="min-w-full col-span-3 text-lg text-gray-700 font-medium underline">
@@ -62,31 +62,31 @@
 
                         <div class="bg-gray-200 p-4 flex-wrap">
                             <span class="">UPI :</span>
-                            <span class="{{ data.upi === 0 ? 'text-red-400' : 'text-green-400' }} font-medium"> {{
+                            <span class="{{ data.upi === 0 ? 'text-red-400' : 'text-brand-600' }} font-medium"> {{
                                 data.upi === 0 ? 'Disabled' : 'Enabled' }} </span>
                         </div>
 
                         <div class="bg-gray-200 p-4 flex-wrap">
                             <span class="">IMPS :</span>
-                            <span class="{{ data.imps === 0 ? 'text-red-400' : 'text-green-500' }} font-medium"> {{
+                            <span class="{{ data.imps === 0 ? 'text-red-400' : 'text-brand-600' }} font-medium"> {{
                                 data.imps === 0 ? 'Disabled' : 'Enabled' }} </span>
                         </div>
 
                         <div class="bg-gray-200 p-4 flex-wrap">
                             <span class="">NEFT :</span>
-                            <span class="{{ data.neft === 0 ? 'text-red-400' : 'text-green-500' }} font-medium"> {{
+                            <span class="{{ data.neft === 0 ? 'text-red-400' : 'text-brand-600' }} font-medium"> {{
                                 data.neft === 0 ? 'Disabled' : 'Enabled' }} </span>
                         </div>
 
                         <div class="bg-gray-200 p-4 flex-wrap">
                             <span class="">RTGS :</span>
-                            <span class="{{ data.rtgs === 0 ? 'text-red-400' : 'text-green-500' }} font-medium"> {{
+                            <span class="{{ data.rtgs === 0 ? 'text-red-400' : 'text-brand-600' }} font-medium"> {{
                                 data.rtgs === 0 ? 'Disabled' : 'Enabled' }} </span>
                         </div>
 
                         <div class="bg-gray-200 p-4 flex-wrap">
                             <span class="">CDM :</span>
-                            <span class="{{ data.cdm === 0 ? 'text-red-400' : 'text-green-500' }} font-medium"> {{
+                            <span class="{{ data.cdm === 0 ? 'text-red-400' : 'text-brand-600' }} font-medium"> {{
                                 data.cdm === 0 ? 'Disabled' : 'Enabled' }} </span>
                         </div>
 
@@ -94,13 +94,13 @@
                         <div class="bg-gray-200 p-4 flex-wrap">
                             <span class="">Third party transfer :</span>
                             <span
-                                class="{{ data.third_party_transfer === 0 ? 'text-red-400' : 'text-green-500' }} font-medium">
+                                class="{{ data.third_party_transfer === 0 ? 'text-red-400' : 'text-brand-600' }} font-medium">
                                 {{ data.third_party_transfer === 0 ? 'Disabled' : 'Enabled' }} </span>
                         </div>
 
                         <div class="bg-gray-200 p-4 flex-wrap">
                             <span class="">Cash deposite :</span>
-                            <span class="{{ data.cash_deposit === 0 ? 'text-red-400' : 'text-green-500' }} font-medium">
+                            <span class="{{ data.cash_deposit === 0 ? 'text-red-400' : 'text-brand-600' }} font-medium">
                                 {{ data.cash_deposit === 0 ? 'Disabled' : 'Enabled' }} </span>
                         </div>
 
@@ -184,7 +184,7 @@
                     <input type="hidden" name="bank" value="{{ bank.bank_lists[0].id }}">
 
                     <div class="w-full flex flex-row justify-end items-end m-2 px-3">
-                        <button class="block bg-blue-500 text-white font-bold px-7 py-3 rounded-lg">Submit</button>
+                        <button class="block bg-brand-500 text-white font-bold px-7 py-3 rounded-lg">Submit</button>
                     </div>
 
                 </form>

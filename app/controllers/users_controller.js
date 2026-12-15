@@ -127,7 +127,7 @@ export default class UsersController {
             }
             await trx.commit();
             setImmediate(async () => {
-                await sendSingleMsg(user.phone, `Dear ${user.name}, Welcome in Zappio Digital. Your number is ${user.phone}, password is ${user.password} and pin is ${user.pin}. You can login in -- https://zappiodigital.com/`);
+                await sendSingleMsg(user.phone, `Dear ${user.name}, Welcome to ArcPay24. Your number is ${user.phone}, password is ${user.password} and pin is ${user.pin}. You can login in -- https://arcpay24.com/`);
             });
             return response.redirect().toRoute('admin.user.list');
         }
@@ -520,7 +520,7 @@ export default class UsersController {
                 message: 'User modified',
                 type: 'success'
             });
-            const msg = `Dear ${user.name}, your details have been modified. Please login in -- https://zappiodigital.com/ `;
+            const msg = `Dear ${user.name}, your details have been modified. Please login in -- https://arcpay24.com/ `;
             setImmediate(async () => {
                 await sendSingleMsg(user.phone, msg);
             });

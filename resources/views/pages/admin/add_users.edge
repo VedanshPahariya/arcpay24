@@ -31,7 +31,7 @@
                                         Name
                                     </label>
                                     <input type="text" id="name" name="name" placeholder="Enter user's name"
-                                        class="block w-full h-12 px-4 py-2 text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                        class="block w-full h-12 px-4 py-2 text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
                                         required>
                                 </div>
 
@@ -41,7 +41,7 @@
                                         Phone
                                     </label>
                                     <input type="tel" id="phone" name="phone" placeholder="Enter user's phone"
-                                        class="block w-full h-12 px-4 py-2 text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                        class="block w-full h-12 px-4 py-2 text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
                                         maxlength="10" minlength="10" pattern="[0-9]*" inputmode="numeric"
                                         required>
                                 </div>
@@ -52,7 +52,7 @@
                                         Email
                                     </label>
                                     <input type="email" id="email" name="email" placeholder="Enter user's email"
-                                        class="block w-full h-12 px-4 py-2 text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                        class="block w-full h-12 px-4 py-2 text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
                                         minputmode="email"
                                         required>
                                 </div>
@@ -63,7 +63,7 @@
                                         Pin Code
                                     </label>
                                     <input type="tel" id="pincode" name="pincode" placeholder="Enter user's pincode"
-                                        class="block w-full h-12 px-4 py-2 text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                        class="block w-full h-12 px-4 py-2 text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
                                         maxlength="6" minlength="6" pattern="[0-9]*" inputmode="numeric"
                                         required>
                                 </div>
@@ -74,7 +74,7 @@
                                         Outlet
                                     </label>
                                     <input type="text" id="outlet" name="outlet" placeholder="Enter user's outlet name"
-                                        class="block w-full h-12 px-4 py-2 text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                        class="block w-full h-12 px-4 py-2 text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
                                         required>
                                 </div>
 
@@ -84,7 +84,7 @@
                                         GST Number
                                     </label>
                                     <input type="text" id="gstnumber" name="gstnumber" placeholder="Enter user's gstnumber"
-                                        class="block w-full h-12 px-4 py-2 text-blue-500 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                        class="block w-full h-12 px-4 py-2 text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
                                         minlength="15" maxlength="15"
                                         >
                                 </div>
@@ -95,7 +95,7 @@
                                     @each(item in roles)
                                     <div class="flex items-center px-3 py-3 border border-gray-500 rounded-md mb-4">
                                         <input id="default-radio-1" type="radio" value="{{ item }}" name="role"
-                                            class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500" required>
+                                            class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500" required>
                                         <label for="default-radio-1"
                                             class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                                             {{ item }}
@@ -108,7 +108,7 @@
                                 <div class="mx-1 py-3">
                                     <label class="block mb-3 text-sm font-medium text-black" for="lang">Chose user's slab here</label>
                                     <select name="slab" id="slab"
-                                        class="bg-gray-50 border-2 border-gray-900 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 ">
+                                        class="bg-gray-50 border-2 border-gray-900 text-gray-900 text-sm rounded-lg focus:ring-brand-500 focus:border-brand-500 block w-full p-2.5 ">
                                         @each(value in slab)
                                                 <option value="{{ value.id }}">{{ value.package_name }}</option>
                                         @end
@@ -118,7 +118,7 @@
                                 
                                 <div class="col-span-full">
                                     <button type="submit"
-                                        class="inline-flex items-center mt-2 justify-center w-full h-12 gap-3 px-5 py-3 font-medium text-white duration-200 bg-gray-900 rounded-xl hover:bg-gray-700 focus:ring-2 focus:ring-offset-2 focus:ring-black">
+                                        class="inline-flex items-center mt-2 justify-center w-full h-12 gap-3 px-5 py-3 font-medium text-white duration-200 bg-brand-600 rounded-xl hover:bg-brand-700 focus:ring-2 focus:ring-offset-2 focus:ring-brand-600">
                                         Add User
                                     </button>
                                 </div>

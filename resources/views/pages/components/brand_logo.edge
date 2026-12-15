@@ -1,0 +1,19 @@
+{{-- ═══════════════════════════════════════════════════════════════
+     ArcPay24 logo (mark + wordmark).
+     Usage:
+       @!component('pages/components/brand_logo')                       → for white backgrounds
+       @!component('pages/components/brand_logo', { onDark: true })     → for dark-green backgrounds
+       @!component('pages/components/brand_logo', { size: 'lg' })       → bigger (login / landing)
+     ═══════════════════════════════════════════════════════════════ --}}
+@let(isLarge = size === 'lg')
+<span class="inline-flex items-center gap-2.5 select-none">
+    <svg class="{{ isLarge ? 'w-11 h-11' : 'w-8 h-8' }} shrink-0" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="14" fill="{{ onDark ? '#ffffff' : '#0a5337' }}" />
+        <path d="M18 46 L32 16 L46 46" fill="none" stroke="{{ onDark ? '#0a5337' : '#ffffff' }}" stroke-width="6"
+            stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M24 36 H40" stroke="#47b985" stroke-width="6" stroke-linecap="round" />
+    </svg>
+    <span class="{{ isLarge ? 'text-3xl' : 'text-xl' }} font-extrabold tracking-tight leading-none {{ onDark ? 'text-white' : 'text-brand-900' }}">
+        ArcPay<span class="{{ onDark ? 'text-brand-300' : 'text-brand-600' }}">24</span>
+    </span>
+</span>

@@ -44,7 +44,7 @@
 
         <div class="relative mt-2 overflow-x-auto shadow-lg sm:rounded-lg">
             <table class="w-full flex-nowrap text-sm text-left rtl:text-right text-gray-500 border border-gray-400">
-                <thead class="text-md text-white uppercase bg-gray-800">
+                <thead class="text-xs text-white uppercase tracking-wide bg-brand-900">
                     <tr>
                         <th scope="col" class="px-16 py-3">
                             S. No.
@@ -82,14 +82,14 @@
                     @else
                     @each((data, index) in list)
                     <tr
-                        class="bg-white w-full border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+                        class="bg-white w-full border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-brand-50 dark:hover:bg-gray-600">
                         <td class="p-4 w-1/12">
                             <p class="px-4 font-bold"> {{ index+1 }}. </p>
                         </td>
                         <td class="px-6 py-4 font-semibold text-gray-900 dark:text-white">
                             <p> <u> {{ data.name }} </u> </p>
                         </td>
-                        <td class="px-6 py-4 font-semibold text-blue-700 dark:text-white">
+                        <td class="px-6 py-4 font-semibold text-brand-700 dark:text-white">
                             <p> {{ data.api_method }} </p>
                         </td>
                         <td class="px-6 py-4 w-4 font-normal text-gray-800 dark:text-white">
@@ -221,7 +221,7 @@
                                         Recharge request url
                                     </label>
                                     <textarea id="recharge_request_url" rows="2" name="recharge_request_url"
-                                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-4"
+                                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-4"
                                         required>{{ data.recharge_request_url }}</textarea>
                                 </div>
                             </div>
@@ -231,7 +231,7 @@
                                         Balance Check Url
                                     </label>
                                     <textarea id="balance_check_url" rows="2" name="balance_check_url"
-                                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-4"
+                                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-4"
                                         >{{ data.balance_check_url !== null || undefined ? data.balance_check_url : "" }}</textarea>
                                 </div>
                             </div>
@@ -241,7 +241,7 @@
                                         Status Check Url
                                     </label>
                                     <textarea id="status_check_url" rows="2" name="status_check_url"
-                                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-4"
+                                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-4"
                                         >{{ data.status_check_url !== null || undefined ? data.status_check_url : "" }}</textarea>
                                 </div>
                             </div>
@@ -251,7 +251,7 @@
                                         Dispute Request Url
                                     </label>
                                     <textarea id="dispute_request_url" rows="2" name="dispute_request_url"
-                                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-cyan-600 focus:border-cyan-600 block w-full p-4"
+                                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-4"
                                         >{{ data.dispute_request_url !== null || undefined ? data.dispute_request_url : "" }}</textarea>
                                 </div>
                             </div>
@@ -274,7 +274,7 @@
 
         <div class=" flex items-center justify-between mt-6">
             <a href="?page={{ previous }}"
-                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
                     stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 15.75L3 12m0 0l3.75-3.75M3 12h18" />
@@ -286,7 +286,7 @@
             </a>
 
             <a href="?page={{ next }}"
-                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-gray-100">
+                class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
                 <span>
                     Next
                 </span>

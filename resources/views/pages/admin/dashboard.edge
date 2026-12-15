@@ -7,7 +7,7 @@
         <div id="main" class="main-content rounded-3xl flex-1 bg-white mt-12 mb-12 pb-24 md:pb-5">
 
             <div>
-                <div class="rounded-tl-3xl bg-gradient-to-r from-blue-900 to-gray-800 p-4 shadow text-2xl text-white">
+                <div class="rounded-tl-3xl bg-brand-900 p-4 shadow-sm text-2xl text-white">
                     <h1 class="font-bold pl-2">Analytics</h1>
                 </div>
             </div>
@@ -16,15 +16,14 @@
                 <div class="w-full md:w-1/2 xl:w-1/3 p-6">
                     <!--Metric Card-->
                     <div
-                        class="bg-gradient-to-b from-green-200 to-green-100 border-b-4 border-green-600 rounded-lg shadow-xl p-5">
+                        class="bg-white ring-1 ring-gray-200/80 border-l-4 border-brand-600 rounded-2xl shadow-sm hover:shadow-md transition p-5">
                         <div class="flex flex-row items-center">
                             <div class="flex-shrink pr-4">
-                                <div class="rounded-full p-5 bg-green-600">
-                                </div>
+                                <div class="w-14 h-14 rounded-xl bg-brand-50 ring-1 ring-brand-100 text-brand-700 flex items-center justify-center"><i class="fas fa-rupee-sign fa-lg"></i></div>
                             </div>
                             <div class="flex-1 text-right md:text-center">
-                                <h2 class="font-bold uppercase text-gray-600">Total Revenue</h2>
-                                <p class="font-bold text-3xl">₹{{ revenue }} </span></p>
+                                <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">Total Revenue</h2>
+                                <p class="font-extrabold text-3xl text-brand-950">₹{{ revenue }} </span></p>
                             </div>
                         </div>
                     </div>
@@ -33,15 +32,14 @@
                 <div class="w-full md:w-1/2 xl:w-1/3 p-6">
                     <!--Metric Card-->
                     <div
-                        class="bg-gradient-to-b from-pink-200 to-pink-100 border-b-4 border-pink-500 rounded-lg shadow-xl p-5">
+                        class="bg-white ring-1 ring-gray-200/80 border-l-4 border-brand-600 rounded-2xl shadow-sm hover:shadow-md transition p-5">
                         <div class="flex flex-row items-center">
                             <div class="flex-shrink pr-4">
-                                <div class="rounded-full p-5 bg-pink-600">
-                                </div>
+                                <div class="w-14 h-14 rounded-xl bg-brand-50 ring-1 ring-brand-100 text-brand-700 flex items-center justify-center"><i class="fas fa-users fa-lg"></i></div>
                             </div>
                             <div class="flex-1 text-right md:text-center">
-                                <h2 class="font-bold uppercase text-gray-600">New users</h2>
-                                <p class="font-bold text-3xl">{{ users }} </p>
+                                <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">New users</h2>
+                                <p class="font-extrabold text-3xl text-brand-950">{{ users }} </p>
                             </div>
                         </div>
                     </div>
@@ -50,15 +48,14 @@
                 <div class="w-full md:w-1/2 xl:w-1/3 p-6">
                     <!--Metric Card-->
                     <div
-                        class="bg-gradient-to-b from-yellow-200 to-yellow-100 border-b-4 border-yellow-600 rounded-lg shadow-xl p-5">
+                        class="bg-white ring-1 ring-gray-200/80 border-l-4 border-brand-600 rounded-2xl shadow-sm hover:shadow-md transition p-5">
                         <div class="flex flex-row items-center">
                             <div class="flex-shrink pr-4">
-                                <div class="rounded-full p-5 bg-yellow-600">
-                                    </div>
+                                <div class="w-14 h-14 rounded-xl bg-brand-50 ring-1 ring-brand-100 text-brand-700 flex items-center justify-center"><i class="fas fa-broadcast-tower fa-lg"></i></div>
                             </div>
                             <div class="flex-1 text-right md:text-center">
-                                <h2 class="font-bold uppercase text-gray-600">Operators</h2>
-                                <p class="font-bold text-3xl"> {{ op }} </p>
+                                <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">Operators</h2>
+                                <p class="font-extrabold text-3xl text-brand-950"> {{ op }} </p>
                             </div>
                         </div>
                     </div>
@@ -67,15 +64,14 @@
                 <div class="w-full md:w-1/2 xl:w-1/3 p-6">
                     <!--Metric Card-->
                     <div
-                        class="bg-gradient-to-b from-blue-200 to-blue-100 border-b-4 border-blue-500 rounded-lg shadow-xl p-5">
+                        class="bg-white ring-1 ring-gray-200/80 border-l-4 border-brand-600 rounded-2xl shadow-sm hover:shadow-md transition p-5">
                         <div class="flex flex-row items-center">
                             <div class="flex-shrink pr-4">
-                                <div class="rounded-full p-5 bg-blue-600">
-                                </div>
+                                <div class="w-14 h-14 rounded-xl bg-brand-50 ring-1 ring-brand-100 text-brand-700 flex items-center justify-center"><i class="fas fa-plug fa-lg"></i></div>
                             </div>
                             <div class="flex-1 text-right md:text-center">
-                                <h2 class="font-bold uppercase text-gray-600">APIs</h2>
-                                <p class="font-bold text-3xl"> {{ apiCounts }} </p>
+                                <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">APIs</h2>
+                                <p class="font-extrabold text-3xl text-brand-950"> {{ apiCounts }} </p>
                             </div>
                         </div>
                     </div>
@@ -84,14 +80,14 @@
                 <div class="w-full md:w-1/2 xl:w-1/3 p-6">
                     <!--Metric Card-->
                     <div
-                        class="bg-gradient-to-b from-indigo-200 to-indigo-100 border-b-4 border-indigo-500 rounded-lg shadow-xl p-5">
+                        class="bg-white ring-1 ring-gray-200/80 border-l-4 border-brand-600 rounded-2xl shadow-sm hover:shadow-md transition p-5">
                         <div class="flex flex-row items-center">
                             <div class="flex-shrink pr-4">
-                                <div class="rounded-full p-5 bg-indigo-600"></div>
+                                <div class="w-14 h-14 rounded-xl bg-brand-50 ring-1 ring-brand-100 text-brand-700 flex items-center justify-center"><i class="fas fa-university fa-lg"></i></div>
                             </div>
                             <div class="flex-1 text-right md:text-center">
-                                <h2 class="font-bold uppercase text-gray-600">Bank Lists</h2>
-                                <p class="font-bold text-3xl">{{ bankCounts }}</p>
+                                <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">Bank Lists</h2>
+                                <p class="font-extrabold text-3xl text-brand-950">{{ bankCounts }}</p>
                             </div>
                         </div>
                     </div>
@@ -100,17 +96,18 @@
                 <div class="w-full md:w-1/2 xl:w-1/3 p-6">
                     <!--Metric Card-->
                     <div
-                        class="bg-gradient-to-b from-yellow-200 to-yellow-100 border-b-4 border-yellow-600 rounded-lg shadow-xl p-5">
+                        class="bg-white ring-1 ring-gray-200/80 border-l-4 border-brand-600 rounded-2xl shadow-sm hover:shadow-md transition p-5">
                         <div class="flex flex-row items-center">
                             <div class="flex-shrink pr-4">
-                                <div class="rounded-full p-5 bg-yellow-600">
-                                    </div>
+                                <div class="w-14 h-14 rounded-xl bg-brand-50 ring-1 ring-brand-100 text-brand-700 flex items-center justify-center"><i class="fas fa-bolt fa-lg"></i></div>
                             </div>
                             <div class="flex-1 text-right md:text-center">
-                                <h2 class="font-bold uppercase text-gray-600">Today Recharge</h2>
-                                {{--  <p class="font-bold text-3xl"> Pending: {{ op }} </p>  --}}
+                                <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">Today Recharge</h2>
+                                {{--  <p class="font-extrabold text-3xl text-brand-950"> Pending: {{ op }} </p>  --}}
                                 @each(r in rs)
-                                <p class="font-bold text-xl"> {{ r.status }}: {{ r.total }} </p>                                    
+                                <p class="flex items-center justify-end md:justify-center gap-2 mt-1">
+                                    @!component('pages/components/status_badge', { status: r.status })
+                                <span class="font-extrabold text-xl text-brand-950">{{ r.total }}</span></p>                                    
                                 @end
                             </div>
                         </div>
@@ -139,14 +136,14 @@
                                         "datasets": [{
                                             "label": "Page Impressions",
                                             "data": [10, 20, 30, 40],
-                                            "borderColor": "rgb(255, 99, 132)",
-                                            "backgroundColor": "rgba(255, 99, 132, 0.2)"
+                                            "borderColor": "#0f7f50",
+                                            "backgroundColor": "rgba(15, 127, 80, 0.12)"
                                         }, {
                                             "label": "Adsense Clicks",
                                             "data": [5, 15, 10, 30],
                                             "type": "line",
                                             "fill": false,
-                                            "borderColor": "rgb(54, 162, 235)"
+                                            "borderColor": "#7fd3a9"
                                         }]
                                     },
                                     "options": {
@@ -170,7 +167,7 @@
                     <div class="bg-white border-transparent rounded-lg shadow-xl">
                         <div
                             class="bg-gradient-to-b from-gray-300 to-gray-100 uppercase text-gray-800 border-b-2 border-gray-300 rounded-tl-lg rounded-tr-lg p-2">
-                            <h2 class="font-bold uppercase text-gray-600">Graph</h2>
+                            <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">Graph</h2>
                         </div>
                         <div class="p-5">
                             <canvas id="chartjs-0" class="chartjs" width="undefined" height="undefined"></canvas>
@@ -183,7 +180,7 @@
                                             "label": "Views",
                                             "data": [65, 59, 80, 81, 56, 55, 40],
                                             "fill": false,
-                                            "borderColor": "rgb(75, 192, 192)",
+                                            "borderColor": "#0f7f50",
                                             "lineTension": 0.1
                                         }]
                                     },
@@ -200,7 +197,7 @@
                     <div class="bg-white border-transparent rounded-lg shadow-xl">
                         <div
                             class="bg-gradient-to-b from-gray-300 to-gray-100 uppercase text-gray-800 border-b-2 border-gray-300 rounded-tl-lg rounded-tr-lg p-2">
-                            <h2 class="font-bold uppercase text-gray-600">Graph</h2>
+                            <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">Graph</h2>
                         </div>
                         <div class="p-5">
                             <canvas id="chartjs-1" class="chartjs" width="undefined" height="undefined"></canvas>
@@ -213,8 +210,8 @@
                                             "label": "Likes",
                                             "data": [65, 59, 80, 81, 56, 55, 40],
                                             "fill": false,
-                                            "backgroundColor": ["rgba(255, 99, 132, 0.2)", "rgba(255, 159, 64, 0.2)", "rgba(255, 205, 86, 0.2)", "rgba(75, 192, 192, 0.2)", "rgba(54, 162, 235, 0.2)", "rgba(153, 102, 255, 0.2)", "rgba(201, 203, 207, 0.2)"],
-                                            "borderColor": ["rgb(255, 99, 132)", "rgb(255, 159, 64)", "rgb(255, 205, 86)", "rgb(75, 192, 192)", "rgb(54, 162, 235)", "rgb(153, 102, 255)", "rgb(201, 203, 207)"],
+                                            "backgroundColor": ["rgba(4, 38, 26, 0.18)", "rgba(10, 83, 55, 0.18)", "rgba(11, 104, 67, 0.18)", "rgba(15, 127, 80, 0.18)", "rgba(31, 157, 102, 0.18)", "rgba(71, 185, 133, 0.18)", "rgba(127, 211, 169, 0.18)"],
+                                            "borderColor": ["#04261a", "#0a5337", "#0b6843", "#0f7f50", "#1f9d66", "#47b985", "#7fd3a9"],
                                             "borderWidth": 1
                                         }]
                                     },
@@ -251,7 +248,7 @@
                                         "datasets": [{
                                             "label": "Issues",
                                             "data": [300, 50, 100],
-                                            "backgroundColor": ["rgb(255, 99, 132)", "rgb(54, 162, 235)", "rgb(255, 205, 86)"]
+                                            "backgroundColor": ["#0a5337", "#1f9d66", "#b2e6ca"]
                                         }]
                                     }
                                 });
@@ -266,15 +263,15 @@
                     <div class="bg-white border-transparent rounded-lg shadow-xl">
                         <div
                             class="bg-gradient-to-b from-gray-300 to-gray-100 uppercase text-gray-800 border-b-2 border-gray-300 rounded-tl-lg rounded-tr-lg p-2">
-                            <h2 class="font-bold uppercase text-gray-600">Graph</h2>
+                            <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">Graph</h2>
                         </div>
                         <div class="p-5">
                             <table class="w-full p-5 text-gray-700">
                                 <thead>
                                     <tr>
-                                        <th class="text-left text-blue-900">Name</th>
-                                        <th class="text-left text-blue-900">Side</th>
-                                        <th class="text-left text-blue-900">Role</th>
+                                        <th class="text-left text-brand-900">Name</th>
+                                        <th class="text-left text-brand-900">Side</th>
+                                        <th class="text-left text-brand-900">Role</th>
                                     </tr>
                                 </thead>
 

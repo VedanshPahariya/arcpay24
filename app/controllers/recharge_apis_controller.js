@@ -5,6 +5,18 @@ import db from '@adonisjs/lucid/services/db';
 import Operator from '#models/operator';
 import RechargeApiOperator from '#models/recharge_api_operator';
 import { modifyRechargeApiOperator } from '#validators/recharge_api_operator';
+// ─────────────────────────────────────────────────────────────────────────────
+// CHANGES (Dec 2026) — /admin/apiOperator saves each row without reloading.
+// modifyRechargeApiOperator answers with JSON when the page calls it with
+// fetch() ("Accept: application/json"). A normal form submit still gets a
+// flash message + redirect. Search for "[INSTANT-SAVE]" to find each change.
+// ─────────────────────────────────────────────────────────────────────────────
+// [INSTANT-SAVE] true when the request came from the page's fetch() call.
+const wantsJson = (request) => request.ajax() || String(request.header('accept') || '').includes('application/json');
+// [INSTANT-SAVE] Readable message from a VineJS validation error (or any error).
+const errorMessage = (error) => (error && error.code === 'E_VALIDATION_ERROR' && Array.isArray(error.messages) && error.messages[0]?.message)
+    ? `${error.messages[0].field}: ${error.messages[0].message}`
+    : (error?.message || 'Something went wrong.');
 export default class RechargeApisController {
     async RechargeApiList({ request, view }) {
         const reqData = request.only(['page', 'limit']);
@@ -218,41 +230,61 @@ export default class RechargeApisController {
         }
     }
     async modifyRechargeApiOperator({ request, response, session }) {
+        const json = wantsJson(request);
+        // [INSTANT-SAVE] one reply for both modes; redirect keeps the selected API (?reqId=…)
+        const reply = (ok, message, apiId, extra = {}) => {
+            if (json) {
+                return response.status(ok ? 200 : 422).json({ ok, message, ...extra });
+            }
+            session.flash('notification', { message, type: ok ? 'success' : 'error' });
+            // FIX: the old code passed reqId as a route *param*, which this route doesn't have,
+            // so it was dropped and the page jumped back to the first API.
+            return apiId
+                ? response.redirect().withQs({ reqId: apiId }).toRoute('admin.rechargeApiOperator.get')
+                : response.redirect().toRoute('admin.rechargeApiOperator.get');
+        };
         try {
             const reqData = request.only(['index', 'rechargeApiOperator', 'transcation_rules', 'min', 'max']);
             const payload = await modifyRechargeApiOperator.validate(reqData);
             const { index, rechargeApiOperator, transcation_rules, min, max } = payload;
             const { amount_choices } = request.only(['amount_choices']);
             const apiOperator = await RechargeApiOperator.find(index);
-            if (apiOperator) {
-                apiOperator.operator_code = rechargeApiOperator;
-                apiOperator.transcation_rules = transcation_rules;
-                apiOperator.min_range = Number(min);
-                apiOperator.max_range = Number(max);
-                if (amount_choices) {
-                    apiOperator.amount_accepted = amount_choices;
+            if (!apiOperator) {
+                return reply(false, 'Something wrong', null);
+            }
+            // [INSTANT-SAVE] FIX: min / max must be whole numbers and min can't be above max
+            // (before, "abc" was saved as NaN and min > max blocked every amount).
+            const minNum = Number(min);
+            const maxNum = Number(max);
+            if (!Number.isInteger(minNum) || !Number.isInteger(maxNum) || minNum < 0 || maxNum < 0) {
+                return reply(false, 'Min and max must be whole numbers.', apiOperator.recharge_api);
+            }
+            if (minNum > maxNum) {
+                return reply(false, 'Min amount can not be more than max amount.', apiOperator.recharge_api);
+            }
+            // [INSTANT-SAVE] FIX: "choices" with no amounts would block every recharge amount.
+            const amountsText = [].concat(amount_choices ?? []).join(',').trim();
+            if (transcation_rules === 'choices' && !amountsText.replace(/[ ,]/g, '')) {
+                return reply(false, 'Enter at least one amount for Amount Choices.', apiOperator.recharge_api);
+            }
+            apiOperator.operator_code = rechargeApiOperator;
+            apiOperator.transcation_rules = transcation_rules;
+            apiOperator.min_range = minNum;
+            apiOperator.max_range = maxNum;
+            if (amount_choices) {
+                apiOperator.amount_accepted = amount_choices;
+            }
+            await apiOperator.save();
+            return reply(true, 'Operator Modified', apiOperator.recharge_api, {
+                values: {
+                    rechargeApiOperator: apiOperator.operator_code,
+                    min: String(apiOperator.min_range),
+                    max: String(apiOperator.max_range),
                 }
-                await apiOperator.save();
-                session.flash('notification', {
-                    message: 'Operator Modified',
-                    type: 'success'
-                });
-                return response.redirect().toRoute('admin.rechargeApiOperator.get', { reqId: apiOperator.recharge_api });
-            }
-            else {
-                session.flash('notification', {
-                    message: 'Something wrong',
-                    type: 'error'
-                });
-                return response.redirect().toRoute('admin.rechargeApiOperator.get');
-            }
+            });
         }
         catch (error) {
-            session.flash('notification', {
-                message: error.message,
-                type: 'error'
-            });
-            return response.redirect().toRoute('admin.rechargeApiOperator.get');
+            return reply(false, errorMessage(error), null);
         }
     }
 }

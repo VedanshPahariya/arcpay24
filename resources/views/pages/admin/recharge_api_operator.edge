@@ -17,7 +17,8 @@
                 </label>
                 <div class="w-1/3">
                     <div class="mx-1 px-2 py-1 max-w-full">
-                        <select name="reqId" id="reqId"
+                        {{-- [INSTANT-SAVE] choosing an API swaps in its table (no GET button, no reload) --}}
+                        <select name="reqId" id="reqId" data-live-select="#operator-table-region"
                             class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand-500 focus:border-brand-500 block w-full p-2.5 ">
                             @each(api in apis)
                             @if(api.id == selectedValue)
@@ -29,19 +30,24 @@
                         </select>
                     </div>
                 </div>
-                <div class="bg-brand-500 text-white rounded-lg font-medium text-lg">
-                    <button type="submit" class="mx-1 px-2 py-1">GET</button>
-                </div>
+                {{-- [INSTANT-SAVE] GET button only shows if JavaScript is off --}}
+                <noscript>
+                    <div class="bg-brand-600 text-white rounded-lg font-medium text-lg">
+                        <button type="submit" class="mx-1 px-2 py-1">GET</button>
+                    </div>
+                </noscript>
             </div>
         </form>
         <div class="flex flex-row justify-center items-center">
             <p class="text-gray-500 font-semibold m-2 text-pretty">
-                This page is designed for big screens like laptop and desktop. It may misbehave in small screens.
+                Changes save automatically: options save on click, boxes save when you leave them or press Enter.
+                Best on laptop / desktop screens.
             </p>
             <br>
         </div>
 
-        <div class="relative overflow-x-auto shadow-lg rounded-lg">
+        {{-- [INSTANT-SAVE] region swapped in when another API is chosen --}}
+        <div id="operator-table-region" class="relative overflow-x-auto shadow-lg rounded-lg">
             <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700">
                 <thead class="text-xs text-white uppercase tracking-wide bg-brand-900">
                     <tr>
@@ -74,10 +80,12 @@
                             <u> {{ data.operator_name }} </u>
                         </td>
                         <td class="px-6 py-4 ">
-                            <form action="{{ route('admin.rechargeApiOperator.post') }}" method="post">
+                            {{-- [INSTANT-SAVE] this row saves itself on every change --}}
+                            <form action="{{ route('admin.rechargeApiOperator.post') }}" method="post" data-instant-save
+                                data-save-check="apiOperatorSaveCheck">
                                 {{ csrfField() }}
                                 <div class="flex md:flex-row flex-col justify-center items-center">
-                                    <input type="text" name="index" id="index" value="{{ data.id }}" hidden>
+                                    <input type="hidden" name="index" value="{{ data.id }}">
 
                                     <div class="flex flex-col justify-center items-center">
                                         <div class="my-5 flex flex-col justify-center items-center">
@@ -88,13 +96,13 @@
                                                 <ul class="grid w-full gap-6 md:grid-cols-2">
                                                     <li>
                                                         @if(data.transcation_rules === 'range' )
-                                                        <input type="radio" id="range" name="transcation_rules"
+                                                        <input type="radio" id="range-{{ data.id }}" name="transcation_rules"
                                                             value="range" class="hidden peer" checked required />
                                                         @else
-                                                        <input type="radio" id="range" name="transcation_rules"
+                                                        <input type="radio" id="range-{{ data.id }}" name="transcation_rules"
                                                             value="range" class="hidden peer" required />
                                                         @endif
-                                                        <label for="range"
+                                                        <label for="range-{{ data.id }}"
                                                             class="inline-flex items-center justify-between w-full p-5 text-gray-500 bg-white border border-gray-200 rounded-lg cursor-pointer dark:hover:text-gray-300 dark:border-gray-700 dark:peer-checked:text-brand-600 peer-checked:border-brand-600 peer-checked:text-brand-600 hover:text-gray-600 hover:bg-brand-50 dark:text-gray-400 dark:bg-gray-800 dark:hover:bg-gray-700">
                                                             <div class="block">
                                                                 <div class="w-full text-lg font-semibold">Amount Range
@@ -107,13 +115,13 @@
                                                     </li>
                                                     <li>
                                                         @if(data.transcation_rules === 'choices' )
-                                                        <input type="radio" id="choices" name="transcation_rules"
+                                                        <input type="radio" id="choices-{{ data.id }}" name="transcation_rules"
                                                             value="choices" class="hidden peer" checked />
                                                         @else
-                                                        <input type="radio" id="choices" name="transcation_rules"
+                                                        <input type="radio" id="choices-{{ data.id }}" name="transcation_rules"
                                                             value="choices" class="hidden peer" />
                                                         @endif
-                                                        <label for="choices"
+                                                        <label for="choices-{{ data.id }}"
                                                             class="inline-flex items-center justify-between w-full p-5 text-gray-500 bg-white border border-gray-200 rounded-lg cursor-pointer dark:hover:text-gray-300 dark:border-gray-700 dark:peer-checked:text-brand-600 peer-checked:border-brand-600 peer-checked:text-brand-600 hover:text-gray-600 hover:bg-brand-50 dark:text-gray-400 dark:bg-gray-800 dark:hover:bg-gray-700">
                                                             <div class="block">
                                                                 <div class="w-full text-lg font-semibold">Amount Choices
@@ -135,19 +143,19 @@
                                             <div
                                                 class="flex w-3/5 pb-2 flex-col sm:flex-row justify-around bg-brand-300 rounded-lg">
                                                 <div class="p-3 m-1 mx-2">
-                                                    <label for="name" class="block mb-3 text-sm font-medium text-black">
+                                                    <label for="min-{{ data.id }}" class="block mb-3 text-sm font-medium text-black">
                                                         Enter min amount
                                                     </label>
-                                                    <input type="tel" id="min" name="min" value="{{ data.min_range }}"
+                                                    <input type="tel" id="min-{{ data.id }}" name="min" value="{{ data.min_range }}"
                                                         class="block w-full px-4 py-2 text-gray-700 focus:text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
                                                         maxlength="10" minlength="1" pattern="[0-9]*"
                                                         inputmode="numeric" required>
                                                 </div>
                                                 <div class="p-3 m-1 mx-2 ">
-                                                    <label for="name" class="block mb-3 text-sm font-medium text-black">
+                                                    <label for="max-{{ data.id }}" class="block mb-3 text-sm font-medium text-black">
                                                         Enter max amount
                                                     </label>
-                                                    <input type="tel" id="max" name="max" value="{{ data.max_range }}"
+                                                    <input type="tel" id="max-{{ data.id }}" name="max" value="{{ data.max_range }}"
                                                         class="block w-full px-4 py-2 text-gray-700 focus:text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
                                                         maxlength="10" minlength="1" pattern="[0-9]*"
                                                         inputmode="numeric" required>
@@ -161,19 +169,19 @@
                                             </p>
                                             <div class="flex w-full pb-2 rounded-lg bg-brand-50 ring-1 ring-brand-100 flex-row">
                                                 <div class="p-3 w-full m-1 mx-2">
-                                                    <label for="name" class="block mb-3 text-sm font-medium text-black">
+                                                    <label for="amount-choices-{{ data.id }}" class="block mb-3 text-sm font-medium text-black">
                                                         Enter amount choices, comma seperated
                                                     </label>
                                                     @if(data.amount_accepted !==null)
-                                                    <input type="tel" id="amount_choices" name="amount_choices[]"
+                                                    <input type="tel" id="amount-choices-{{ data.id }}" name="amount_choices[]"
                                                         value="{{ data.amount_accepted }}"
-                                                        class="block w-full bg-brand-500 py-2 text-gray-700 focus:text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                                        class="block w-full bg-white px-4 py-2 text-gray-700 focus:text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
                                                         maxlength="1000" minlength="1" pattern="[0-9, ]*"
                                                         inputmode="numeric" />
                                                     @else
-                                                    <input type="tel" id="amount_choices" name="amount_choices[]"
+                                                    <input type="tel" id="amount-choices-{{ data.id }}" name="amount_choices[]"
                                                         placeholder="Enter amount choices"
-                                                        class="block w-full bg-brand-500 py-2 text-gray-700 focus:text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
+                                                        class="block w-full bg-white px-4 py-2 text-gray-700 focus:text-brand-600 duration-200 border rounded-lg appearance-none bg-chalk border-zinc-300 placeholder-zinc-300 focus:border-zinc-300 focus:outline-none focus:ring-zinc-300 sm:text-sm"
                                                         maxlength="1000" minlength="1" pattern="[0-9, ]*"
                                                         inputmode="numeric" />
                                                     @endif
@@ -182,28 +190,16 @@
                                         </div>
 
                                         <div class="w-7/12 my-2 items-center ">
-                                            <label for="opCode" class="block mb-1 font-bold ml-2 text-lg text-gray-500">
+                                            <label for="op-code-{{ data.id }}" class="block mb-1 font-bold ml-2 text-lg text-gray-500">
                                                 Enter Operator Code
                                             </label>
-                                            <input type="text" id="rechargeApiOperator" name="rechargeApiOperator"
+                                            <input type="text" id="op-code-{{ data.id }}" name="rechargeApiOperator"
                                                 class="w-full rounded-lg border-gray-300 bg-white p-4 pe-12 text-sm shadow-md focus:ring-gray-600 focus:border-gray-600"
                                                 value="{{ data.operator_code }}" required />
                                         </div>
-                                        <div class="flex flex-row h-10 w-full justify-end items-center">
-                                            <button class="relative inline-block text-lg group">
-                                                <span
-                                                    class="relative z-10 block px-5 py-3 overflow-hidden font-medium leading-tight text-brand-600 transition-colors duration-300 ease-out border-2 border-brand-800 rounded-lg group-hover:text-white">
-                                                    <span
-                                                        class="absolute inset-0 w-full h-full px-5 py-3 rounded-lg bg-gray-50"></span>
-                                                    <span
-                                                        class="absolute left-0 w-48 h-48 -ml-2 transition-all duration-300 origin-top-right -rotate-90 -translate-x-full translate-y-12 bg-brand-700 group-hover:-rotate-180 ease"></span>
-                                                    <span class="relative">Submit</span>
-                                                </span>
-                                                <span
-                                                    class="absolute bottom-0 right-0 w-full h-12 -mb-1 -mr-1 transition-all duration-200 ease-linear bg-brand-700 rounded-lg group-hover:mb-0 group-hover:mr-0"
-                                                    data-rounded="rounded-lg">
-                                                </span>
-                                            </button>
+                                        {{-- [INSTANT-SAVE] Submit button replaced by a live save status --}}
+                                        <div class="flex flex-row h-8 w-full justify-end items-center pr-2">
+                                            <span data-save-status class="text-xs font-semibold text-gray-500"></span>
                                         </div>
                                     </div>
                                 </div>
@@ -222,6 +218,19 @@
 
 
 
+<script>
+    // [INSTANT-SAVE] "Amount Choices" with an empty amount box would accept NO amounts,
+    // so wait until amounts are typed in (then the row saves by itself).
+    function apiOperatorSaveCheck(form) {
+        const rule = form.querySelector('input[name="transcation_rules"]:checked');
+        const amounts = form.querySelector('input[name="amount_choices[]"]');
+        if (rule && rule.value === 'choices' && amounts && !amounts.value.trim()) {
+            return 'Enter the amount choices — this row saves once they are filled in.';
+        }
+        return '';
+    }
+</script>
+@include('pages/components/instant_save')
 <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
 <script src="//unpkg.com/alpinejs" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.bundle.min.js"

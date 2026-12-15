@@ -1,0 +1,171 @@
+{{-- ═══════════════════════════════════════════════════════════════════════════
+     ArcPay24 instant save (Dec 2026) — no page reloads for simple admin edits.
+     Plain JavaScript, no Alpine needed. Include once near the end of a page:
+         @include('pages/components/instant_save')
+
+     1) A form with  data-instant-save  saves itself:
+          • radio / checkbox / select  → saves on click
+          • text boxes                 → saves when you leave the box or press Enter
+        It posts the SAME fields to the SAME URL as a normal submit (with the
+        page's _csrf token), adding "Accept: application/json".
+        If the server says no, the form goes back to its last saved values.
+        Optional inside the form:  <span data-save-status></span>  (Saving… / Saved ✓)
+        Optional on the form:      data-save-check="fnName" — fn(form) returns a message
+                                   to wait (nothing is sent), or '' to save.
+
+     2) A <select data-live-select="#region"> swaps in just #region from the same
+        page for the chosen value (?name=value) instead of reloading.
+        If anything goes wrong it falls back to a normal page load.
+     ═══════════════════════════════════════════════════════════════════════════ --}}
+<div id="instant-save-toast" role="status" aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl px-4 py-3 text-sm font-semibold shadow-lg ring-1"></div>
+
+<script>
+(function () {
+    if (window.__instantSaveReady) return;
+    window.__instantSaveReady = true;
+
+    let toastTimer = null;
+    function notify(message, ok) {
+        const t = document.getElementById('instant-save-toast');
+        if (!t) return;
+        t.textContent = message;
+        t.className = 'fixed bottom-5 right-5 z-50 max-w-sm rounded-xl px-4 py-3 text-sm font-semibold shadow-lg ring-1 '
+            + (ok ? 'bg-brand-50 text-brand-800 ring-brand-200' : 'bg-red-50 text-red-700 ring-red-200');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.add('hidden'), ok ? 2500 : 6000);
+    }
+    window.instantSaveNotify = notify;
+
+    // Remember / restore what the server has saved, so a failed save never leaves wrong values on screen.
+    function snapshot(form) {
+        return [...form.elements].filter(el => el.name).map(el => ({
+            el, value: el.value, checked: el.checked,
+        }));
+    }
+    function restore(saved) {
+        saved.forEach(s => {
+            if (s.el.type === 'radio' || s.el.type === 'checkbox') s.el.checked = s.checked;
+            else s.el.value = s.value;
+        });
+    }
+    function setStatus(form, text, tone) {
+        const s = form.querySelector('[data-save-status]');
+        if (!s) return;
+        s.textContent = text;
+        s.className = 'text-xs font-semibold ' + (tone === 'ok' ? 'text-brand-700' : tone === 'err' ? 'text-red-600' : tone === 'wait' ? 'text-amber-700' : 'text-gray-500');
+    }
+
+    async function save(form) {
+        if (form.__saving) { form.__again = true; return; }
+        if (!form.__saved) form.__saved = snapshot(form);
+        // Browser checks first (required, pattern, …) — same rules as the old Submit button.
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+        // Optional page rule: data-save-check="fnName" → fn(form) returns '' (ok) or a message (wait, don't save yet)
+        const check = form.dataset.saveCheck && window[form.dataset.saveCheck];
+        const waitMsg = typeof check === 'function' ? check(form) : '';
+        if (waitMsg) {
+            setStatus(form, waitMsg, 'wait');
+            return;
+        }
+        form.__saving = true;
+        form.setAttribute('aria-busy', 'true');
+        setStatus(form, 'Saving…');
+        let res;
+        try {
+            const r = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                },
+                body: new URLSearchParams(new FormData(form)),
+                credentials: 'same-origin',
+            });
+            const type = r.headers.get('content-type') || '';
+            res = type.includes('application/json')
+                ? await r.json()
+                : { ok: false, message: 'Session expired. Please reload the page and sign in again.' };
+        } catch (e) {
+            res = { ok: false, message: 'Network error. Please check your connection and try again.' };
+        }
+        form.__saving = false;
+        form.removeAttribute('aria-busy');
+        if (res.ok) {
+            // Show exactly what the server stored (e.g. trimmed / rounded values)
+            if (res.values) {
+                Object.entries(res.values).forEach(([name, value]) => {
+                    const el = form.elements[name];
+                    if (el && el.type !== 'radio' && value !== null && value !== undefined) el.value = value;
+                });
+            }
+            form.__saved = snapshot(form);
+            setStatus(form, 'Saved ✓', 'ok');
+            setTimeout(() => setStatus(form, ''), 2500);
+        } else {
+            restore(form.__saved);
+            setStatus(form, 'Not saved', 'err');
+        }
+        notify(res.message || (res.ok ? 'Saved.' : 'Something went wrong.'), !!res.ok);
+        if (form.__again) { form.__again = false; save(form); }
+    }
+
+    const isText = el => el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !['radio', 'checkbox', 'hidden', 'submit', 'button'].includes(el.type)));
+
+    // Remember saved values the first time someone touches a form
+    document.addEventListener('focusin', e => {
+        const form = e.target.closest && e.target.closest('form[data-instant-save]');
+        if (form && !form.__saved) form.__saved = snapshot(form);
+    });
+    document.addEventListener('pointerdown', e => {
+        const form = e.target.closest && e.target.closest('form[data-instant-save]');
+        if (form && !form.__saved) form.__saved = snapshot(form);
+    }, true);
+
+    // Any change inside an instant-save form → save the whole form
+    document.addEventListener('change', e => {
+        const form = e.target.form;
+        if (!form || !form.hasAttribute('data-instant-save')) return;
+        save(form);
+    });
+    // Enter in a text box: leave the box (which fires "change" once), never a full submit
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' || !isText(e.target)) return;
+        const form = e.target.form;
+        if (!form || !form.hasAttribute('data-instant-save')) return;
+        e.preventDefault();
+        e.target.blur();
+    });
+    document.addEventListener('submit', e => {
+        if (!e.target.hasAttribute('data-instant-save')) return;
+        e.preventDefault();
+        save(e.target);
+    });
+
+    // Dropdown that swaps in part of the page instead of reloading
+    document.addEventListener('change', async e => {
+        const select = e.target;
+        if (!select.matches || !select.matches('select[data-live-select]')) return;
+        const region = document.querySelector(select.dataset.liveSelect);
+        const url = new URL(window.location.href);
+        url.searchParams.set(select.name, select.value);
+        if (!region) { window.location.href = url.toString(); return; }
+        region.style.opacity = '0.5';
+        region.setAttribute('aria-busy', 'true');
+        try {
+            const r = await fetch(url.toString(), { headers: { 'Accept': 'text/html' }, credentials: 'same-origin' });
+            const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+            const fresh = doc.querySelector(select.dataset.liveSelect);
+            if (!r.ok || !fresh) throw new Error('region not found');
+            region.replaceWith(fresh);
+            history.replaceState(null, '', url.toString());
+        } catch (err) {
+            window.location.href = url.toString(); // safe fallback: normal page load
+        }
+    });
+})();
+</script>

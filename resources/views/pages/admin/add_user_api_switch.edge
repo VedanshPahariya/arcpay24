@@ -34,13 +34,15 @@
             <div class="flex justify-between flex-row p-1 m-1 h-full w-full">
                 <p class="text-xl order-1 font-bold text-gray-800 dark:text-white mr-3">Current api switch: </p>
                 <p class="text-xl left-0 order-last font-bold text-brand-600 dark:text-white ml-3">
-                    <u>{{ data.userApiSwitchChoices }}</u>
+                    {{-- [API-SWITCH] id lets the page update this value after an instant save --}}
+                    <u id="current-api-switch">{{ data.userApiSwitchChoices }}</u>
                 </p>
             </div>
             <div class="flex justify-between flex-row p-1 m-1 h-full w-full">
                 <p class="text-xl order-1 font-bold text-gray-800 dark:text-white mr-3">User wise api switch: </p>
                 <p class="text-xl left-0 order-last font-bold text-brand-800 ml-3">
-                    <u>{{ data.userWiseApiName ? data.userWiseApiName : "Api not found." }}</u>
+                    {{-- [API-SWITCH] id lets the page update this value after an instant save --}}
+                    <u id="current-user-wise-api">{{ data.userWiseApiName ? data.userWiseApiName : "Api not found." }}</u>
                 </p>
             </div>
         </div>
@@ -174,7 +176,9 @@
                 </p>
             </div>
             <div class="w-full flex flex-col justify-center items-center">
-                <form action="{{ route('admin.user.api.user_switch_rules') }}" method="post">
+                {{-- [API-SWITCH] Saves as soon as an option is clicked (no page reload). --}}
+                <form action="{{ route('admin.user.api.user_switch_rules') }}" method="post"
+                    x-data="apiSwitchSaver()" x-init="setup($el)" @change="save($event)" @submit.prevent>
                     {{ csrfField() }}
                     <div class="my-3">
 
@@ -281,11 +285,11 @@
                         </div>
 
 
-                        <div class="flex flex-row items-center justify-end">
-                            <button type="submit"
-                                class="text-brand-600 mr-5 hover:text-white border border-brand-700 hover:bg-brand-500 focus:ring-4 focus:outline-none focus:ring-brand-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center me-2 mb-2">
-                                Submit
-                            </button>
+                        {{-- [API-SWITCH] Submit button replaced by a live save status --}}
+                        <div class="flex flex-row items-center justify-center h-6 text-sm font-medium">
+                            <span x-show="saving" class="text-gray-500">Saving…</span>
+                            <span x-show="!saving && savedText" x-text="savedText" class="text-brand-700"></span>
+                            <span x-show="!saving && !savedText" class="text-gray-400">Click an option to save it.</span>
                         </div>
 
                     </div>
@@ -301,7 +305,8 @@
                 </p>
             </div>
             <div class="w-full flex flex-col justify-center items-center" x-data="dataHandler()">
-                <form action="{{ route('admin.user.api.user_wise') }}" method="post">
+                {{-- [API-SWITCH] Saves as soon as an API is clicked (no page reload). --}}
+                <form action="{{ route('admin.user.api.user_wise') }}" method="post" x-ref="userWiseForm" @submit.prevent>
                     {{ csrfField() }}
                     <div class="my-3">
 
@@ -334,11 +339,12 @@
                                 <div>
                                     <!-- Display API details here -->
                                     <div class="flex items-center">
-                                        <input :id="'user-wise-api' + api.name" type="radio" :value="api.id"
-                                            name="userWiseApi"
+                                        <input :id="'user-wise-api-' + api.id" type="radio" :value="api.id"
+                                            name="userWiseApi" :disabled="saving"
+                                            @change="saveApi(api, $refs.userWiseForm)"
                                             class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
-                                            x-bind:checked="api.name === '{{ data.userWiseApiName }}'">
-                                        <label :for="'user-wise-api' + api.name" x-text="api.name"
+                                            x-bind:checked="Number(api.id) === currentId">
+                                        <label :for="'user-wise-api-' + api.id" x-text="api.name"
                                             class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                                         </label>
                                     </div>
@@ -357,11 +363,11 @@
                     </div>
 
 
-                    <div class="flex flex-row items-center justify-end">
-                        <button type="submit" x-show="!load"
-                            class="text-brand-600 mr-5 hover:text-white border border-brand-700 hover:bg-brand-500 focus:ring-4 focus:outline-none focus:ring-brand-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center me-2 mb-2">
-                            Submit
-                        </button>
+                    {{-- [API-SWITCH] Submit button replaced by a live save status --}}
+                    <div class="flex flex-row items-center justify-center h-6 text-sm font-medium" x-show="!load">
+                        <span x-show="saving" class="text-gray-500">Saving…</span>
+                        <span x-show="!saving && savedText" x-text="savedText" class="text-brand-700"></span>
+                        <span x-show="!saving && !savedText" class="text-gray-400">Click an API to save it.</span>
                     </div>
 
             </div>
@@ -392,7 +398,7 @@
                         <label for="countries" class="block mb-2 text-sm font-medium text-gray-600 dark:text-white">
                             Select an operator
                         </label>
-                        <select id="operators" name="operators" @change="fetchSwitches($event)"
+                        <select id="operators" name="operators" @change="fetchSwitches($event.target.value)"
                             class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-brand-500 focus:border-brand-500 sm:text-sm rounded-md">
                             <option value="" disabled selected>Select an item</option>
                             <template x-for="op in operators" :key="op.id">
@@ -449,7 +455,8 @@
                                     </button>
 
                                 </div>
-                                <form x-ref="form" @submit="document.querySelector('input[name=opId]').value = opId"
+                                {{-- [API-SWITCH] Adds the ticked APIs without reloading, then refreshes the list --}}
+                                <form x-ref="form" @submit.prevent="addApis($el)"
                                     action="{{ route('admin.user.api.user_switch') }}" method="post">
                                     {{ csrfField() }}
 
@@ -477,10 +484,10 @@
                                                 <template x-for="a in apis" :key="a.id">
                                                     <div
                                                         class="flex m-2 w-40 items-center ps-4 border border-gray-200 rounded dark:border-gray-700">
-                                                        <input id="bordered-checkbox-'a.id'" type="checkbox"
+                                                        <input :id="'add-api-' + a.id" type="checkbox"
                                                             :value="a.id" name="userSwitchGroup"
                                                             class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 rounded focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                                                        <label for="bordered-checkbox-1" x-text="a.name"
+                                                        <label :for="'add-api-' + a.id" x-text="a.name"
                                                             class="w-full py-4 ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                                                         </label>
                                                     </div>
@@ -502,9 +509,9 @@
                                             class="cursor-pointer whitespace-nowrap rounded-xl px-4 py-2 text-center text-sm font-medium tracking-wide text-slate-700 transition hover:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:opacity-100 active:outline-offset-0 dark:text-slate-300 dark:focus-visible:outline-brand-600">
                                             Cancel
                                         </button>
-                                        <button @click="closeModals(); show();" type="submit"
+                                        <button type="submit" :disabled="adding" :class="adding && 'opacity-60 cursor-wait'"
                                             class="cursor-pointer whitespace-nowrap rounded-xl bg-brand-700 px-4 py-2 text-center text-sm font-medium tracking-wide text-slate-100 transition hover:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 active:opacity-100 active:outline-offset-0 dark:bg-brand-600 dark:text-white dark:focus-visible:outline-brand-600">
-                                            Add
+                                            <span x-text="adding ? 'Adding…' : 'Add'"></span>
                                         </button>
                                     </div>
                                 </form>
@@ -515,83 +522,64 @@
                     <div class="w-full overflow-x-auto flex flex-col my-3 mb-3 justify-center items-center"
                         x-show="!spinner">
 
+                        {{-- [API-SWITCH] Each row saves on its own: no Edit tick, no sync button, no page reload.
+                             Blocked / Not blocked → saves on click
+                             Priority (100–999)    → saves when you leave the box or press Enter
+                             Delete                → asks first, then removes the row --}}
+                        <template x-if="opChoose && switches.length === 0">
+                            <p class="my-4 text-sm font-medium text-gray-500">No APIs added for this operator yet. Use "Add apis".</p>
+                        </template>
                         <template x-for="a in switches" :key="a.id">
-                            <form action="{{ route('admin.user.api.user_switch_group') }}" method="post">
-                                {{ csrfField() }}
-                                <input type="hidden" name="reqId" value="{{ data.reId }}">
-                                <input type="hidden" name="index" value="{{ data.index }}">
-                                <input type="hidden" name="rechargeApi" :value="a.rechargeApiId">
-                                <div
-                                    class="flex flex-col border border-gray-400 rounded-lg m-1  px-2 py-2 justify-center items-center">
+                            <div class="w-full flex flex-col border rounded-lg m-1 px-2 py-2 justify-center items-center transition"
+                                :class="a._saving ? 'border-brand-300 bg-brand-50/50' : 'border-gray-300'">
 
-                                    <div
-                                        class="flex justify-between gap-4 items-center flex-col sm:flex-row p-3 h-full w-full">
-                                        <p class="px-2 w-24 order-1 mr-0 ms-2 text-md font-medium text-brand-700"
-                                            x-text="a.recharge_api.name"></p>
+                                <div class="flex justify-between gap-4 items-center flex-col sm:flex-row p-3 h-full w-full">
+                                    <p class="px-2 w-32 order-1 mr-0 ms-2 text-md font-semibold text-brand-800"
+                                        x-text="a.recharge_api ? a.recharge_api.name : ('API #' + a.rechargeApiId)"></p>
 
-                                        <div
-                                            class="flex flex-col hover:shadow-lg hover:border-black order-2 ml-0 items-center border rounded-lg bg-gray-100 p-3">
-                                            <p class="text-pretty m-1 font-semibold text-md text-gray-600">Api Status
-                                            </p>
-                                            <div class="flex flex-wrap">
-                                                <div class="flex items-center me-4">
-                                                    <input id="red-radio" type="radio" value="false" name="blocked"
-                                                        :checked="a.operatorBlocked === 1"
-                                                        class="w-4 h-4 text-red-600 bg-white border-gray-400 focus:ring-red-500 dark:focus:ring-red-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                                                    <label for="red-radio"
-                                                        class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">Blocked</label>
-                                                </div>
-                                                <div class="flex items-center me-4">
-                                                    <input id="green-radio" type="radio" value="true" name="blocked"
-                                                        :checked="a.operatorBlocked === 0"
-                                                        class="w-4 h-4 text-brand-600 bg-white border-gray-400 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                                                    <label for="green-radio"
-                                                        class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">Not
-                                                        blocked</label>
-                                                </div>
+                                    <div class="flex flex-col order-2 ml-0 items-center border rounded-lg bg-gray-50 p-3">
+                                        <p class="text-pretty m-1 font-semibold text-md text-gray-600">Api Status</p>
+                                        <div class="flex flex-wrap">
+                                            <div class="flex items-center me-4">
+                                                <input :id="'blocked-' + a.id" type="radio" value="false"
+                                                    :name="'blocked-' + a.id" :checked="a.operatorBlocked === 1"
+                                                    :disabled="a._saving" @change="saveRow(a, { blocked: 'false' })"
+                                                    class="w-4 h-4 accent-red-600 text-red-600 bg-white border-gray-400 focus:ring-red-500 focus:ring-2">
+                                                <label :for="'blocked-' + a.id"
+                                                    class="ms-2 text-sm font-medium text-gray-900">Blocked</label>
+                                            </div>
+                                            <div class="flex items-center me-4">
+                                                <input :id="'not-blocked-' + a.id" type="radio" value="true"
+                                                    :name="'blocked-' + a.id" :checked="a.operatorBlocked === 0"
+                                                    :disabled="a._saving" @change="saveRow(a, { blocked: 'true' })"
+                                                    class="w-4 h-4 text-brand-600 bg-white border-gray-400 focus:ring-brand-500 focus:ring-2">
+                                                <label :for="'not-blocked-' + a.id"
+                                                    class="ms-2 text-sm font-medium text-gray-900">Not blocked</label>
                                             </div>
                                         </div>
-
-                                        <input type="hidden" name="switchGroupInfo" :value="a.id">
-
-                                        <div
-                                            class="flex order-3 items-center hover:shadow-lg border rounded-lg hover:border-black">
-                                            <input
-                                                class="px-2 w-20 py-2 rounded-lg font-medium bg-gray-100 border border-gray-200 placeholder-gray-500 text-sm focus:outline-none focus:border-gray-400 focus:bg-white"
-                                                type="tel" :id="'phone-' + a.id + a.recharge_api.id" name="priority"
-                                                :value="a.priorityNumber" maxlength="3" minlength="3" pattern="[0-9]*"
-                                                inputmode="numeric" required />
-                                        </div>
-
-                                        <div class="flex order-4 items-center">
-                                            <input :id="'default-edit-' + a.id + a.recharge_api.id" type="checkbox"
-                                                value="true" name="edit"
-                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 rounded focus:ring-brand-500 focus:ring-2">
-                                            <label for="default-checkbox"
-                                                class="ms-2 text-md font-medium text-gray-700 dark:text-gray-300">
-                                                Edit
-                                            </label>
-                                        </div>
-
-                                        <div class="flex order-5 items-center">
-                                            <input :id="'default-delete-' + a.id + a.recharge_api.id" type="checkbox"
-                                                value="true" name="delete"
-                                                class="w-4 h-4 text-red-500 bg-gray-100 border-gray-300 rounded focus:ring-red-400 focus:ring-2">
-                                            <label for="default-checkbox"
-                                                class="ms-2 text-md font-medium text-gray-700 dark:text-gray-300">
-                                                Delete
-                                            </label>
-                                        </div>
-
-                                        <button type="submit" onsubmit=show() class="px-5 order-6 py-2.5 text-center me-2 mb-2">
-                                            <img width="60" height="60"
-                                                src="https://img.icons8.com/bubbles/60/connection-sync.png"
-                                                alt="connection-sync" />
-                                        </button>
                                     </div>
 
+                                    <div class="flex flex-col order-3 items-center">
+                                        <label :for="'priority-' + a.id" class="mb-1 text-xs font-semibold text-gray-500">Priority</label>
+                                        <input :id="'priority-' + a.id"
+                                            class="px-2 w-20 py-2 rounded-lg font-medium bg-white border border-gray-300 text-sm text-center focus:outline-none"
+                                            type="tel" :value="a.priorityNumber" maxlength="3" pattern="[0-9]*"
+                                            inputmode="numeric" :disabled="a._saving"
+                                            @keydown.enter.prevent="$event.target.blur()"
+                                            @change="savePriority(a, $event.target)" />
+                                    </div>
+
+                                    <div class="order-4 w-20 text-center text-xs font-medium">
+                                        <span x-show="a._saving" class="text-gray-500">Saving…</span>
+                                        <span x-show="!a._saving && a._saved" class="text-brand-700">Saved ✓</span>
+                                    </div>
+
+                                    <button type="button" @click="deleteRow(a)" :disabled="a._saving"
+                                        class="order-5 px-4 py-2 rounded-lg text-sm font-semibold text-red-700 ring-1 ring-inset ring-red-200 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300">
+                                        Delete
+                                    </button>
                                 </div>
-                            </form>
+                            </div>
                         </template>
 
                     </div>
@@ -618,32 +606,167 @@
 
 <div class="h-2"></div>
 
+{{-- [API-SWITCH] Small toast for instant-save results (bottom-right) --}}
+<div id="api-switch-toast" role="status" aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl px-4 py-3 text-sm font-semibold shadow-lg ring-1"></div>
+
 <script>
+    // ─────────────────────────────────────────────────────────────────────
+    // [API-SWITCH] Instant save helpers (Dec 2026).
+    // Requests are sent exactly like the old forms (same URLs, same field
+    // names, url-encoded, with the page's _csrf token) plus
+    // "Accept: application/json" so the server answers with JSON instead of
+    // reloading the page.
+    // ─────────────────────────────────────────────────────────────────────
+    const API_SWITCH = {
+        reqId: '{{ data.reId }}',
+        index: '{{ data.index }}',
+        urls: {
+            switchRules: "{{ route('admin.user.api.user_switch_rules') }}",
+            userWise: "{{ route('admin.user.api.user_wise') }}",
+            addGroup: "{{ route('admin.user.api.user_switch') }}",
+            editGroup: "{{ route('admin.user.api.user_switch_group') }}",
+            data: "{{ route('admin.user.api.data') }}",
+            switchInfo: "{{ route('admin.user.api.switch-group') }}",
+        },
+    };
+
+    function csrfToken() {
+        const el = document.querySelector('input[name="_csrf"]');
+        return el ? el.value : '';
+    }
+
+    // POST like a normal form, but get JSON back. Always resolves to { ok, message, ... }.
+    async function postSwitch(url, fields) {
+        const body = new URLSearchParams();
+        body.append('_csrf', csrfToken());
+        body.append('reqId', API_SWITCH.reqId);
+        body.append('index', API_SWITCH.index);
+        for (const [key, value] of (fields instanceof URLSearchParams ? fields.entries() : Object.entries(fields))) {
+            if (key === '_csrf' || key === 'reqId' || key === 'index') continue;
+            if (Array.isArray(value)) value.forEach(v => body.append(key, v));
+            else body.append(key, value);
+        }
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                },
+                body,
+                credentials: 'same-origin',
+            });
+            const type = res.headers.get('content-type') || '';
+            if (!type.includes('application/json')) {
+                // e.g. logged out or CSRF expired → the server sent an HTML page instead
+                return { ok: false, message: 'Session expired. Please reload the page and sign in again.' };
+            }
+            const json = await res.json();
+            return { ok: !!json.ok, message: json.message || (json.ok ? 'Saved.' : 'Something went wrong.'), ...json };
+        } catch (e) {
+            return { ok: false, message: 'Network error. Please check your connection and try again.' };
+        }
+    }
+
+    let toastTimer = null;
+    function notify(message, ok) {
+        const t = document.getElementById('api-switch-toast');
+        if (!t) return;
+        t.textContent = message;
+        t.className = 'fixed bottom-5 right-5 z-50 max-w-sm rounded-xl px-4 py-3 text-sm font-semibold shadow-lg ring-1 '
+            + (ok ? 'bg-brand-50 text-brand-800 ring-brand-200' : 'bg-red-50 text-red-700 ring-red-200');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.add('hidden'), ok ? 2500 : 6000);
+    }
+
+    // "User api switch" section
+    function apiSwitchSaver() {
+        return {
+            saving: false,
+            savedText: '',
+            current: null,
+            setup(form) {
+                const checked = form.querySelector('input[name="userApiSwitch"]:checked');
+                this.current = checked ? checked.value : null;
+            },
+            async save(event) {
+                const input = event.target;
+                if (input.name !== 'userApiSwitch' || this.saving) return;
+                const previous = this.current;
+                this.saving = true;
+                this.savedText = '';
+                const res = await postSwitch(API_SWITCH.urls.switchRules, { userApiSwitch: input.value });
+                this.saving = false;
+                if (res.ok) {
+                    this.current = input.value;
+                    this.savedText = 'Saved ✓';
+                    const label = document.getElementById('current-api-switch');
+                    if (label) label.textContent = input.value;
+                } else {
+                    // put the radio back to what is really saved
+                    const back = previous && input.form.querySelector('input[name="userApiSwitch"][value="' + previous + '"]');
+                    if (back) back.checked = true; else input.checked = false;
+                }
+                notify(res.message, res.ok);
+            },
+        }
+    }
+
+    // "User wise api" section
     function dataHandler() {
         return {
             load: true,
             apis: [],
             rec: false,
             loading: null,
+            saving: false,
+            savedText: '',
+            // matched by id (a name with an apostrophe would not survive HTML escaping)
+            currentId: Number('{{ data.userWiseApiId || 0 }}') || null,
             fetchData() {
                 this.loading = true;
-                fetch("{{ route('admin.user.api.data')}}{{ '?rec=true' }}")
+                fetch(API_SWITCH.urls.data + '?rec=true', { headers: { 'Accept': 'application/json' } })
                     .then(response => response.json())
                     .then(data => {
                         this.apis = data.apis || [];
-                        rec = true;
+                        this.rec = true;
                         this.loading = false;
                         this.load = false;
                     })
                     .catch(error => {
                         console.error('Error fetching data: ', error);
-                        this.loading = true;
+                        this.loading = false;
+                        notify('Could not load APIs. Please try again.', false);
                     })
-            }
+            },
+            async saveApi(api, form) {
+                if (this.saving) return;
+                api = { ...api, id: Number(api.id) };
+                const previousId = this.currentId;
+                this.saving = true;
+                this.savedText = '';
+                const res = await postSwitch(API_SWITCH.urls.userWise, { userWiseApi: api.id });
+                this.saving = false;
+                if (res.ok) {
+                    this.currentId = api.id;
+                    this.savedText = 'Saved ✓';
+                    const label = document.getElementById('current-user-wise-api');
+                    if (label) label.textContent = (res.api && res.api.name) || api.name;
+                } else {
+                    // put the radio back to what is really saved
+                    this.currentId = null;
+                    this.$nextTick(() => { this.currentId = previousId; });
+                    const picked = form && form.querySelector('input[name="userWiseApi"][value="' + api.id + '"]');
+                    if (picked && previousId !== api.id) picked.checked = false;
+                }
+                notify(res.message, res.ok);
+            },
         }
     }
 
-
+    // "Multiple APIs" section
     function rechargeAPIsHandler() {
         return {
             loadButton: true,
@@ -655,10 +778,11 @@
             opChoose: null,
             modalIsOpen: false,
             showLoader: null,
+            adding: false,
             opId: null,
             fetchOperators() {
                 this.spinner = true;
-                fetch("{{ route('admin.user.api.data')}}{{ '?op=true' }}")
+                fetch(API_SWITCH.urls.data + '?op=true', { headers: { 'Accept': 'application/json' } })
                     .then(response => response.json())
                     .then(data => {
                         this.operators = data.operators || [];
@@ -668,48 +792,108 @@
                     })
                     .catch(error => {
                         console.error('Error fetching data: ', error);
+                        this.spinner = false;
                         this.loadButton = true;
+                        notify('Could not load operators. Please try again.', false);
                     })
             },
-            fetchSwitches() {
+            fetchSwitches(op) {
+                if (!op) return;
                 this.spinner = true;
-                const op = event.target.value;
                 this.opId = op;
-                const reqId = '{{ data.reId }}';
-                const index = '{{ data.index }}';
-                const url = `{{ route('admin.user.api.switch-group') }}?reqId=${reqId}&index=${index}&op=${op}&data=switch`;
-                fetch(url)
+                const url = `${API_SWITCH.urls.switchInfo}?reqId=${encodeURIComponent(API_SWITCH.reqId)}&index=${encodeURIComponent(API_SWITCH.index)}&op=${encodeURIComponent(op)}&data=switch`;
+                return fetch(url, { headers: { 'Accept': 'application/json' } })
                     .then(response => response.json())
                     .then(data => {
-                        this.switches = data || [];
+                        this.switches = (Array.isArray(data) ? data : []).map(a => ({ ...a, _saving: false, _saved: false }));
                         this.spinner = false;
                         this.opChoose = true;
                     })
                     .catch(error => {
-                        // console.error('Error fetching data: ', error)
-                        this.loading = true
+                        console.error('Error fetching data: ', error);
+                        this.spinner = false;
+                        notify('Could not load the APIs for this operator.', false);
                     })
             },
             fetchRechargeApis() {
                 this.modalIsOpen = true;
                 this.showLoader = true;
-                const op = this.opId;
-                const reqId = '{{ data.reId }}';
-                const index = '{{ data.index }}';
-                const url = `{{ route('admin.user.api.switch-group') }}?reqId=${reqId}&index=${index}&op=${op}&data=apis`;
-                fetch(url)
+                const url = `${API_SWITCH.urls.switchInfo}?reqId=${encodeURIComponent(API_SWITCH.reqId)}&index=${encodeURIComponent(API_SWITCH.index)}&op=${encodeURIComponent(this.opId)}&data=apis`;
+                fetch(url, { headers: { 'Accept': 'application/json' } })
                     .then(response => response.json())
                     .then(data => {
-                        console.log(data);
                         this.apis = data.rechargeAPIs || [];
-                        console.log(this.apis)
-                        console.log(data.apis)
                         this.showLoader = false;
                     })
                     .catch(error => {
                         console.error('Error fetching data: ', error)
                         this.closeModals();
+                        notify('Could not load recharge APIs.', false);
                     })
+            },
+            async addApis(form) {
+                if (this.adding) return;
+                const ids = [...form.querySelectorAll('input[name="userSwitchGroup"]:checked')].map(i => i.value);
+                if (ids.length === 0) {
+                    notify('Please choose at least one API.', false);
+                    return;
+                }
+                this.adding = true;
+                const res = await postSwitch(API_SWITCH.urls.addGroup, { op: this.opId, userSwitchGroup: ids });
+                this.adding = false;
+                notify(res.message, res.ok);
+                if (res.ok) {
+                    this.closeModals();
+                    await this.fetchSwitches(this.opId);
+                }
+            },
+            async saveRow(a, change) {
+                if (a._saving) return;
+                const before = { operatorBlocked: a.operatorBlocked, priorityNumber: a.priorityNumber };
+                a._saving = true;
+                a._saved = false;
+                const res = await postSwitch(API_SWITCH.urls.editGroup, {
+                    rechargeApi: a.rechargeApiId,
+                    switchGroupInfo: a.id,
+                    edit: 'true',
+                    ...change,
+                });
+                a._saving = false;
+                if (res.ok && res.item) {
+                    a.operatorBlocked = res.item.operatorBlocked;
+                    a.priorityNumber = res.item.priorityNumber;
+                    a._saved = true;
+                    setTimeout(() => { a._saved = false; }, 2500);
+                } else {
+                    // show what is really saved
+                    a.operatorBlocked = null;
+                    a.priorityNumber = null;
+                    this.$nextTick(() => { a.operatorBlocked = before.operatorBlocked; a.priorityNumber = before.priorityNumber; });
+                }
+                notify(res.message, res.ok);
+                return res;
+            },
+            async savePriority(a, input) {
+                const value = String(input.value).trim();
+                if (value === '' || String(value) === String(a.priorityNumber)) {
+                    input.value = a.priorityNumber;
+                    return;
+                }
+                const res = await this.saveRow(a, { priority: value });
+                if (res && res.ok) input.value = a.priorityNumber; // shows the 100–999 limit if applied
+            },
+            async deleteRow(a) {
+                const name = a.recharge_api ? a.recharge_api.name : ('API #' + a.rechargeApiId);
+                if (!confirm('Remove "' + name + '" from this operator?')) return;
+                a._saving = true;
+                const res = await postSwitch(API_SWITCH.urls.editGroup, {
+                    rechargeApi: a.rechargeApiId,
+                    switchGroupInfo: a.id,
+                    delete: 'true',
+                });
+                a._saving = false;
+                if (res.ok) this.switches = this.switches.filter(s => s.id !== a.id);
+                notify(res.message, res.ok);
             },
             closeModals() {
                 this.modalIsOpen = false;
@@ -717,11 +901,6 @@
             }
         }
     }
-
-    function modalHandler() {
-
-    }
-
 </script>
 
 @include('pages/components/footer')

@@ -10,11 +10,12 @@ const sendMSG = async (sms, TID, TO, message) => {
         .replace('{TO}', TO)
         .replace('{MESSAGE}', message);
     let data;
+    // [SMS-FIX] never wait forever on an SMS provider
     if (api.api_method === 'POST') {
-        data = await axios.post(url);
+        data = await axios.post(url, undefined, { timeout: 30000 });
     }
     else {
-        data = await axios.get(url);
+        data = await axios.get(url, { timeout: 30000 });
     }
     const res = typeof data.data === 'string' ? JSON.parse(data.data) : data.data;
     const statusKey = res[api.response_key];
@@ -47,7 +48,21 @@ export const handleMSG = async (TO, MESSAGE) => {
     const l = smsApis.length;
     if (l > 0) {
         for (let i = 0; i < l; i++) {
-            const status = await sendMSG(smsApis[i], TID, TO.toString(), MESSAGE);
+            // [SMS-FIX] one provider failing (down, 404, bad reply) no longer throws — try the next one
+            let status = "Failed";
+            try {
+                status = await sendMSG(smsApis[i], TID, TO.toString(), MESSAGE);
+            }
+            catch (error) {
+                console.error(`[sms] provider #${smsApis[i].id} failed:`, error.message);
+                await SmsLog.create({
+                    transcation_types: sms_types[1],
+                    sms_api_id: smsApis[i].id,
+                    msg_status: "Failed",
+                    res_id: TID,
+                    sms: MESSAGE
+                }).catch(() => { });
+            }
             if (status === "Success")
                 break;
         }
@@ -65,9 +80,12 @@ export const handleMSG = async (TO, MESSAGE) => {
         return;
     }
 };
+// [SMS-FIX] SMS is sent in the background. An error there used to be uncaught, which
+// CRASHED the whole app (e.g. SMS provider down while an admin created a user).
+// Errors are now caught and logged; the app keeps running.
 export const sendSingleMsg = async (TO, MESSAGE) => {
-    setImmediate(async () => {
-        await handleMSG(TO, MESSAGE);
+    setImmediate(() => {
+        handleMSG(TO, MESSAGE).catch((error) => console.error('[sms] send failed:', error.message));
     });
     return;
 };
@@ -77,7 +95,8 @@ export const sendManyMsgs = async (TO, MESSAGE) => {
         for (let i = 0; i < l; i++) {
             const y = TO[i].toString();
             if (y.length === 10) {
-                await handleMSG(y, MESSAGE);
+                // [SMS-FIX] one failed number must not stop the rest or crash the app
+                await handleMSG(y, MESSAGE).catch((error) => console.error('[sms] send failed:', error.message));
             }
         }
     });

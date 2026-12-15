@@ -124,6 +124,21 @@ export default class ApiRechargesController {
             return response.internalServerError({ error: "Some error occured!!" });
         }
     }
+    // ─────────────────────────────────────────────────────────────────────
+    // [DISPUTE-FIX] GET /dispute-request (Dec 2026)
+    // Replies to the caller are unchanged. Background step fixed:
+    //   • it selected `vendor_id` from recharge_apis (no such column) → the error was
+    //     not caught inside setImmediate → EVERY dispute CRASHED the whole server
+    //   • it didn't load status_key / success_codes / failed_codes but used them
+    //   • the status check called the dispute URL instead of status_check_url
+    //   • codes were matched as substrings ("1" matched "10")
+    //   • it appended plain text to the JSON `responses` log
+    //   • a vendor "Failed" set the recharge to Failed WITHOUT a refund
+    // Now: the vendor's dispute + status-check replies are logged; only a vendor
+    // "Success" moves the recharge back to Success; anything else leaves it
+    // Disputed for an admin to decide (no automatic money movement).
+    // Any error in the background step is caught and logged — it can't crash the app.
+    // ─────────────────────────────────────────────────────────────────────
     async markDispute({ request, response }) {
         const { id } = request.body();
         try {
@@ -138,70 +153,9 @@ export default class ApiRechargesController {
                 if (recharge.status === "Success") {
                     recharge.status = "Disputed";
                     await recharge.save();
-                    setImmediate(async () => {
-                        if (recharge.api_id) {
-                            const api = await RechargeApi.query()
-                                .where('id', recharge.api_id)
-                                .select(['dispute_request_url', 'status_check_url', 'api_method', 'vendor_id'])
-                                .first();
-                            if (api) {
-                                const uri = api.dispute_request_url;
-                                if (uri) {
-                                    const finalUri = uri
-                                        .replace('{TID}', recharge.vendor_id ? recharge.vendor_id : "")
-                                        .replace('{ReID}', recharge.id.toString());
-                                    let x;
-                                    if (api.api_method === 'POST') {
-                                        x = await axios.post(finalUri);
-                                    }
-                                    else {
-                                        x = await axios.get(finalUri);
-                                    }
-                                    const sUri = api.status_check_url;
-                                    if (sUri) {
-                                        const finalUri = uri
-                                            .replace('{TID}', recharge.vendor_id ? recharge.vendor_id : "")
-                                            .replace('{ReID}', recharge.id.toString());
-                                        let data;
-                                        if (api.api_method === 'POST') {
-                                            data = await axios.post(finalUri);
-                                        }
-                                        else {
-                                            data = await axios.get(finalUri);
-                                        }
-                                        const res = typeof data.data === 'string' ? JSON.parse(data.data) : data.data;
-                                        const statusKey = res[api.status_key];
-                                        if (api.success_codes.includes(statusKey) || statusKey === "Success" || statusKey === "success") {
-                                            recharge.status = recharge_status[1];
-                                        }
-                                        else if (api.failed_codes.includes(statusKey) || statusKey === "Failed" || statusKey === "failed" || statusKey === "fail" || statusKey === "Fail") {
-                                            recharge.status = recharge_status[2];
-                                        }
-                                        else {
-                                            recharge.status = recharge_status[0];
-                                        }
-                                        const disputeRes = `{Dispute: {
-                                            url: ${finalUri},
-                                            response: ${x}
-                                        }}`;
-                                        const CheckStatusRes = `{Status Check: {
-                                            url: ${sUri},
-                                            response: ${res}
-                                        }}`;
-                                        recharge.responses += disputeRes;
-                                        recharge.responses += CheckStatusRes;
-                                        await recharge.save();
-                                    }
-                                }
-                            }
-                            if (recharge.operator_id) {
-                                const op = await Operator.query().where('id', recharge.operator_id).select(['operator_code']).first();
-                                if (op) {
-                                    await CallbackManager(id, recharge.request_id, recharge.response_id, op.operator_code, recharge.status);
-                                }
-                            }
-                        }
-                    });
+                    setImmediate(() => this.processDispute(id, recharge.id).catch((error) => {
+                        console.error('[dispute] background step failed:', error.message);
+                    }));
                     return response.json({
                         message: "Dispute marked successfully",
                         response: "Success",
@@ -224,7 +178,71 @@ export default class ApiRechargesController {
             return response.internalServerError({ error: "Some error occured!!" });
         }
     }
-
+    // [DISPUTE-FIX] Background part of a dispute: ask the vendor, log the replies, notify the client.
+    async processDispute(userId, rechargeId) {
+        const recharge = await Recharge.find(rechargeId);
+        if (!recharge) return;
+        const log = [];
+        let vendorSaysSuccess = false;
+        if (recharge.api_id) {
+            const api = await RechargeApi.query()
+                .where('id', recharge.api_id)
+                .select(['dispute_request_url', 'status_check_url', 'api_method', 'status_key', 'success_codes', 'failed_codes'])
+                .first();
+            if (api && api.dispute_request_url) {
+                const fill = (uri) => uri
+                    .replace('{TID}', recharge.vendor_id ? String(recharge.vendor_id) : "")
+                    .replace('{ReID}', recharge.id.toString());
+                const call = async (uri) => {
+                    try {
+                        const r = api.api_method === 'POST'
+                            ? await axios.post(uri, undefined, { timeout: VENDOR_TIMEOUT_MS })
+                            : await axios.get(uri, { timeout: VENDOR_TIMEOUT_MS });
+                        if (typeof r.data === 'string') {
+                            try { return JSON.parse(r.data); } catch { return r.data; }
+                        }
+                        return r.data;
+                    } catch (error) {
+                        return { error: error.message };
+                    }
+                };
+                const disputeUrl = fill(api.dispute_request_url);
+                log.push({ type: 'dispute', url: disputeUrl, response: await call(disputeUrl), time: new Date().toISOString() });
+                if (api.status_check_url) {
+                    const statusUrl = fill(api.status_check_url); // was the dispute URL by mistake
+                    const res = await call(statusUrl);
+                    log.push({ type: 'status-check', url: statusUrl, response: res, time: new Date().toISOString() });
+                    const statusKey = res && typeof res === 'object' ? res[api.status_key] : undefined;
+                    vendorSaysSuccess = inList(statusKey, api.success_codes) || statusKey === "Success" || statusKey === "success";
+                }
+            }
+        }
+        if (log.length) {
+            // Re-read so nothing changed meanwhile is overwritten
+            const fresh = await Recharge.find(rechargeId);
+            if (fresh) {
+                if (vendorSaysSuccess && fresh.status === recharge_status[3]) {
+                    fresh.status = recharge_status[1];
+                }
+                let entries;
+                try {
+                    entries = JSON.parse(fresh.responses || '[]');
+                    if (!Array.isArray(entries)) entries = [entries];
+                } catch {
+                    entries = [{ previous: fresh.responses }];
+                }
+                fresh.responses = JSON.stringify([...entries, ...log]);
+                await fresh.save();
+                recharge.status = fresh.status;
+            }
+        }
+        if (recharge.operator_id) {
+            const op = await Operator.query().where('id', recharge.operator_id).select(['operator_code']).first();
+            if (op) {
+                await CallbackManager(userId, recharge.request_id, recharge.response_id, op.operator_code, recharge.status);
+            }
+        }
+    }
     async callRechargeApis(apiId, account, amount, opCode, tid) {
         const t1 = performance.now();
         let liveId = null;
@@ -2094,107 +2112,145 @@ export default class ApiRechargesController {
     }    
 
     
+    // ─────────────────────────────────────────────────────────────────────
+    // [CALLBACK-FIX] GET /callback (Dec 2026)
+    // Old bugs:
+    //   • `status === "Success" || "Pending"` and `recharge.status !== "Success" || "Pending"`
+    //     were always true → EVERY call debited the wallet again (even status=Failed,
+    //     even for a recharge that was already Success).
+    //   • early returns never released the DB transaction / lock → a few bad requests
+    //     used up all DB connections and froze the whole app.
+    //   • the lock key used request.id (unique per request) → it never blocked anything.
+    // Now (the only change this endpoint can make):
+    //   a recharge that is currently FAILED (money already returned) can be confirmed
+    //   as Success / Pending → it is charged ONCE and its status updated.
+    //   Everything else changes nothing and moves no money (409 / 422).
+    //   One lock per recharge + row locks → two calls at once can't both charge.
+    //   Transaction and lock are always released (finally).
+    // ─────────────────────────────────────────────────────────────────────
     async handleCallback({ request, response }) {
         const { id } = request.body();
-        const trx = await db.transaction();
-        const lockKey = `order.processing.${request.id}`;
-        const lock = locks.createLock(lockKey);
-        await lock.acquire();
+        const { tid, resId, op, status } = request.only(['tid', 'resId', 'op', 'status']);
+        // Validate BEFORE taking any DB connection or lock
+        if (!tid || !resId || !op || !status) {
+            return response.badRequest({
+                message: "Insufficient data provided - 2.", tid, resId, op, status
+            });
+        }
+        if (!recharge_status.includes(status)) {
+            return response.badRequest({ message: "Invalid status." });
+        }
+        if (status !== recharge_status[1] && status !== recharge_status[0]) {
+            // Never refund / fail a recharge on the caller's word
+            return response.status(422).json({ message: "Only Success or Pending can be confirmed. No change made." });
+        }
+        const lock = locks.createLock(`recharge.callback.${id}.${tid}`, '30s');
+        let locked = false;
+        let trx = null;
+        let notify = null;
         try {
-            const reqData = request.only(['tid', 'resId', 'op', 'status']);
-            const tid = reqData.tid;
-            const resId = reqData.resId;
-            const op = reqData.op;
-            const status = reqData.status;
-            if (!tid || !resId || !op || !status) {
-                return response.badRequest({
-                    message: "Insufficient data provided - 2.", tid, resId, op, status
-                });
+            locked = await lock.acquireImmediately();
+            if (!locked) {
+                return response.status(409).json({ message: "This recharge is already being updated. Try again in a moment." });
             }
-            const recharge = await Recharge.query()
+            trx = await db.transaction();
+            const recharge = await Recharge.query({ client: trx })
                 .where('user_id', id)
                 .andWhere('request_id', tid)
                 .andWhere('response_id', resId)
+                .forUpdate()
                 .first();
-            if (recharge && recharge.operator_id) {
-                const operator = await Operator.query()
-                    .where('id', recharge.operator_id)
-                    .select(['id', 'operator_code'])
-                    .first();
-                if (operator && operator.operator_code === op) {
-                    if (recharge_status.includes(status)) {
-                        if (status === "Success" || "Pending") {
-                            if (recharge.status !== "Success" || "Pending") {
-                                const uid = recharge.user_id;
-                                const user = await User.query()
-                                    .where('id', uid)
-                                    .select(['id', 'callback_url'])
-                                    .preload('wallet')
-                                    .first();
-                                if (user) {
-                                    const walletBalance = Number(user.wallet.balance);
-                                    const walletCapping = Number(user.wallet.capping);
-                                    const amountToDebit = recharge.amount - (recharge.amount * Number(recharge.commission)) / 100;
-                                    if ((walletBalance - walletCapping) >= amountToDebit) {
-                                        user.wallet.balance = walletBalance - amountToDebit;
-                                        user.wallet.useTransaction(trx);
-                                        await user.wallet.save();
-                                        recharge.status = status;
-                                        recharge.useTransaction(trx);
-                                        await recharge.save();
-                                        setImmediate(async () => {
-                                            const apiId = recharge.api_id;
-                                            if (apiId) {
-                                                const api = await RechargeApi.query()
-                                                    .where('id', apiId)
-                                                    .select(['callback_url'])
-                                                    .first();
-                                                if (api && api.callback_url && recharge.vendor_id) {
-                                                    const apiOP = await RechargeApiOperator.query()
-                                                        .where('operator_id', operator.id)
-                                                        .andWhere('recharge_api', apiId)
-                                                        .select(['operator_code'])
-                                                        .first();
-                                                    if (apiOP) {
-                                                        const uri = api.callback_url
-                                                            .replace('{ReID}', recharge.id.toString())
-                                                            .replace('{TID}', recharge.vendor_id)
-                                                            .replace('{op}', apiOP.operator_code)
-                                                            .replace('{status}', recharge.status);
-                                                        await axios.get(uri);
-                                                    }
-                                                }
-                                            }
-                                        });
-                                        await trx.commit();
-                                        await lock.release();
-                                        return response.status(200).json({
-                                            status: recharge.status,
-                                            bal: recharge.closing_bal,
-                                            account: recharge.mobile_number,
-                                            amount: recharge.amount,
-                                            liveId: recharge.live_id,
-                                            responseId: recharge.response_id
-                                        });
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+            if (!recharge || !recharge.operator_id) {
+                return response.badRequest({ message: "Something bad happend." });
             }
+            const operator = await Operator.query({ client: trx })
+                .where('id', recharge.operator_id)
+                .select(['id', 'operator_code'])
+                .first();
+            if (!operator || operator.operator_code !== op) {
+                return response.badRequest({ message: "Something bad happend." });
+            }
+            const current = {
+                status: recharge.status,
+                bal: recharge.closing_bal,
+                account: recharge.mobile_number,
+                amount: recharge.amount,
+                liveId: recharge.live_id,
+                responseId: recharge.response_id
+            };
+            // Only a Failed recharge (money already returned, nothing debited) can be confirmed
+            if (recharge.status !== recharge_status[2] || Number(recharge.debited_amount || 0) !== 0) {
+                return response.status(409).json({ message: `No change: recharge is already ${recharge.status}.`, ...current });
+            }
+            const wallet = await Wallet.query({ client: trx })
+                .where('user_id', id)
+                .forUpdate()
+                .first();
+            if (!wallet) {
+                return response.badRequest({ message: "Something bad happend." });
+            }
+            const walletBalance = Number(wallet.balance);
+            const walletCapping = Number(wallet.capping);
+            const amountToDebit = round2(Number(recharge.amount) - (Number(recharge.amount) * Number(recharge.commission)) / 100);
+            if ((walletBalance - walletCapping) < amountToDebit) {
+                return response.status(422).json({ message: "Insufficient balance. No change made.", ...current });
+            }
+            wallet.balance = round2(walletBalance - amountToDebit);
+            await wallet.save();
+            recharge.status = status;
+            recharge.debited_amount = amountToDebit.toString();
+            recharge.closing_bal = wallet.balance.toString();
+            await recharge.save();
             await trx.commit();
-            await lock.release();
-            return response.badRequest({
-                message: "Something bad happend."
+            trx = null;
+            notify = { apiId: recharge.api_id, vendorId: recharge.vendor_id, rechargeId: recharge.id, operatorId: operator.id, status: recharge.status };
+            return response.status(200).json({
+                status: recharge.status,
+                bal: recharge.closing_bal,
+                account: recharge.mobile_number,
+                amount: recharge.amount,
+                liveId: recharge.live_id,
+                responseId: recharge.response_id
             });
         }
         catch (error) {
-            await trx.rollback();
-            await lock.release();
             return response.internalServerError({
                 message: error.message
             });
+        }
+        finally {
+            // Always give back the DB connection and the lock, whatever happened above
+            if (trx) {
+                await trx.rollback().catch(() => { });
+            }
+            if (locked) {
+                await lock.release().catch(() => { });
+            }
+            if (notify) {
+                // Tell the vendor (if it has a callback URL). Errors here must never crash the app.
+                setImmediate(async () => {
+                    try {
+                        if (!notify.apiId || !notify.vendorId) return;
+                        const api = await RechargeApi.query().where('id', notify.apiId).select(['callback_url']).first();
+                        if (!api || !api.callback_url) return;
+                        const apiOP = await RechargeApiOperator.query()
+                            .where('operator_id', notify.operatorId)
+                            .andWhere('recharge_api', notify.apiId)
+                            .select(['operator_code'])
+                            .first();
+                        if (!apiOP) return;
+                        const uri = api.callback_url
+                            .replace('{ReID}', notify.rechargeId.toString())
+                            .replace('{TID}', String(notify.vendorId))
+                            .replace('{op}', apiOP.operator_code)
+                            .replace('{status}', notify.status);
+                        await axios.get(uri, { timeout: VENDOR_TIMEOUT_MS });
+                    }
+                    catch (error) {
+                        console.error('[callback] vendor notify failed:', error.message);
+                    }
+                });
+            }
         }
     }
 } 

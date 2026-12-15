@@ -25,12 +25,13 @@
 
         <form action="{{ route('admin.slabmaster.list') }}" method="get">
             <div class="w-full py-4 md:mb-4 flex md:flex-row flex-col justify-center items-center">
-                <label class="block mx-1 px-2 py-1 mb-2 text-md font-medium text-gray-900" for="lang">
-                    <u> Recharge APIs </u>
+                <label class="block mx-1 px-2 py-1 mb-2 text-md font-medium text-gray-900" for="reqId">
+                    <u> Slab package </u>
                 </label>
                 <div class="w-1/3">
                     <div class="mx-1 px-2 py-1 max-w-full">
-                        <select name="reqId" id="reqId"
+                        {{-- [INSTANT-SAVE] choosing a package swaps in its table (no GET button, no reload) --}}
+                        <select name="reqId" id="reqId" data-live-select="#slab-table-region"
                             class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand-500 focus:border-brand-500 block w-full p-2.5 ">
                             @each(slab in slabs)
                             @if(slab.id == selectedValue)
@@ -42,13 +43,20 @@
                         </select>
                     </div>
                 </div>
-                <div class="bg-brand-500 text-white rounded-lg font-medium text-lg">
-                    <button type="submit" class="mx-1 px-2 py-1">GET</button>
-                </div>
+                {{-- [INSTANT-SAVE] GET button only shows if JavaScript is off --}}
+                <noscript>
+                    <div class="bg-brand-600 text-white rounded-lg font-medium text-lg">
+                        <button type="submit" class="mx-1 px-2 py-1">GET</button>
+                    </div>
+                </noscript>
+            </div>
+            <div class="w-full -mt-2 mb-3 text-center text-sm font-medium text-gray-500">
+                Commission and surcharge save when you leave the box or press Enter.
             </div>
         </form>
 
-        <div class="relative overflow-x-auto shadow-md rounded-lg mb-5">
+        {{-- [INSTANT-SAVE] region swapped in when another package is chosen --}}
+        <div id="slab-table-region" class="relative overflow-x-auto shadow-md rounded-lg mb-5">
             <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700 overflow-x-auto">
                 <thead class="text-xs text-white uppercase tracking-wide bg-brand-900">
                     <tr>
@@ -95,33 +103,31 @@
 
                         <td class="px-6 py-4 ">
                             @each((i) in cs)
-                            <form action="{{ route('admin.slabmaster.commission') }}" method="post">
+                            {{-- [INSTANT-SAVE] this row saves itself when a box changes --}}
+                            <form action="{{ route('admin.slabmaster.commission') }}" method="post" data-instant-save>
                                 {{ csrfField() }}
                                 <div class="flex w-full flex-row flex-nowrap justify-between items-center border-2 rounded-md border-gray-200 py-5 my-3 px-2 hover:border-gray-400 hover:shadow-lg">
-                                    <input type="text" name="index" id="index" value="{{ i.id }}" hidden>
-                                    <input type="text" name="reqIndex" id="reqIndex" value="{{ selectedValue ? selectedValue : slabs[0].id }}" hidden>
+                                    <input type="hidden" name="index" value="{{ i.id }}">
+                                    <input type="hidden" name="reqIndex" value="{{ selectedValue ? selectedValue : slabs[0].id }}">
                                     <div class="w-1/6">
                                         <p class="text-sm w-full px-4 font-medium text-brand-600 "> {{ i.operator_name }}
                                         </p>
                                     </div>
                                     <div class="w-2/6 items-center px-3 py-2">
-                                        <label for="">Commission</label>
-                                        <input type="text" id="commission" name="commission"
+                                        <label for="commission-{{ i.id }}" class="text-xs font-semibold text-gray-500">Commission %</label>
+                                        <input type="text" id="commission-{{ i.id }}" name="commission" inputmode="decimal"
                                             class="w-full rounded-lg border-gray-300 bg-white p-4 pe-12 text-sm shadow-md focus:ring-gray-600 focus:border-gray-600"
                                             value="{{ i.commission }}" required />
                                     </div>
                                     <div class="w-2/6 items-center px-3 py-2">
-                                        <label for="">Surcharge</label>
-                                        <input type="text" id="surcharge" name="surcharge"
+                                        <label for="surcharge-{{ i.id }}" class="text-xs font-semibold text-gray-500">Surcharge %</label>
+                                        <input type="text" id="surcharge-{{ i.id }}" name="surcharge" inputmode="decimal"
                                             class="w-full rounded-lg border-gray-300 bg-white p-4 pe-12 text-sm shadow-md focus:ring-gray-600 focus:border-gray-600"
                                             value="{{ i.surcharge }}" required />
                                     </div>
                                     <div class="md:w-1/6 w-5/12 h-full mx-2 flex justify-center items-center">
-                                        <button type="submit">
-                                            <img width="60" height="60"
-                                                src="https://img.icons8.com/bubbles/60/connection-sync.png"
-                                                alt="connection-sync" />
-                                        </button>
+                                        {{-- [INSTANT-SAVE] sync button replaced by a live save status --}}
+                                        <span data-save-status class="text-xs font-semibold text-gray-500"></span>
                                     </div>
                                 </div>
                             </form>
@@ -140,6 +146,7 @@
 
 
 
+@include('pages/components/instant_save')
 <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
 <script src="//unpkg.com/alpinejs" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.bundle.min.js"

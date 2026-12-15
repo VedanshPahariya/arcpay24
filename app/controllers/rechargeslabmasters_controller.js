@@ -3,6 +3,22 @@ import Operator from '#models/operator';
 import SlabMaster from '#models/slab_master';
 import User from '#models/user';
 import db from '@adonisjs/lucid/services/db';
+// ─────────────────────────────────────────────────────────────────────────────
+// CHANGES (Dec 2026) — /admin/slab-master/list saves each row without reloading.
+// addCommissionSlab answers with JSON when the page calls it with fetch()
+// ("Accept: application/json"). A normal form submit still gets a flash message
+// + redirect. Search for "[INSTANT-SAVE]" to find each change.
+// ─────────────────────────────────────────────────────────────────────────────
+// [INSTANT-SAVE] true when the request came from the page's fetch() call.
+const wantsJson = (request) => request.ajax() || String(request.header('accept') || '').includes('application/json');
+// [INSTANT-SAVE] A percentage 0–100 with at most 2 decimals ("2.5" → 2.5). Anything else → null.
+// Commission and surcharge are both used as % in /recharge-request (debit = amount − amount × (commission − surcharge)%).
+const toPercent = (value) => {
+    const text = String(value ?? '').trim();
+    if (!/^\d{1,3}(\.\d{1,2})?$/.test(text)) return null;
+    const n = Number(text);
+    return n >= 0 && n <= 100 ? n : null;
+};
 export default class RechargeslabmastersController {
     async getCreate({ view }) {
         return view.render('pages/admin/add_recharge_slab_master', {
@@ -110,35 +126,42 @@ export default class RechargeslabmastersController {
         });
     }
     async addCommissionSlab({ request, response, session }) {
+        const json = wantsJson(request);
+        const { index, commission, surcharge, reqIndex } = request.only(['index', 'commission', 'surcharge', 'reqIndex']);
+        // [INSTANT-SAVE] one reply for both modes; redirect keeps the selected slab (?reqId=…)
+        const reply = (ok, message, extra = {}) => {
+            if (json) {
+                return response.status(ok ? 200 : 422).json({ ok, message, ...extra });
+            }
+            session.flash('notification', { message, type: ok ? 'success' : 'error' });
+            return reqIndex
+                ? response.redirect().withQs({ reqId: reqIndex }).toRoute('admin.slabmaster.list')
+                : response.redirect().toRoute('admin.slabmaster.list');
+        };
         try {
-            const { index, commission, surcharge, reqIndex } = request.only(['index', 'commission', 'surcharge', 'reqIndex']);
+            // [INSTANT-SAVE] FIX: values were saved without any check ("abc", -5, 500 were accepted).
+            const commissionNum = toPercent(commission);
+            const surchargeNum = toPercent(surcharge);
+            if (commissionNum === null || surchargeNum === null) {
+                return reply(false, 'Commission and surcharge must be numbers from 0 to 100 (up to 2 decimals).');
+            }
             let slab = await CommissionSlab.find(index);
-            if (slab) {
-                slab.commission = commission;
-                slab.surcharge = surcharge;
-                await slab.save();
-                session.flash('notification', {
-                    message: 'Slab modified.',
-                    type: 'success'
-                });
-                return response.redirect().withQs({ reqId: reqIndex }).toRoute('admin.slabmaster.list');
+            if (!slab) {
+                return reply(false, 'Wrong input!!');
             }
-            else {
-                session.flash('notification', {
-                    message: 'Wrong input!!',
-                    type: 'error'
-                });
-                return response.redirect().withQs({ reqId: reqIndex }).toRoute('admin.slabmaster.list');
-            }
+            slab.commission = commissionNum;
+            slab.surcharge = surchargeNum;
+            await slab.save();
+            return reply(true, 'Slab modified.', {
+                values: {
+                    commission: commissionNum.toFixed(2),
+                    surcharge: surchargeNum.toFixed(2),
+                }
+            });
         }
         catch (error) {
-            session.flash('notification', {
-                message: error.message,
-                type: 'error'
-            });
-            return response.redirect().toRoute('admin.slabmaster.list');
+            return reply(false, error.message);
         }
-        ;
     }
     async commissionSlabApiUserWise({ request, auth, response, view, session }) {
         try {

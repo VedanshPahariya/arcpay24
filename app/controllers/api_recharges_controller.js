@@ -14,6 +14,57 @@ import RechargeApiOperator from "#models/recharge_api_operator";
 import Operator from "#models/operator";
 import { CallbackManager } from "../helper/callbackHelper.js";
 
+// ─────────────────────────────────────────────────────────────────────────────
+// CHANGES (Dec 2026) for GET /recharge-request → handleRecharge + callRechargeApis
+// Search for "[FIX #n]" to find each change.
+//  #2  Vendor timeout / network error / unreadable reply → Pending (no refund, no next vendor)
+//  #3  Vendor calls time out after 120 seconds
+//  #4  Same reqId for the same user is rejected (409) via table recharge_request_ids
+//      → run database/recharge_request_ids.sql BEFORE deploying
+//  #5  Vendor 'choices' amount rule works (was unreachable)
+//  #6  Vendor range limits are included (>= / <=)
+//  #7  Comma-separated lists (amount_accepted, success_codes, failed_codes) match exact values
+//  #8  Empty amount_accepted / missing user API switch → clean "Failed" instead of a crash
+//  #10 Money values rounded to 2 decimals
+//  #11 recharges.responses log is valid JSON
+//  #12 HTTP codes: 400 bad input, 403 inactive, 404 no wallet, 409 duplicate,
+//      200 Success, 202 Pending, 422 Failed
+//  NOT changed (on purpose, to be done later): #1 emergency refund in the outer catch,
+//  #9 order of checks before the wallet debit.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// [FIX #3] Max time to wait for a vendor recharge API before giving up (120 seconds).
+const VENDOR_TIMEOUT_MS = 120000;
+
+// [FIX #7] Split a comma-separated setting ("100, 199,299") into exact, trimmed values.
+// Replaces String.includes(), which matched partial values ("10" matched "100").
+// [FIX #8] null / empty settings become an empty list instead of crashing.
+const toList = (value) => String(value ?? '')
+    .split(',')
+    .map(v => v.trim())
+    .filter(v => v.length > 0);
+
+// [FIX #7] Exact match of one value against a comma-separated setting.
+const inList = (value, listSetting) => {
+    if (value === undefined || value === null) return false;
+    return toList(listSetting).includes(String(value).trim());
+};
+
+// [FIX #5][FIX #6] One amount check used for operators, user API switches and vendor APIs.
+// 'range'   → min_range <= amount <= max_range (limits included)
+// anything else (e.g. 'choices') → amount must be one of amount_accepted
+// (same as the old operator / user-switch checks, which treated every non-'range' rule as choices)
+const amountFitsRule = (amount, rule) => {
+    if (!rule) return false;
+    if (rule.transcation_rules === transcation_rule_choices[0]) {
+        return amount >= Number(rule.min_range) && amount <= Number(rule.max_range);
+    }
+    return inList(amount, rule.amount_accepted);
+};
+
+// [FIX #10] Round money to 2 decimals (matches the decimal(12,2) columns).
+const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+
 export default class ApiRechargesController {
     async apiBalanceCheck({ request, response }) {
         try {
@@ -179,12 +230,20 @@ export default class ApiRechargesController {
         let liveId = null;
         let vendorId = null;
         let status;
-        let finalUri;
+        let finalUri = null;
         let res;
-        let t2;
-        let t;
         let msg = '';
-        let rawData;
+        let rawData = null;
+        // [FIX #2] true once the request has been sent to the vendor. After that point we
+        // can no longer be sure the vendor did NOT process the recharge.
+        let requestSent = false;
+        // [FIX #11] Build the log entry as a real object; the caller stores it with JSON.stringify.
+        const buildLog = async () => ({
+            url: finalUri,
+            response: rawData,
+            time: await handleTimeTakenInSec(t1, performance.now()),
+            msg,
+        });
         try {
             const api = await RechargeApi.query()
                 .where('id', apiId)
@@ -201,24 +260,11 @@ export default class ApiRechargesController {
                     .first();
                 msg = "Operator code is wrong or not found";
                 if (apiOperaorCode) {
-                    const rules = apiOperaorCode.transcation_rules;
-                    let fit = false;
-                    if (rules === transcation_rule_choices[0]) {
-                        if (amount > apiOperaorCode.min_range
-                            &&
-                            amount < apiOperaorCode.max_range) {
-                            fit = true;
-                        }
-                        else if (rules === transcation_rule_choices[0]) {
-                            const amountStr = amount.toString();
-                            if (apiOperaorCode.amount_accepted.includes(amountStr)) {
-                                fit = true;
-                            }
-                        }
-                        else {
-                            fit = false;
-                        }
-                    }
+                    // [FIX #5] The 'choices' check used to sit inside the 'range' branch and could
+                    // never run, so 'choices' vendors always rejected the amount.
+                    // [FIX #6] Range limits are now included (>= / <=) instead of (> / <).
+                    // [FIX #7] Choices are compared as exact values, not substrings.
+                    const fit = amountFitsRule(amount, apiOperaorCode);
                     msg = "Amount can not be accepted by choosen API";
                     if (fit === true) {
                         finalUri = api.recharge_request_url
@@ -226,77 +272,89 @@ export default class ApiRechargesController {
                             .replace('{AMOUNT}', amount.toString())
                             .replace('{OPERATOR}', apiOperaorCode.operator_code)
                             .replace('{TID}', tid);
+                        // [FIX #3] Wait at most 120 seconds for the vendor.
+                        const axiosOptions = { timeout: VENDOR_TIMEOUT_MS };
                         let data;
+                        requestSent = true; // [FIX #2]
                         if (api.api_method === 'POST') {
-                            data = await axios.post(finalUri);
+                            data = await axios.post(finalUri, undefined, axiosOptions);
                         }
                         else {
-                            data = await axios.get(finalUri);
+                            data = await axios.get(finalUri, axiosOptions);
                         }
-                        rawData = JSON.stringify(data.data);
+                        // [FIX #11] Keep the vendor reply as data (object or text), not a pre-stringified blob.
+                        rawData = data.data ?? null;
                         res = typeof data.data === 'string' ? JSON.parse(data.data) : data.data;
-                        liveId = res[api.liveid_key];
-                        vendorId = res[api.response_id_key];
+                        // [FIX #2][FIX #8] An empty / non-object reply means we don't know the result → Pending.
+                        if (!res || typeof res !== 'object') {
+                            msg = "Vendor reply could not be read - pending";
+                            return {
+                                liveId,
+                                vendorId,
+                                status: recharge_status[0],
+                                msg,
+                                jsonRes: await buildLog(),
+                            };
+                        }
+                        liveId = res[api.liveid_key] ?? null;
+                        vendorId = res[api.response_id_key] ?? null;
                         const statusKey = res[api.status_key];
-                        if (api.success_codes.includes(statusKey) || statusKey === "Success" || statusKey === "success") {
+                        // [FIX #7] Exact match against success_codes / failed_codes (was substring match).
+                        if (inList(statusKey, api.success_codes) || statusKey === "Success" || statusKey === "success") {
                             status = recharge_status[1];
                         }
-                        else if (api.failed_codes.includes(statusKey) || statusKey === "Failed" || statusKey === "failed" || statusKey === "fail" || statusKey === "Fail") {
+                        else if (inList(statusKey, api.failed_codes) || statusKey === "Failed" || statusKey === "failed" || statusKey === "fail" || statusKey === "Fail") {
                             status = recharge_status[2];
                         }
                         else {
                             status = recharge_status[0];
                         }
                         msg = "Recharge request submitted successfully.";
-                        t2 = performance.now();
-                        t = await handleTimeTakenInSec(t1, t2);
-                        const jsonRes = `{
-                            url: ${finalUri},
-                            response: ${rawData},
-                            time: ${t},
-                            msg: ${msg}
-                        }`;
                         return {
                             liveId,
                             vendorId,
                             status,
                             msg,
-                            jsonRes: jsonRes
+                            jsonRes: await buildLog(),
                         };
                     }
                 }
             }
-            t2 = performance.now();
-            t = await handleTimeTakenInSec(t1, t2);
-            const jsonRes = `{
-                url: ${finalUri},
-                response: ${rawData},
-                time: ${t},
-                msg: ${msg}
-            }`;
+            // Request was never sent to the vendor → safe to treat as Failed.
             return {
                 liveId,
                 vendorId,
                 status: recharge_status[2],
                 msg,
-                jsonRes: jsonRes
+                jsonRes: await buildLog(),
             };
         }
         catch (error) {
-            t2 = performance.now();
-            t = await handleTimeTakenInSec(t1, t2);
-            const jsonRes = `{
-                url: ${finalUri},
-                response: ${rawData},
-                time: ${t},
-                msg: ${msg}
-            }`;
+            // [FIX #2] Timeout, network error or unreadable (non-JSON) reply AFTER the request
+            // was sent: the vendor may still have done the recharge, so mark it Pending
+            // (no refund, no retry on another API). Before sending, it is still Failed.
+            if (requestSent) {
+                msg = error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT'
+                    ? "Vendor timed out - pending"
+                    : "Vendor error - pending";
+                // Keep whatever the vendor sent back (e.g. HTTP error body) for the log.
+                if (rawData === null && error.response) {
+                    rawData = error.response.data ?? null;
+                }
+                return {
+                    liveId,
+                    vendorId,
+                    status: recharge_status[0],
+                    msg,
+                    jsonRes: await buildLog(),
+                };
+            }
             return {
                 liveId,
                 vendorId,
                 status: recharge_status[2],
                 msg,
-                jsonRes: jsonRes
+                jsonRes: await buildLog(),
             };
         }
     }
@@ -1638,7 +1696,8 @@ export default class ApiRechargesController {
         if (!amountValid) missing.push('amount (whole number, 1 to 999999)');
         
         if (missing.length) {
-            return response.status(403).json({
+            // [FIX #12] Missing / invalid input is a bad request → 400 (was 403 Forbidden).
+            return response.status(400).json({
                 status: "Failed",
                 msg: `Insufficient data provided - missing or invalid: ${missing.join(', ')}`,
                 account, amount: amountRaw, op, tid,
@@ -1657,7 +1716,8 @@ export default class ApiRechargesController {
                 .preload('user_api_switch')
                 .first();
             if (!user || !user.is_Active) {
-                return response.status(401).json({
+                // [FIX #12] Logged in but not allowed → 403 (was 401 Unauthorized).
+                return response.status(403).json({
                     response: recharge_status[2],
                     error: "Seems you are not active!!"
                 });
@@ -1669,7 +1729,8 @@ export default class ApiRechargesController {
                 .preload('operator', oq => oq.select('*'))
                 .first();
             if (!slabInfo?.operator?.id) {
-                return response.status(401).json({
+                // [FIX #12] Unknown operator for this user is a bad request → 400 (was 401).
+                return response.status(400).json({
                     response: recharge_status[2],
                     error: "Wrong operator info."
                 });
@@ -1679,13 +1740,36 @@ export default class ApiRechargesController {
             // ROW-LEVEL LOCK via SELECT ... FOR UPDATE on the wallet row
             // Lock is automatically released when trx1 commits/rolls back
             // ══════════════════════════════════════════════════════════════════
-            let commission = slabInfo.commission - slabInfo.surcharge;
+            // [FIX #10] Round to 2 decimals so e.g. 3.1 - 0.2 is 2.9, not 2.9000000000000004.
+            let commission = round2(Number(slabInfo.commission) - Number(slabInfo.surcharge));
             let currentStatus = 'Pending';
             let message = '';
             let openingBal = 0;
             let closingBal = 0;
             const trx1 = await db.transaction();
             try {
+                // [FIX #4] Block a repeated reqId for the same user. The unique key
+                // (user_id, request_id) on recharge_request_ids makes the 2nd insert fail, even
+                // when two identical requests arrive at the same moment. This row is part of
+                // trx1, so if trx1 rolls back the reqId is freed again.
+                // Needs database/recharge_request_ids.sql to be run first.
+                try {
+                    await trx1.table('recharge_request_ids').insert({
+                        user_id: user.id,
+                        request_id: tid,
+                        created_at: new Date(),
+                    });
+                } catch (dupError) {
+                    if (dupError.code === 'ER_DUP_ENTRY') {
+                        await trx1.rollback();
+                        return response.status(409).json({
+                            status: recharge_status[2],
+                            msg: "Duplicate reqId - this request was already received.",
+                            account, amount, op, tid,
+                        });
+                    }
+                    throw dupError;
+                }
                 // SELECT ... FOR UPDATE — acquires exclusive row-level lock
                 const wallet = await Wallet.query({ client: trx1 })
                     .where('user_id', id)
@@ -1694,7 +1778,8 @@ export default class ApiRechargesController {
                     .first();
                 if (!wallet) {
                     await trx1.rollback();
-                    return response.status(401).json({
+                    // [FIX #12] Missing wallet → 404 Not Found (was 401).
+                    return response.status(404).json({
                         response: recharge_status[2],
                         error: "Wallet not found."
                     });
@@ -1707,28 +1792,23 @@ export default class ApiRechargesController {
                     message = "Sorry, operator down";
                 }
                 if (currentStatus !== "Failed") {
-                    const transRule = slabInfo.operator.transcation_rules;
-                    if (transRule === transcation_rule_choices[0]) {
-                        if (amount < slabInfo.operator.min_range || amount > slabInfo.operator.max_range) {
-                            currentStatus = "Failed";
-                            message = "Unacceptable amount.";
-                        }
-                    } else {
-                        if (!slabInfo.operator.amount_accepted.includes(amount.toString())) {
-                            currentStatus = "Failed";
-                            message = "Unacceptable amount.";
-                        }
+                    // [FIX #7] exact-value match for 'choices' (was substring match).
+                    // [FIX #8] empty amount_accepted no longer crashes; it just rejects the amount.
+                    if (!amountFitsRule(amount, slabInfo.operator)) {
+                        currentStatus = "Failed";
+                        message = "Unacceptable amount.";
                     }
                 }
                 // ── Wallet debit (only if all validations passed) ─────────────
                 if (currentStatus !== "Failed") {
-                    amountToDebit = amount - (amount * Number(commission)) / 100;
-                    const restAmount = openingBal - amountToDebit;
+                    // [FIX #10] money values rounded to 2 decimals.
+                    amountToDebit = round2(amount - (amount * Number(commission)) / 100);
+                    const restAmount = round2(openingBal - amountToDebit);
                     if (restAmount < Number(wallet.capping)) {
                         currentStatus = "Failed";
                         message = "Insufficient balance. Please recharge your wallet.";
                     } else {
-                        closingBal -= amountToDebit;
+                        closingBal = round2(closingBal - amountToDebit); // [FIX #10]
                         wallet.balance = closingBal;
                         await wallet.save();   // saves within trx1 (auto-bound via query client)
                         amountDebited = true;
@@ -1763,6 +1843,11 @@ export default class ApiRechargesController {
                 recharge.useTransaction(trx1);
                 await recharge.save();
                 rechargeId = recharge.id;
+                // [FIX #4] Link the reqId row to the recharge it created (for lookups / support).
+                await trx1.from('recharge_request_ids')
+                    .where('user_id', user.id)
+                    .andWhere('request_id', tid)
+                    .update({ recharge_id: rechargeId });
                 // COMMIT trx1 → row lock released, wallet debited, recharge created
                 await trx1.commit();
             } catch (trx1Error) {
@@ -1795,7 +1880,8 @@ export default class ApiRechargesController {
                         .forUpdate()
                         .first();
                     if (walletForRefund) {
-                        walletForRefund.balance = Number(walletForRefund.balance) + amountToDebit;
+                        // [FIX #10] rounded to 2 decimals
+                        walletForRefund.balance = round2(Number(walletForRefund.balance) + amountToDebit);
                         await walletForRefund.save();
                         closingBal = Number(walletForRefund.balance);
                     }
@@ -1818,7 +1904,13 @@ export default class ApiRechargesController {
                     ...extraFields,
                 });
                 await recharge.save();
-                return response.status(201).json(buildResponse());
+                // [FIX #12] HTTP code now matches the result (was always 201 Created, even for Failed):
+                // Success → 200 OK, Pending → 202 Accepted, Failed → 422 Unprocessable.
+                // The JSON body is unchanged; "status" in the body is still the source of truth.
+                let httpCode = 202;
+                if (recharge.status === recharge_status[1]) httpCode = 200;
+                else if (recharge.status === recharge_status[2]) httpCode = 422;
+                return response.status(httpCode).json(buildResponse());
             };
             // ── Early exit: validation already failed ─────────────────────────
             if (currentStatus === "Failed") {
@@ -1828,18 +1920,18 @@ export default class ApiRechargesController {
             // ══════════════════════════════════════════════════════════════════
             // PHASE 2: API validation + external calls (NO lock, NO trx)
             // ══════════════════════════════════════════════════════════════════
+            // [FIX #8] User has no API switch row → fail cleanly and refund (used to crash with a 500).
+            if (!user.user_api_switch) {
+                recharge.status = "Failed";
+                recharge.message = "API switch not configured.";
+                await refundWallet();
+                return await finaliseRecharge();
+            }
             // API switch amount validation
-            const apiSwitchRules = user.user_api_switch.transcation_rules;
-            if (apiSwitchRules === transcation_rule_choices[0]) {
-                if (amount < user.user_api_switch.min_range || amount > user.user_api_switch.max_range) {
-                    currentStatus = "Failed";
-                    message = "Unacceptable amount.";
-                }
-            } else {
-                if (!user.user_api_switch.amount_accepted.includes(amount.toString())) {
-                    currentStatus = "Failed";
-                    message = "Unacceptable amount.";
-                }
+            // [FIX #7] exact-value match for 'choices'; [FIX #8] empty amount_accepted no longer crashes.
+            if (!amountFitsRule(amount, user.user_api_switch)) {
+                currentStatus = "Failed";
+                message = "Unacceptable amount.";
             }
             if (currentStatus === "Failed") {
                 recharge.status = "Failed";
@@ -1861,6 +1953,8 @@ export default class ApiRechargesController {
                 recharge.live_id = res.liveId;
                 recharge.api_request_number += 1;
                 // recharge.responses = jsonRes.toString();
+                // [FIX #11] jsonRes now holds real objects, so this is valid JSON:
+                // [{ "url": ..., "response": ..., "time": ..., "msg": ... }, ...]
                 recharge.responses = JSON.stringify(jsonRes);
                 recharge.message = res.msg;
                 recharge.api_id = apiId;
@@ -1874,6 +1968,9 @@ export default class ApiRechargesController {
                         recharge.message = "Pending — trying next API"; // optional, or keep res.msg
                     }
                 } else {
+                    // [FIX #2] A timeout / network error / unreadable reply now comes back as
+                    // "Pending" (not "Failed"), so it lands here: nextCallable stays false, the
+                    // loop stops (no second vendor), and Phase 3 does NOT refund.
                     recharge.status = res.status; // Success (or whatever the API returned)
                 }
                 await recharge.save();

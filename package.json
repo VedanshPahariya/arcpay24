@@ -1,5 +1,5 @@
 {
-  "name": "arcpay24",
+  "name": "recharge-project",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -70,7 +70,7 @@
     "flowbite": "^2.3.0",
     "luxon": "^3.4.4",
     "mysql2": "^3.9.3",
-    "arcpay24": "file:",
+    "recharge-project": "file:",
     "reflect-metadata": "^0.2.1",
     "pino-pretty": "^10.3.1"
   },

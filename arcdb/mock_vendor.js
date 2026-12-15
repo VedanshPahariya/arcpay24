@@ -11,6 +11,7 @@
 //   anything else → Success (status 1)
 // Add &force=fail / &force=pending / &force=success to the URL to always get that
 // result (the test script uses this to test switching to the next API).
+// Also: /dispute (always accepts) and /status (Success, or &force=fail / &force=pending).
 // ═══════════════════════════════════════════════════════════════════════════
 import http from 'node:http';
 
@@ -25,6 +26,15 @@ const server = http.createServer((req, res) => {
 
     if (url.pathname === '/balance') {
         return send({ status: 1, balance: '50000.00', msg: 'Mock vendor balance' });
+    }
+    // Dispute + status check (used when a recharge API has dispute / status-check URLs).
+    // /status answers Success unless &force=fail or &force=pending is in the URL.
+    if (url.pathname === '/dispute') {
+        return send({ status: 1, msg: 'Dispute received (mock)' });
+    }
+    if (url.pathname === '/status') {
+        const f = url.searchParams.get('force');
+        return send({ status: f === 'fail' ? 2 : f === 'pending' ? 0 : 1, msg: `Status (mock${f ? ': force=' + f : ''})` });
     }
     if (url.pathname !== '/recharge') {
         res.writeHead(404, { 'Content-Type': 'application/json' });

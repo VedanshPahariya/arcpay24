@@ -80,7 +80,7 @@ With the app and the mock vendor running, open a third terminal:
 node arcdb/test_transactions.js
 ```
 
-In about a second it runs 49 checks against the real API and database, and prints ✔ / ✘ for each:
+In a few seconds it runs 51 checks against the real API and database, and prints ✔ / ✘ for each:
 
 | Group | What it checks |
 |---|---|
@@ -92,7 +92,8 @@ In about a second it runs 49 checks against the real API and database, and print
 | 6. API switch modes | user wise, operator wise, multiple APIs, unassign, blocked, and **failover** (1st vendor fails → next vendor succeeds → charged once) |
 | 7. Parallel requests | 10 recharges at once → wallet exact; the same reqId 5× at once → exactly 1 accepted |
 | 8. Balance & status | get-balance = database, recharge-status, rate limit → 429 |
-| 9. Callback | a callback must not charge again |
+| 9. /callback removed | answers 410 for every status and never moves money or changes a recharge |
+| 10. Stability | 50 /callback calls and a dispute → the app keeps running, no money moved |
 | 11. Ledger | wallet change = sum of every debit in the run; no Failed recharge keeps money |
 
 Options:
@@ -100,7 +101,6 @@ Options:
 | | |
 |---|---|
 | `--slow` | also runs the 120-second vendor-timeout test (about 2 minutes) |
-| `--risky` | also runs the checks for known bugs that **crash or freeze the app**. Restart the app afterwards. Each one knocks the app over, so use `--risky=callback` or `--risky=dispute` to test one per app start |
 
 **Safe by design:** it only runs when `.env` points at `arcpay24_local` and the app is on this computer. It changes test settings while it runs (e.g. marks the operator down, switches modes) and **always puts them back**, even if a check fails or you press Ctrl+C. Each run uses new reqIds, and it tops the test wallet back up to ₹10,000 when needed, so you can run it as often as you like. Exit code `0` = all passed, `1` = something failed.
 

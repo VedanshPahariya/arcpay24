@@ -4,7 +4,8 @@
 // Calls the real API like a client would, then checks the database after every
 // step: recharge status, wallet debit / refund, duplicate protection, all API
 // switch modes, failover to the next vendor, parallel requests, balance & status
-// endpoints, rate limits, and a final "every rupee accounted for" ledger check.
+// endpoints, rate limits, callback & dispute, app stability, and a final
+// "every rupee accounted for" ledger check.
 //
 // Needs (see arcdb/README.md):
 //   1. the test database      mysql -u root -p < arcdb/arcpay24_local.sql
@@ -13,9 +14,6 @@
 // Then:
 //   node arcdb/test_transactions.js            normal run (~30 s)
 //   node arcdb/test_transactions.js --slow     + the 120 s vendor-timeout test
-//   node arcdb/test_transactions.js --risky    + checks for known bugs that CRASH
-//                                              or FREEZE the app (restart it after);
-//                                              --risky=callback or --risky=dispute for one
 //   --url=http://127.0.0.1:3333   app address     --vendor=http://127.0.0.1:4000
 //
 // Safety: it only runs against the database named arcpay24_local and an app on
@@ -419,51 +417,67 @@ async function main() {
     });
     await resetRateLimits();
 
-    // ── 9. Callback endpoint ────────────────────────────────────────────────
-    group('9. Callback endpoint (/callback)');
-    await check('callback on an already-successful recharge must NOT charge again', async () => {
+    // ── 9. /callback is removed ─────────────────────────────────────────────
+    group('9. /callback removed (clients can no longer change a recharge)');
+    await resetRateLimits();
+    await check('/callback on a successful recharge → 410, no money moved, status unchanged', async () => {
         const rid = reqId('cb');
         const r = await recharge('AT01', 100, 'cb', { reqId: rid });
         expect(r.body.status === 'Success', `setup recharge: ${r.body.status}`);
         const before = await wallet();
-        const cb = await api('/callback', { tid: rid, resId: r.body.responseId, op: 'AT01', status: 'Success' });
+        const codes = [];
+        for (const status of ['Success', 'Pending', 'Failed', 'Refunded']) {
+            codes.push((await api('/callback', { tid: rid, resId: r.body.responseId, op: 'AT01', status })).code);
+        }
         const moved = money(before - await wallet());
-        if (moved > 0) await q('UPDATE wallets SET balance = balance + ? WHERE user_id = ?', [moved, UID]); // undo, so the ledger check stays meaningful
-        expect(moved === 0, `KNOWN BUG: wallet charged AGAIN ${rupee(moved)} (HTTP ${cb.code}). Every /callback call debits the wallet — undone by the test.`);
+        if (moved !== 0) await q('UPDATE wallets SET balance = balance + ? WHERE user_id = ?', [moved, UID]); // undo, keep the ledger meaningful
+        expect(codes.every(cd => cd === 410), `HTTP ${codes.join(',')}, expected 410`);
+        expect(moved === 0, `wallet moved ${rupee(moved)} — undone by the test`);
+        expect((await rowFor(rid)).status === 'Success', `status changed to ${(await rowFor(rid)).status}`);
+    });
+    await check('/callback on a failed recharge → 410, stays Failed, nothing charged', async () => {
+        const rid = reqId('cbf');
+        const r = await recharge('AT01', 107, 'cbf', { reqId: rid });
+        expect(r.body.status === 'Failed', `setup recharge: ${r.body.status}`);
+        const before = await wallet();
+        const c = await api('/callback', { tid: rid, resId: r.body.responseId, op: 'AT01', status: 'Success' });
+        expect(c.code === 410, `HTTP ${c.code}`);
+        expect(sameMoney(before, await wallet()), 'wallet changed');
+        await checkRow(rid, { status: 'Failed', debit: 0, op: 'AT01' });
     });
 
-    // ── 10. Risky checks (known bugs that crash / freeze the app) ───────────
-    group('10. Checks that can crash or freeze the app');
-    // Each of these knocks the app over, so only one can really be tested per app start:
-    //   --risky            both (the 2nd is reported as "app already down" if the 1st broke it)
-    //   --risky=callback   only the /callback freeze      --risky=dispute   only the dispute crash
-    const riskyArg = args.find(a => a === '--risky' || a.startsWith('--risky='));
-    const riskyWhich = riskyArg ? (riskyArg.split('=')[1] || 'callback,dispute').split(',') : [];
+    // ── 10. App stability ───────────────────────────────────────────────────
+    group('10. App stability (these used to crash or freeze the app)');
     const appAnswers = async () => {
         await resetRateLimits();
         return api('/get-balance', {}, { timeoutMs: 6000 }).then(r => r.code === 200).catch(() => false);
     };
-    if (riskyWhich.includes('callback')) {
-        await check('callback with missing fields must not freeze the app', async () => {
-            expect(await appAnswers(), 'app is not answering before this check — restart it and run again');
-            for (let i = 0; i < 12; i++) await api('/callback', { tid: 'x' }, { timeoutMs: 4000 }).catch(() => {});
-            expect(await appAnswers(), 'KNOWN BUG: app stopped answering after bad /callback requests (database connections leaked). Restart the app.');
-        });
-    } else {
-        skip('callback with missing fields freezes the app', 'known bug — run with --risky=callback, then restart the app');
-    }
-    if (riskyWhich.includes('dispute')) {
-        await check('dispute on a successful recharge must not crash the app', async () => {
-            expect(await appAnswers(), 'app is already down (from the check above) — restart it and run with --risky=dispute');
-            const r = await recharge('AT01', 100, 'disp');
-            expect(r.body.responseId, `setup recharge failed: ${r.body.status} ${r.body.message || ''}`);
-            await api('/dispute-request', { resId: r.body.responseId }, { timeoutMs: 6000 }).catch(() => {});
-            await new Promise(res => setTimeout(res, 2000));
-            expect(await appAnswers(), 'KNOWN BUG: the app CRASHED after /dispute-request (unknown column vendor_id in a background step). Restart the app.');
-        });
-    } else {
-        skip('dispute request crashes the app', 'known bug — run with --risky=dispute, then restart the app');
-    }
+    await check('50 /callback requests → app still answers', async () => {
+        for (let i = 0; i < 25; i++) await api('/callback', { tid: 'x' }, { timeoutMs: 4000 }).catch(() => {});
+        for (let i = 0; i < 25; i++) await api('/callback', { tid: 'nope', resId: 'nope', op: 'AT01', status: 'Success' }, { timeoutMs: 4000 }).catch(() => {});
+        expect(await appAnswers(), 'app stopped answering (database connections leaked) — restart the app');
+    });
+    await check('dispute on a successful recharge → Disputed, app keeps running', async () => {
+        expect(await appAnswers(), 'app is not answering before this check — restart it');
+        const rid = reqId('disp');
+        const r = await recharge('AT01', 100, 'disp', { reqId: rid });
+        expect(r.body.status === 'Success', `setup recharge: ${r.body.status}`);
+        const before = await wallet();
+        const d = await api('/dispute-request', { resId: r.body.responseId }, { timeoutMs: 8000 });
+        expect(d.body.status === 'Disputed', `HTTP ${d.code} ${JSON.stringify(d.body).slice(0, 100)}`);
+        await new Promise(res => setTimeout(res, 2000)); // background step runs
+        expect(await appAnswers(), 'the app CRASHED after /dispute-request — restart it');
+        expect(sameMoney(before, await wallet()), 'a dispute moved money');
+        const row = await rowFor(rid);
+        expect(['Disputed', 'Success'].includes(row.status), `status ${row.status}`);
+        try { JSON.parse(row.responses || '[]'); } catch { throw new Error('responses log is no longer valid JSON'); }
+    });
+    await check('dispute on a recharge that is not Success → refused', async () => {
+        const rid = reqId('dispf');
+        const r = await recharge('AT01', 107, 'dispf', { reqId: rid });
+        const d = await api('/dispute-request', { resId: r.body.responseId });
+        expect(d.code === 401 && (await rowFor(rid)).status === 'Failed', `HTTP ${d.code}, status ${(await rowFor(rid)).status}`);
+    });
 
     // ── 11. Ledger ──────────────────────────────────────────────────────────
     group('11. Ledger: every rupee accounted for');

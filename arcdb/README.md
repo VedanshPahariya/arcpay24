@@ -80,7 +80,7 @@ With the app and the mock vendor running, open a third terminal:
 node arcdb/test_transactions.js
 ```
 
-In a few seconds it runs 51 checks against the real API and database, and prints ✔ / ✘ for each:
+In a few seconds it runs 56 checks against the real API and database, and prints ✔ / ✘ for each:
 
 | Group | What it checks |
 |---|---|
@@ -94,6 +94,7 @@ In a few seconds it runs 51 checks against the real API and database, and prints
 | 8. Balance & status | get-balance = database, recharge-status, rate limit → 429 |
 | 9. /callback removed | answers 410 for every status and never moves money or changes a recharge |
 | 10. Stability | 50 /callback calls and a dispute → the app keeps running, no money moved |
+| 10b. When something breaks | too-long input → 400 before any money moves; vendor Success then a database error → **not refunded**, Pending for admin; vendor Failed then a database error → refunded once |
 | 11. Ledger | wallet change = sum of every debit in the run; no Failed recharge keeps money |
 
 Options:

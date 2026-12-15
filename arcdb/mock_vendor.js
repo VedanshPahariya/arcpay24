@@ -12,6 +12,7 @@
 // Add &force=fail / &force=pending / &force=success to the URL to always get that
 // result (the test script uses this to test switching to the next API).
 // Also: /dispute (always accepts) and /status (Success, or &force=fail / &force=pending).
+// Test-only: &force=longref (150-char reference), &force=savefail / failsavefail (see below).
 // ═══════════════════════════════════════════════════════════════════════════
 import http from 'node:http';
 
@@ -50,6 +51,12 @@ const server = http.createServer((req, res) => {
 
     if (force === 'fail') return send({ status: 2, opid: null, txid, msg: 'Failed (mock: force=fail)' });
     if (force === 'pending') return send({ status: 0, opid: null, txid, msg: 'Pending (mock: force=pending)' });
+    // Success, but with a 150-character operator reference (longer than the 100-character DB column)
+    if (force === 'longref') return send({ status: 1, opid: 'OPREF-' + 'X'.repeat(144), txid, msg: 'Success (mock: long operator ref)' });
+    // Answer with vendor txid SIMULATED-DB-ERROR: the test script's temporary DB trigger then
+    // makes ArcPay24's save fail right after the vendor's reply (simulated database hiccup).
+    if (force === 'savefail') return send({ status: 1, opid: `OP${tid}`, txid: 'SIMULATED-DB-ERROR', msg: 'Success (mock), then DB error' });
+    if (force === 'failsavefail') return send({ status: 2, opid: null, txid: 'SIMULATED-DB-ERROR', msg: 'Failed (mock), then DB error' });
     if (force === 'success') return send({ status: 1, opid: `OP${tid}`, txid, msg: 'Success (mock: force=success)' });
     if (last === '7') return send({ status: 2, opid: null, txid, msg: 'Failed (mock: amount ends in 7)' });
     if (last === '9') return send({ status: 0, opid: null, txid, msg: 'Pending (mock: amount ends in 9)' });

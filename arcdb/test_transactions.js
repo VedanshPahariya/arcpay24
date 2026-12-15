@@ -101,6 +101,7 @@ async function saveSettings() {
     saved.wallet = await one('SELECT capping FROM wallets WHERE user_id = ?', [UID]);
     saved.ops = await q('SELECT id, operator_down FROM operators');
     saved.user = await one('SELECT is_Active FROM users WHERE id = ?', [UID]);
+    saved.api1 = await one('SELECT recharge_request_url AS url FROM recharge_apis WHERE id = 1');
 }
 async function restoreSettings() {
     if (!db || !saved.userSwitch) return;
@@ -108,6 +109,8 @@ async function restoreSettings() {
     await q('UPDATE wallets SET capping = ? WHERE user_id = ?', [saved.wallet.capping, UID]);
     for (const o of saved.ops) await q('UPDATE operators SET operator_down = ? WHERE id = ?', [o.operator_down, o.id]);
     await q('UPDATE users SET is_Active = ? WHERE id = ?', [saved.user.is_Active, UID]);
+    if (saved.api1) await q('UPDATE recharge_apis SET recharge_request_url = ? WHERE id = 1', [saved.api1.url]);
+    await q('DROP TRIGGER IF EXISTS arcpay24_test_db_error').catch(() => {});
     await removeFailoverApi();
 }
 const setSwitch = (mode) => q('UPDATE user_api_switches SET user_api_switch_choices = ? WHERE user_id = ?', [mode, UID]);
@@ -478,6 +481,67 @@ async function main() {
         const d = await api('/dispute-request', { resId: r.body.responseId });
         expect(d.code === 401 && (await rowFor(rid)).status === 'Failed', `HTTP ${d.code}, status ${(await rowFor(rid)).status}`);
     });
+
+    // ── 10b. When something breaks (refund only when allowed) ───────────────
+    group('10b. When something breaks — refund only if no vendor was called or the vendor said Failed');
+    await resetRateLimits();
+    await check('account number longer than 50 characters → 400, nothing charged (was: free money)', async () => {
+        const before = await wallet();
+        const rid = reqId('longacc');
+        const r = await api('/recharge-request', { accountNumber: '9'.repeat(300), operator: 'AT01', amount: 100, reqId: rid });
+        expect(r.code === 400, `HTTP ${r.code}`);
+        expect(sameMoney(before, await wallet()), `wallet moved ${rupee(await wallet() - before)} (money created from nothing)`);
+        expect(!(await rowFor(rid)), 'a recharge row was stored');
+    });
+    await check('reqId longer than 100 characters → 400, nothing charged', async () => {
+        const before = await wallet();
+        const r = await api('/recharge-request', { accountNumber: ACCOUNT, operator: 'AT01', amount: 100, reqId: 'R'.repeat(150) });
+        expect(r.code === 400, `HTTP ${r.code}`);
+        expect(sameMoney(before, await wallet()), 'wallet changed');
+    });
+    const baseUrl = saved.api1.url;
+    const forceVendor = (mode) => q('UPDATE recharge_apis SET recharge_request_url = ? WHERE id = 1', [baseUrl + '&force=' + mode]);
+    try {
+        await forceVendor('longref');
+        await check('vendor Success with a 150-character reference → Success, charged once, reference trimmed', async () => {
+            const before = await wallet();
+            const rid = reqId('longref');
+            const r = await recharge('AT01', 100, 'longref', { reqId: rid });
+            expect(r.code === 200 && r.body.status === 'Success', `HTTP ${r.code} ${r.body.status} — ${r.body.message || ''}`);
+            expect(sameMoney(before - await wallet(), expectedDebit('AT01', 100)), `wallet moved ${rupee(before - await wallet())}`);
+            const row = await checkRow(rid, { status: 'Success', debit: expectedDebit('AT01', 100), op: 'AT01' });
+            expect(String(row.live_id).length === 100, `live_id length ${String(row.live_id).length}`);
+        });
+        // Temporary trigger = a database error at the exact moment ArcPay24 saves the vendor's reply
+        await q('DROP TRIGGER IF EXISTS arcpay24_test_db_error');
+        await q(`CREATE TRIGGER arcpay24_test_db_error BEFORE UPDATE ON recharges FOR EACH ROW
+                 BEGIN IF NEW.vendor_id = 'SIMULATED-DB-ERROR' THEN
+                   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'simulated database error (test)'; END IF; END`);
+        await forceVendor('savefail');
+        await check('vendor said Success, then a database error → NOT refunded, Pending for admin (202)', async () => {
+            const before = await wallet();
+            const rid = reqId('savefail');
+            const r = await recharge('AT01', 100, 'savefail', { reqId: rid });
+            expect(r.code === 202 && r.body.status === 'Pending', `HTTP ${r.code} ${r.body.status} — the client must not be told Failed`);
+            const want = expectedDebit('AT01', 100);
+            expect(sameMoney(before - await wallet(), want), `wallet moved ${rupee(before - await wallet())}, expected ${rupee(want)} kept (customer was recharged)`);
+            const row = await checkRow(rid, { status: 'Pending', debit: want, op: 'AT01' });
+            expect(String(row.message).includes('needs check'), `message "${row.message}"`);
+            return 'debit kept, flagged "needs check"';
+        });
+        await forceVendor('failsavefail');
+        await check('vendor said Failed, then a database error → refunded once, record says ₹0', async () => {
+            const before = await wallet();
+            const rid = reqId('failsave');
+            const r = await recharge('AT01', 100, 'failsave', { reqId: rid });
+            expect(r.body.status === 'Failed', `${r.code} ${r.body.status}`);
+            expect(sameMoney(before, await wallet()), `wallet moved ${rupee(before - await wallet())}, expected full refund`);
+            await checkRow(rid, { status: 'Failed', debit: 0, op: 'AT01' });
+        });
+    } finally {
+        await q('DROP TRIGGER IF EXISTS arcpay24_test_db_error').catch(() => {});
+        await q('UPDATE recharge_apis SET recharge_request_url = ? WHERE id = 1', [baseUrl]);
+    }
 
     // ── 11. Ledger ──────────────────────────────────────────────────────────
     group('11. Ledger: every rupee accounted for');

@@ -1,4 +1,3 @@
-import locks from '@adonisjs/lock/services/main';
 import { BankList, Fund_request_options, sms_status } from "../enums/enums.js";
 import { addNewBank, modifyBank } from "#validators/bank_master";
 import BankMaster from "#models/bank_master";
@@ -6,6 +5,7 @@ import FundRequest from "#models/fund_request";
 import WalletTransfer from "#models/wallet_transfer";
 import db from '@adonisjs/lucid/services/db';
 import Wallet from '#models/wallet';
+import { round2 } from '../helper/rechargeHelper.js';
 export default class BankMastersController {
     async getBankForm({ view }) {
         return view.render('pages/admin/add_bank', {
@@ -188,71 +188,45 @@ export default class BankMastersController {
             }
             const user = await auth.getUserOrFail();
             if (user && pin === user.pin) {
-                const fundRequest = await FundRequest.find(fundId);
-                if (fundRequest && Fund_request_options.includes(status)) {
-                    if (remark) {
-                        fundRequest.remark = remark;
-                    }
-                    fundRequest.status = status;
-                    const lockKey = `order.processing.${request.id}`;
-                    const lock = locks.createLock(lockKey);
-                    const trx = await db.transaction();
-                    await lock.acquire();
-                    try {
-                        fundRequest.useTransaction(trx);
+                if (Fund_request_options.includes(status)) {
+                    // The fund request and the wallet stay locked (FOR UPDATE) until everything is
+                    // saved: a recharge at the same moment waits, and two approvals of the same
+                    // request can't both add the money.
+                    const notice = await db.transaction(async (trx) => {
+                        const fundRequest = await FundRequest.query({ client: trx }).where('id', fundId).forUpdate().first();
+                        if (!fundRequest) {
+                            return { message: 'Invalid parameters passed', type: 'error' };
+                        }
+                        if (fundRequest.status === "Approved") {
+                            return { message: 'This fund request is already approved.', type: 'error' };
+                        }
+                        const wallet = await Wallet.query({ client: trx }).where('user_id', userId).forUpdate().first();
+                        if (!wallet) {
+                            return { message: 'Wallet not found', type: 'error' };
+                        }
+                        if (remark) {
+                            fundRequest.remark = remark;
+                        }
+                        fundRequest.status = status;
                         await fundRequest.save();
-                        const wallet = await Wallet.query()
-                            .where('user_id', userId)
-                            .select(['id', 'balance'])
-                            .first();
-                        if (wallet) {
-                            if (status === "Approved") {
-                                const bal = Number(wallet.balance);
-                                const transferrableAmount = Number(fundRequest.amount_to_transfer);
-                                wallet.balance = bal + transferrableAmount;
-                                wallet.useTransaction(trx);
-                                await wallet.save();
-                            }
-                            const walletTransfer = new WalletTransfer();
-                            walletTransfer.fill({
-                                wallet_id: wallet.id,
-                                amount: fundRequest.amount_to_transfer,
-                                closing_amount: wallet.balance.toString(),
-                                transcation_type: 'add',
-                                transcation_status: status === "Approved" ? sms_status[0] : sms_status[1],
-                                transcation_initiator: 'Fund Request',
-                                utr: fundRequest.utr,
-                                remark: fundRequest.remark
-                            });
-                            walletTransfer.useTransaction(trx);
-                            await walletTransfer.save();
-                            await trx.commit();
-                            session.flash('notification', {
-                                message: `Fund Request ${status}`,
-                                type: 'success'
-                            });
-                            return response.redirect().back();
+                        if (status === "Approved") {
+                            wallet.balance = round2(Number(wallet.balance) + Number(fundRequest.amount_to_transfer));
+                            await wallet.save();
                         }
-                        else {
-                            session.flash('notification', {
-                                message: 'Wallet not found',
-                                type: 'error'
-                            });
-                            await trx.rollback();
-                            return response.redirect().back();
-                        }
-                    }
-                    catch (error) {
-                        await trx.rollback();
-                        session.flash('notification', {
-                            message: error.message,
-                            type: 'error'
-                        });
-                        return response.redirect().toRoute('admin.bank.fund-request');
-                    }
-                    finally {
-                        await lock.release();
-                    }
+                        await WalletTransfer.create({
+                            wallet_id: wallet.id,
+                            amount: fundRequest.amount_to_transfer,
+                            closing_amount: wallet.balance.toString(),
+                            transcation_type: 'add',
+                            transcation_status: status === "Approved" ? sms_status[0] : sms_status[1],
+                            transcation_initiator: 'Fund Request',
+                            utr: fundRequest.utr,
+                            remark: fundRequest.remark
+                        }, { client: trx });
+                        return { message: `Fund Request ${status}`, type: 'success' };
+                    });
+                    session.flash('notification', notice);
+                    return response.redirect().back();
                 }
             }
             session.flash('notification', {

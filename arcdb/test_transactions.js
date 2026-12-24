@@ -110,10 +110,38 @@ async function restoreSettings() {
     for (const o of saved.ops) await q('UPDATE operators SET operator_down = ? WHERE id = ?', [o.operator_down, o.id]);
     await q('UPDATE users SET is_Active = ? WHERE id = ?', [saved.user.is_Active, UID]);
     if (saved.api1) await q('UPDATE recharge_apis SET recharge_request_url = ? WHERE id = 1', [saved.api1.url]);
-    await q('DROP TRIGGER IF EXISTS arcpay24_test_db_error').catch(() => {});
+    for (const t of ['arcpay24_test_db_error', 'arcpay24_test_refund_error', 'arcpay24_test_slow_debit']) await q(`DROP TRIGGER IF EXISTS ${t}`).catch(() => {});
     await removeFailoverApi();
 }
 const setSwitch = (mode) => q('UPDATE user_api_switches SET user_api_switch_choices = ? WHERE user_id = ?', [mode, UID]);
+
+// ── Admin website (login + form posts), used by group 10c ───────────────────
+const ADMIN_PIN = '1234';
+const adminSession = { cookies: {}, csrf: '' };
+async function adminFetch(pathname, form) {
+    const headers = { cookie: Object.entries(adminSession.cookies).map(([k, v]) => `${k}=${v}`).join('; ') };
+    const res = await fetch(APP + pathname, {
+        method: form ? 'POST' : 'GET', headers, redirect: 'manual', signal: AbortSignal.timeout(15000),
+        body: form ? new URLSearchParams({ _csrf: adminSession.csrf, ...form }) : undefined,
+    });
+    for (const c of res.headers.getSetCookie()) { const [k, ...v] = c.split(';')[0].split('='); adminSession.cookies[k] = v.join('='); }
+    return res;
+}
+const readCsrf = async (res) => { const m = (await res.text()).match(/name=['"]_csrf['"] value=['"]([^'"]+)/); if (m) adminSession.csrf = m[1]; };
+async function adminLogin() {
+    await readCsrf(await adminFetch('/login'));
+    await adminFetch('/login', { phone: '9000000001', password: 'Admin@123' });
+    const page = await adminFetch('/admin/form');
+    expect(page.status === 200, `admin login failed (HTTP ${page.status})`);
+    await readCsrf(page);
+}
+const adminSetStatus = (rec, status, live = '') => adminFetch('/admin/report/edit', { rec, status, live });
+const adminMoney = async (balAction, balance) => adminFetch('/admin/user/wallet', {
+    id: (await one('SELECT id FROM wallets WHERE user_id = ?', [UID])).id,
+    balance, balAction, capAction: 'noAction', capping: 0, pin: ADMIN_PIN, utr: 'TEST', remark: 'test',
+});
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const waitForRow = async (rid) => { for (let i = 0; i < 50; i++) { const r = await rowFor(rid); if (r) return r; await sleep(50); } throw new Error('recharge row did not appear'); };
 
 // A temporary second vendor that always fails (mock_vendor.js &force=fail), used to test failover.
 let failoverApiId = null;
@@ -541,6 +569,131 @@ async function main() {
     } finally {
         await q('DROP TRIGGER IF EXISTS arcpay24_test_db_error').catch(() => {});
         await q('UPDATE recharge_apis SET recharge_request_url = ? WHERE id = 1', [baseUrl]);
+    }
+
+    // ── 10c. Refund, admin and wallet safety ────────────────────────────────
+    group('10c. Refunds, admin actions and wallet changes at the same time');
+    await resetRateLimits();
+    const setVendorUrl = (url) => q('UPDATE recharge_apis SET recharge_request_url = ? WHERE id = 1', [url]);
+    const debit100 = expectedDebit('AT01', 100);
+    try {
+        await adminLogin();
+        for (const [name, account] of [['with a hidden &amount=999', '9876543210&amount=999'], ['with letters', '98765abcde'], ['too short', '12345']]) {
+            await check(`account number ${name} → 400, vendor not called, nothing charged`, async () => {
+                const before = await wallet();
+                const rid = reqId('badacc');
+                const r = await api('/recharge-request', { accountNumber: account, operator: 'AT01', amount: 100, reqId: rid });
+                expect(r.code === 400, `HTTP ${r.code}`);
+                expect(sameMoney(before, await wallet()) && !(await rowFor(rid)), 'wallet changed or a row was stored');
+            });
+        }
+        await check('admin sets Failed while the vendor is still working → refused, result saved, charged once', async () => {
+            await setVendorUrl(baseUrl + '&force=success&delay=1500');
+            const before = await wallet();
+            const rid = reqId('inproc');
+            const pending = recharge('AT01', 100, 'inproc', { reqId: rid });
+            const row = await waitForRow(rid);
+            await adminSetStatus(row.id, 'Failed');
+            expect((await rowFor(rid)).status === 'Pending', 'admin could change a recharge that is still running');
+            const r = await pending;
+            expect(r.body.status === 'Success', `client got ${r.body.status}`);
+            expect(sameMoney(before - await wallet(), debit100), `wallet moved ${rupee(before - await wallet())}, expected ${rupee(debit100)}`);
+            await checkRow(rid, { status: 'Success', debit: debit100, op: 'AT01' });
+        });
+        await check('admin already refunded it, then the vendor says Failed → refunded once, not twice', async () => {
+            await setVendorUrl(baseUrl + '&force=fail&delay=1500');
+            const before = await wallet();
+            const rid = reqId('dblref');
+            const pending = recharge('AT01', 100, 'dblref', { reqId: rid });
+            const row = await waitForRow(rid);
+            await q('UPDATE recharges SET updated_at = NOW() - INTERVAL 10 MINUTE WHERE id = ?', [row.id]); // past the 5-minute guard
+            await adminSetStatus(row.id, 'Failed');
+            expect(sameMoney(before, await wallet()), 'admin refund did not arrive');
+            const r = await pending;
+            expect(r.body.status === 'Failed', `client got ${r.body.status}`);
+            expect(sameMoney(before, await wallet()), `refunded twice: wallet is ${rupee(await wallet() - before)} too high`);
+            await checkRow(rid, { status: 'Failed', debit: 0, op: 'AT01' });
+        });
+        await check('vendor says Failed but the refund itself fails → client told Pending, admin can refund it', async () => {
+            await setVendorUrl(baseUrl + '&force=fail');
+            const before = await wallet();
+            const rid = reqId('reffail');
+            await q('DROP TRIGGER IF EXISTS arcpay24_test_refund_error');
+            await q(`CREATE TRIGGER arcpay24_test_refund_error BEFORE UPDATE ON wallets FOR EACH ROW
+                     BEGIN IF NEW.balance > OLD.balance THEN
+                       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'simulated refund error (test)'; END IF; END`);
+            const r = await recharge('AT01', 100, 'reffail', { reqId: rid });
+            await q('DROP TRIGGER arcpay24_test_refund_error');
+            expect(r.code === 202 && r.body.status === 'Pending', `HTTP ${r.code} ${r.body.status} — money is still held, the client must not be told Failed`);
+            const row = await checkRow(rid, { status: 'Pending', debit: debit100, op: 'AT01' });
+            expect(row.message === 'Refund failed - needs check', `message "${row.message}"`);
+            await adminSetStatus(row.id, 'Failed');
+            expect(sameMoney(before, await wallet()), `wallet moved ${rupee(before - await wallet())} after the admin refund`);
+            await checkRow(rid, { status: 'Failed', debit: 0, op: 'AT01' });
+        });
+        await setVendorUrl(baseUrl + '&force=success');
+        await check('Disputed → admin Refunded: money back once, a second click adds nothing', async () => {
+            const before = await wallet();
+            const rid = reqId('disref');
+            await recharge('AT01', 100, 'disref', { reqId: rid });
+            const row = await rowFor(rid);
+            await adminSetStatus(row.id, 'Disputed');
+            expect((await rowFor(rid)).status === 'Disputed', 'admin could not mark it Disputed');
+            await Promise.all([adminSetStatus(row.id, 'Refunded'), adminSetStatus(row.id, 'Refunded')]);
+            expect(sameMoney(before, await wallet()), `wallet moved ${rupee(await wallet() - before)}, expected full refund once`);
+            await checkRow(rid, { status: 'Refunded', debit: 0, op: 'AT01' });
+        });
+        await check('15 admin clicks that change nothing → app still answers (was: froze after about 10)', async () => {
+            const rid = reqId('leak');
+            await recharge('AT01', 100, 'leak', { reqId: rid });
+            const row = await rowFor(rid);
+            for (let i = 0; i < 15; i++) await adminSetStatus(i % 2 ? row.id : 99999999, i % 3 ? 'Success' : 'Wrong');
+            const r = await recharge('AT01', 100, 'leak2', {}, 10000);
+            expect(r.body.status === 'Success', `HTTP ${r.code} ${r.body.status}`);
+        });
+        await check('admin adds ₹500 while a recharge is being debited → both are kept', async () => {
+            await q('DROP TRIGGER IF EXISTS arcpay24_test_slow_debit');
+            await q(`CREATE TRIGGER arcpay24_test_slow_debit BEFORE INSERT ON recharges FOR EACH ROW
+                     BEGIN IF NEW.mobile_number = '9000000099' THEN DO SLEEP(1); END IF; END`);
+            const before = await wallet();
+            const pending = recharge('AT01', 100, 'race', { accountNumber: '9000000099' });
+            await sleep(400);
+            await adminMoney('add', 500);
+            await pending;
+            await q('DROP TRIGGER arcpay24_test_slow_debit');
+            const moved = await wallet() - before;
+            await adminMoney('withdraw', 500);
+            expect(sameMoney(moved, 500 - debit100), `wallet moved ${rupee(moved)}, expected ${rupee(500 - debit100)}`);
+            expect(sameMoney(before - await wallet(), debit100), 'withdraw did not bring the wallet back');
+        });
+        await check('the same fund request approved twice at once → added once', async () => {
+            const f = await q(`INSERT INTO fund_requests (user_id, outlet_name, bank_name, payment_method, utr, requested_amount, mobile_number_in_bank, status, amount_to_transfer)
+                               VALUES (?, 'Test', 'Test', 'UPI', ?, '200', '9000000002', 'Pending', '200')`, [UID, reqId('fund')]);
+            const before = await wallet();
+            const approve = () => adminFetch('/admin/bank/fund-request', { fid: f.insertId, uid: UID, pin: ADMIN_PIN, status: 'Approved' });
+            await Promise.all([approve(), approve()]);
+            const moved = await wallet() - before;
+            if (moved > 0) await adminMoney('withdraw', moved);
+            await q('DELETE FROM fund_requests WHERE id = ?', [f.insertId]);
+            expect(sameMoney(moved, 200), `wallet moved ${rupee(moved)}, expected ₹200.00`);
+        });
+        await check('vendor log: indented in the database, real JSON in the admin popup, reason saved when the vendor is down', async () => {
+            await setVendorUrl('http://127.0.0.1:9/recharge?mobile={MOBILE}&amount={AMOUNT}&op={OPERATOR}&tid={TID}');
+            const rid = reqId('down');
+            const r = await recharge('AT01', 100, 'down', { reqId: rid });
+            expect(r.body.status === 'Pending', `client got ${r.body.status}`);
+            const row = await checkRow(rid, { status: 'Pending', debit: debit100, op: 'AT01' });
+            expect(row.responses.startsWith('[\n  {\n'), 'stored log is not indented');
+            const popup = await (await adminFetch(`/admin/report/res?rid=${row.id}`)).json();
+            expect(Array.isArray(popup.responses), 'popup still gets JSON inside a string');
+            expect(popup.responses[0].response?.error, `no reason saved: ${JSON.stringify(popup.responses[0].response)}`);
+            return popup.responses[0].response.error;
+        });
+    } catch (e) {
+        fail('group 10c could run', e.message);
+    } finally {
+        for (const t of ['arcpay24_test_refund_error', 'arcpay24_test_slow_debit']) await q(`DROP TRIGGER IF EXISTS ${t}`).catch(() => {});
+        await setVendorUrl(baseUrl);
     }
 
     // ── 11. Ledger ──────────────────────────────────────────────────────────

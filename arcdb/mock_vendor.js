@@ -12,14 +12,16 @@
 // Add &force=fail / &force=pending / &force=success to the URL to always get that
 // result (the test script uses this to test switching to the next API).
 // Also: /dispute (always accepts) and /status (Success, or &force=fail / &force=pending).
-// Test-only: &force=longref (150-char reference), &force=savefail / failsavefail (see below).
+// Test-only: &delay=2000 waits before answering, &force=longref (150-char reference), &force=savefail / failsavefail (see below).
 // ═══════════════════════════════════════════════════════════════════════════
 import http from 'node:http';
 
 const PORT = Number(process.env.MOCK_VENDOR_PORT || 4000);
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
+    const delay = Number(url.searchParams.get('delay') || 0);
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
     const send = (body) => {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(body));

@@ -4,6 +4,7 @@ import RechargeApi from "#models/recharge_api";
 import { recharge_status } from "../enums/enums.js";
 import axios from "axios";
 import db from "@adonisjs/lucid/services/db";
+import { dayEnd, dayStart } from '../helper/dateHelper.js';
 export default class UserReportsController {
     async rechargeReport({ request, response, view, session, auth }) {
         try {
@@ -66,8 +67,8 @@ export default class UserReportsController {
                     });
                 }
                 else {
-                    const fromStart = new Date(`${start}T00:00:00.000Z`).toISOString();
-                    const toEnd = new Date(`${end}T23:59:59.999Z`).toISOString();
+                    const fromStart = dayStart(start);
+                    const toEnd = dayEnd(end);
                     query.whereBetween('created_at', [fromStart, toEnd]);
                 }
             }
@@ -172,36 +173,18 @@ export default class UserReportsController {
             const userId = auth.getUserOrFail()?.id;
             let recharge = [];
             if (date) {
-                // const fromStart = new Date(`${date}T00:00:00.000Z`).toISOString();
-                // const toEnd = new Date(`${date}T23:59:59.999Z`).toISOString();
-
-                const fromStart = new Date(`${date}T00:00:00.000+05:30`).toISOString();
-                const toEnd     = new Date(`${date}T23:59:59.999+05:30`).toISOString();
-
-                // recharge = await db.from('recharges')
-                //     .select('operator_name', 'status')
-                //     .count('* as total')
-                //     .sum('debited_amount as total_amount_debited')
-                //     .sum('amount as total_rechrge_amount')
-                //     .avg('response_time as average_response_time')
-                //     .groupBy('status')
-                //     .groupBy('operator_name')
-                //     .where('user_id', userId)
-                //     .whereBetween('created_at', [fromStart, toEnd]);
-
-
+                const fromStart = dayStart(date);
+                const toEnd     = dayEnd(date);
                 recharge = await db.from('recharges')
                     .select('operator_name', 'status')
                     .count('* as total')
-                    .sum(db.raw('CAST(debited_amount AS DECIMAL(15,2))') + ' as total_amount_debited')
-                    .sum(db.raw('CAST(amount AS DECIMAL(15,2))') + ' as total_rechrge_amount')
-                    .avg(db.raw('CAST(response_time AS DECIMAL(15,4))') + ' as average_response_time')
+                    .sum('debited_amount as total_amount_debited')
+                    .sum('amount as total_rechrge_amount')
+                    .avg('response_time as average_response_time')
                     .groupBy('status')
                     .groupBy('operator_name')
                     .where('user_id', userId)
                     .whereBetween('created_at', [fromStart, toEnd]);
-
-
             }
             return view.render('pages/apis/user_daybook', {
                 title: "Operator day book",

@@ -1,5 +1,7 @@
 import 'reflect-metadata';
 import { Ignitor, prettyPrintError } from '@adonisjs/core';
+// Use Indian time (IST) for saving and showing dates, whatever the server's own time zone is.
+process.env.TZ = 'Asia/Kolkata';
 const APP_ROOT = new URL('../', import.meta.url);
 const IMPORTER = (filePath) => {
     if (filePath.startsWith('./') || filePath.startsWith('../')) {

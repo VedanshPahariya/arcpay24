@@ -8,10 +8,8 @@ export default class DashboardController {
     async adminDashboardController({ view }) {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-        const todayISO = today.toISOString();
         const now = new Date();
-        const nowISO = now.toISOString();
-        const pastSevenDays = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+        const pastSevenDays = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
         const users = await db.from('users').count('* as total').whereBetween('created_at', [pastSevenDays, now]);
         const operators = await db.from('operators').count('* as total');
         const apis = await db.from('recharge_apis').count('* as total');
@@ -19,12 +17,12 @@ export default class DashboardController {
         const revenue = await db
             .from('recharges')
             .sum('amount as total')
-            .whereBetween('created_at', [todayISO, nowISO]);
+            .whereBetween('created_at', [today, now]);
         const barChartData1 = await db
             .from('recharges')
             .select('status')
             .count('* as total')
-            .whereBetween('created_at', [todayISO, nowISO])
+            .whereBetween('created_at', [today, now])
             .groupBy('status');
         return view.render('pages/admin/dashboard', {
             title: "Dashboard",
@@ -42,32 +40,30 @@ export default class DashboardController {
             if (user) {
                 const today = new Date();
                 today.setHours(0, 0, 0, 0);
-                const todayISO = today.toISOString();
                 const now = new Date();
-                const nowISO = now.toISOString();
-                const pastSevenDays = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+                const pastSevenDays = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
                 const revenue = await db
                     .from('recharges')
                     .sum('debited_amount as total')
                     .where('user_id', user.id)
-                    .whereBetween('created_at', [todayISO, nowISO]);
+                    .whereBetween('created_at', [today, now]);
                 const revenueSeven = await db
                     .from('recharges')
                     .sum('debited_amount as total')
                     .where('user_id', user.id)
-                    .whereBetween('created_at', [pastSevenDays, nowISO]);
+                    .whereBetween('created_at', [pastSevenDays, now]);
                 const totalRecharges = await db
                     .from('recharges')
                     .select('status')
                     .count('* as total')
                     .where('user_id', user.id)
-                    .whereBetween('created_at', [todayISO, nowISO])
+                    .whereBetween('created_at', [today, now])
                     .groupBy('status');
                 const totalRechargesSeven = await db
                     .from('recharges')
                     .count('* as total')
                     .where('user_id', user.id)
-                    .whereBetween('created_at', [pastSevenDays, nowISO]);
+                    .whereBetween('created_at', [pastSevenDays, now]);
                 const walletBalance = await Wallet.findBy('user_id', user.id);
                 const balance = walletBalance?.balance;
                 return view.render('pages/apis/dashboard', {

@@ -76,6 +76,9 @@ For the vendor in your example (`order_id`, `client_ref`, `status`, `operator_re
 - `client_ref` must be the `{TID}` you send in that vendor's recharge URL.
 - `order_id` must be the same id that the vendor gives in its first reply ("Vendor's recharge id"). If they are different ids, leave "Vendor id field" empty.
 
+- If this vendor uses other words for a reversal, such as `refunded` or `reversed`, add them to Failed codes: `failed,refunded,reversed`.
+- When this vendor fails a recharge that was already Success, your client is refunded automatically and gets his callback.
+
 Save, open Edit again, copy the address and enter it at the vendor. Then watch API → Callback logs with one small recharge.
 
 **For your clients:** they set it themselves in API & Settings → Callback URL.

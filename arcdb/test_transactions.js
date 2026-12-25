@@ -984,20 +984,53 @@ async function main() {
             await fromVendor(message(b.row, 'completed'), { type: 'text/plain' });
             expect((await rowFor(b.rid)).status === 'Success', 'text/plain did not finish it');
         });
-        await check('finished recharge + opposite callback → no money moved, admin has to review', async () => {
-            const rid = reqId('vcflip');
-            await recharge('AT01', 100, 'vcflip', { reqId: rid });
-            const row = await rowFor(rid);
+        const heard = (rid) => inbox.messages.filter((m) => m.json?.reqId === rid).map((m) => m.json.status).join(',');
+        await setCallback(`${inbox.url}/cb`);
+        await check('vendor reverses a Success (5 times at once) → Failed, refunded once, client is told', async () => {
             const before = await wallet();
-            await fromVendor(message(row, 'failed'));
-            expect((await rowFor(rid)).status === 'Success' && sameMoney(before, await wallet()), 'the recharge or the wallet changed');
-            expect(await lastResult(row.id) === 'needs_review', `result ${await lastResult(row.id)}`);
-            const p = await pendingRecharge('vcflip2');
-            await fromVendor(message(p.row, 'failed'));
-            const back = await wallet();
-            await fromVendor(message(p.row, 'completed'));
-            expect((await rowFor(p.rid)).status === 'Failed' && sameMoney(back, await wallet()), 'a refunded recharge changed');
+            const rid = reqId('vcrev');
+            await recharge('AT01', 100, 'vcrev', { reqId: rid });
+            await inbox.waitFor((m) => m.json?.reqId === rid && m.json.status === 'Success');
+            const row = await rowFor(rid);
+            await Promise.all(Array.from({ length: 5 }, () => fromVendor(message(row, 'failed'))));
+            const after = await rowFor(rid);
+            expect(after.status === 'Failed' && Number(after.debited_amount) === 0 && sameMoney(before, await wallet()), `${after.status}, wallet ${rupee(await wallet())}, expected ${rupee(before)}`);
+            const got = await inbox.waitFor((m) => m.json?.reqId === rid && m.json.status === 'Failed');
+            expect(got.json.debited === 0, got.raw);
+            await sleep(700);
+            expect(heard(rid) === 'Success,Failed', `client heard ${heard(rid)}`);
         });
+        await check('client disputes, vendor accepts → client hears Disputed, then Refunded; money back once', async () => {
+            const before = await wallet();
+            const rid = reqId('vcdisp');
+            const r = await recharge('AT01', 100, 'vcdisp', { reqId: rid });
+            await inbox.waitFor((m) => m.json?.reqId === rid);
+            expect((await api('/dispute-request', { resId: r.body.responseId })).body.status === 'Disputed', 'the dispute was refused');
+            await inbox.waitFor((m) => m.json?.reqId === rid && m.json.status === 'Disputed');
+            const row = await rowFor(rid);
+            await fromVendor(message(row, 'failed'));
+            await fromVendor(message(row, 'failed'));
+            await inbox.waitFor((m) => m.json?.reqId === rid && m.json.status === 'Refunded');
+            expect((await rowFor(rid)).status === 'Refunded' && sameMoney(before, await wallet()), 'not refunded exactly once');
+            expect(await lastResult(row.id) === 'duplicate', `the repeat gave ${await lastResult(row.id)}`);
+        });
+        await check('late Success after a refund → client not charged; admin changes it → client is told', async () => {
+            const { rid, row } = await pendingRecharge('vcflip');
+            await fromVendor(message(row, 'failed'));
+            const back = await wallet();
+            await fromVendor(message(row, 'completed'));
+            expect((await rowFor(rid)).status === 'Failed' && sameMoney(back, await wallet()), 'a refunded recharge changed');
+            expect(await lastResult(row.id) === 'needs_review', `result ${await lastResult(row.id)}`);
+            await adminLogin();
+            await adminSetStatus(row.id, 'Success', 'OPCB123');
+            await inbox.waitFor((m) => m.json?.reqId === rid && m.json.status === 'Success');
+            const charged = await wallet();
+            expect(sameMoney(back - charged, expectedDebit('AT01', 109)), 'the admin change did not charge the client');
+            // The vendor's old "failed" comes once more: the admin already decided
+            await fromVendor(message(row, 'failed'));
+            expect((await rowFor(rid)).status === 'Success' && sameMoney(charged, await wallet()), 'an old callback undid the admin decision');
+        });
+        await q('UPDATE users SET callback_url = NULL WHERE id = ?', [UID]);
         await check('unknown status, unknown id, other vendor\'s id → nothing changes', async () => {
             const { rid, row } = await pendingRecharge('vcodd');
             const before = await wallet();

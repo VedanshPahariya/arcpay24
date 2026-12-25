@@ -50,16 +50,17 @@ export const formatLog = (entries) => {
 };
 
 // The part of settleRecharge that runs inside a transaction, on a recharge row that is already
-// locked (FOR UPDATE) and Pending. Also used for vendor callbacks (vendorCallbackHelper.js).
+// locked (FOR UPDATE). Also used for vendor callbacks (vendorCallbackHelper.js).
 // The client's callback is queued in the same transaction, so it always matches what was saved.
 export const settleLocked = async (trx, row, { status, message, response_time }) => {
     const debited = Number(row.debited_amount);
-    if (status === recharge_status[2] && debited > 0) {
+    if ([recharge_status[2], recharge_status[4]].includes(status) && debited > 0) {
         const wallet = await Wallet.query({ client: trx }).where('user_id', row.user_id).forUpdate().firstOrFail();
         wallet.balance = round2(Number(wallet.balance) + debited);
         await wallet.save();
         row.debited_amount = '0';
-        row.closing_bal = wallet.balance.toString();
+        // A recharge that was finished long ago keeps its own closing balance (as in an admin refund).
+        row.closing_bal = (row.status === recharge_status[0] ? wallet.balance : round2(Number(row.closing_bal) + debited)).toString();
     }
     row.status = status;
     row.message = message;

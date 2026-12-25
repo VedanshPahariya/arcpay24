@@ -57,9 +57,15 @@ How to install: see [UPGRADE.md](UPGRADE.md). Database: [upgrade.sql](upgrade.sq
 |---|---|---|
 | Pending | Success | Success, live id saved |
 | Pending | Failed | Failed, refunded once |
-| Success, Failed, Refunded or Disputed | the opposite | No money moves. Listed as "Needs review" |
+| Success | Failed (reversed later) | Failed, refunded once |
+| Disputed | Failed | Refunded once |
+| Failed or Refunded | Success | No money moves. Listed as "Needs review", because it would charge the client again |
+| Disputed | Success | Listed as "Needs review" |
+| Success, set by an admin by hand after a failure | Failed | No money moves. Listed as "Needs review" |
 | Still running | anything | Waits until the vendor call is finished, then as above |
 | any | the same again | Nothing |
+
+**The whole chain.** Vendor C calls us → we update the recharge → we call client Z, if he has a callback URL. The client is also called when an admin changes a status, when he raises a dispute, and when a "Needs review" recharge is changed by the admin.
 
 **API → Callback logs** (admin) shows everything received and sent, with "Send again".
 
@@ -100,4 +106,4 @@ Removed: `app/helper/callbackHelper.js` (replaced by `webhookHelper.js`).
 
 ## Tests
 
-`node arcdb/test_transactions.js` on a local MariaDB: 108 passed, 0 failed (`--slow` included). The pages were also clicked through in a browser as admin and client. With 600,000 recharges a report page took about 0.1 s and the 3-month admin dashboard about 2.5 s. MySQL 8 was not tested, and no real vendor was called.
+`node arcdb/test_transactions.js` on a local MariaDB: 110 passed, 0 failed (`--slow` included). The pages were also clicked through in a browser as admin and client. With 600,000 recharges a report page took about 0.1 s and the 3-month admin dashboard about 2.5 s. MySQL 8 was not tested, and no real vendor was called.

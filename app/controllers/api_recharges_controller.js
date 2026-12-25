@@ -163,16 +163,23 @@ export default class ApiRechargesController {
                 .select(['id', 'status', 'api_id', 'vendor_id', 'request_id', 'operator_id', 'response_id', 'responses'])
                 .first();
             if (recharge) {
-                if (recharge.status === "Success") {
-                    recharge.status = "Disputed";
-                    await recharge.save();
-                    setImmediate(() => this.processDispute(id, recharge.id).catch((error) => {
+                // Saved together with the client's callback, on a locked row that is still Success.
+                const disputed = await db.transaction(async (trx) => {
+                    const row = await Recharge.query({ client: trx }).where('id', recharge.id).forUpdate().firstOrFail();
+                    if (row.status !== "Success") return false;
+                    row.status = "Disputed";
+                    await row.save();
+                    await queueWebhook(row, { trx });
+                    return true;
+                });
+                if (disputed) {
+                    setImmediate(() => this.processDispute(recharge.id).catch((error) => {
                         console.error('[dispute] background step failed:', error.message);
                     }));
                     return response.json({
                         message: "Dispute marked successfully",
                         response: "Success",
-                        status: recharge.status
+                        status: "Disputed"
                     });
                 }
                 else {
@@ -191,8 +198,8 @@ export default class ApiRechargesController {
             return response.internalServerError({ error: "Some error occured!!" });
         }
     }
-    // [DISPUTE-FIX] Background part of a dispute: ask the vendor, log the replies, notify the client.
-    async processDispute(userId, rechargeId) {
+    // [DISPUTE-FIX] Background part of a dispute: ask the vendor, log the replies.
+    async processDispute(rechargeId) {
         const recharge = await Recharge.find(rechargeId);
         if (!recharge) return;
         const log = [];
@@ -235,15 +242,13 @@ export default class ApiRechargesController {
             await db.transaction(async (trx) => {
                 const fresh = await Recharge.query({ client: trx }).where('id', rechargeId).forUpdate().first();
                 if (!fresh) return;
-                if (vendorSaysSuccess && fresh.status === recharge_status[3]) {
-                    fresh.status = recharge_status[1];
-                }
+                const closed = vendorSaysSuccess && fresh.status === recharge_status[3];
+                if (closed) fresh.status = recharge_status[1];
                 fresh.responses = formatLog([...parseLog(fresh.responses), ...log]);
                 await fresh.save();
-                recharge.status = fresh.status;
+                if (closed) await queueWebhook(fresh, { trx });
             });
         }
-        await queueWebhook(recharge);
     }
     async callRechargeApis(apiId, account, amount, opCode, tid) {
         const t1 = performance.now();

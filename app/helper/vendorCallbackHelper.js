@@ -10,15 +10,23 @@ import { hmacSha256, readPath, sameSecret } from './textHelper.js';
 // Every recharge API has its own secret address: /vendor-callback/<key>. The admin gives it to
 // the vendor and says which field names that vendor uses (Recharge APIs → Edit).
 //
-// A callback may finish a PENDING recharge and nothing else:
-//   Pending + vendor Success → Success
-//   Pending + vendor Failed  → Failed and refunded (same code as a normal failed recharge)
-// A callback that disagrees with a finished recharge never moves money. It is saved as
-// "needs_review" for the admin (API → Callback logs).
+//   Pending  + vendor Success → Success
+//   Pending  + vendor Failed  → Failed, refunded
+//   Success  + vendor Failed  → Failed, refunded     (the vendor reversed the recharge)
+//   Disputed + vendor Failed  → Refunded             (the vendor accepted the dispute)
+// Every change also queues our own client's callback (settleLocked → queueWebhook):
+// vendor C → ArcPay24 → client Z.
+//
+// Not done alone, saved as "needs_review" for the admin (API → Callback logs):
+//   Failed / Refunded + vendor Success → would charge the client again. It can also be an old
+//     callback that arrives late, after the vendor already reversed the recharge.
+//   Disputed + vendor Success → can be the first Success callback, sent again.
+//   Failed after an admin charged the client again by hand → the admin already decided.
+// When the admin then changes the status, the client gets his callback too.
 // Sending the same callback twice changes nothing.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const [PENDING, SUCCESS, FAILED] = recharge_status;
+const [PENDING, SUCCESS, FAILED, DISPUTED, REFUNDED] = recharge_status;
 
 const list = (value) => String(value ?? '').split(',').map((v) => v.trim().toLowerCase()).filter(Boolean);
 const cut = (value, max) => (value === null || value === undefined || value === '' || typeof value === 'object' ? null : String(value).slice(0, max));
@@ -64,13 +72,21 @@ const decide = (row, api, callback) => {
         return { result: 'needs_review', note: `Vendor id ${callback.vendor_ref} is not the saved one (${row.vendor_id}).` };
     }
     if (status === PENDING) return { result: 'no_change', note: `"${callback.vendor_status}" is not one of the success or failed codes.` };
-    if (row.status === status) {
+    if (row.status === status || (row.status === REFUNDED && status === FAILED)) {
         if (status === SUCCESS && callback.live_id && !row.live_id) return { result: 'applied', addLiveId: true, note: 'Live id added' };
-        return { result: 'duplicate', note: `Already ${status}` };
+        return { result: 'duplicate', note: `Already ${row.status}` };
     }
     if (row.status === PENDING) {
         if (abandoned && status === FAILED) return { result: 'needs_review', note: 'The app stopped during this recharge, so another vendor may have been called. Check before refunding.' };
-        return { result: 'applied', settle: true, note: status === FAILED ? 'Failed, refunded' : 'Success' };
+        return { result: 'applied', settle: status, note: status === FAILED ? 'Failed, refunded' : 'Success' };
+    }
+    if (status === FAILED) { // the recharge is Success or Disputed
+        if (parseLog(row.responses).some((entry) => entry?.type === 'admin-change')) {
+            return { result: 'needs_review', note: `An admin set this recharge to ${row.status} by hand, vendor now says Failed. No money was moved.` };
+        }
+        return row.status === DISPUTED
+            ? { result: 'applied', settle: REFUNDED, note: 'Dispute accepted by the vendor, refunded' }
+            : { result: 'applied', settle: FAILED, note: 'Reversed by the vendor (was Success), refunded' };
     }
     return { result: 'needs_review', note: `Recharge is ${row.status}, vendor now says ${status}. No money was moved.` };
 };
@@ -94,8 +110,8 @@ export const applyCallback = async (callback, api) => {
                 type: 'vendor-callback', api: api.name, received: callback.payload, time: new Date().toISOString(),
             }]);
             await settleLocked(trx, row, {
-                status: callback.status,
-                message: decision.addLiveId ? row.message : callback.status === FAILED ? 'Recharge failed.' : 'Recharge successful.',
+                status: decision.settle ?? row.status,
+                message: { [SUCCESS]: 'Recharge successful.', [FAILED]: 'Recharge failed.', [REFUNDED]: 'Recharge refunded.' }[decision.settle] ?? row.message,
             });
         }
         return { ...decision, rechargeId: row.id };

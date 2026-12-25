@@ -68,7 +68,7 @@
                 <input type="checkbox" name="callback_enabled" value="1" {{ callbackOn ? 'checked' : '' }} class="rounded border-gray-300 text-brand-600">
                 This vendor tells us the result by callback
             </label>
-            <p class="mt-1 text-sm text-gray-600">A callback finishes a Pending recharge: Success, or Failed with an automatic refund. It never changes a finished recharge.</p>
+            <p class="mt-1 text-sm text-gray-600">The callback updates the recharge, refunds it if it failed, and we then call your client's callback URL. If the vendor fails a recharge that was already Success, it is refunded too. Only a change back to Success waits for your decision.</p>
 
             @if(editing)
             <div class="mt-4">

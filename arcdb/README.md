@@ -99,7 +99,7 @@ In about 30 seconds it runs more than 100 checks against the real API and databa
 | 10d. Refusals, messages, date | vendor HTTP 4xx with a clear Failed → refunded, everything unclear stays Pending; clear error messages; the vendor's reason is never sent to the client; same reqId allowed for different users; the recharge date doesn't move |
 | 10e. Indian time | recharges are saved and shown in IST; day books and date filters use IST days |
 | 10f. Callbacks to clients | signed POST and GET, right values, tried again when the client's server is down, an old status is never sent after a newer one, a slow client doesn't slow down recharges |
-| 10g. Callbacks from vendors | Pending → Success or refunded once (also 8 callbacks at once), finished recharges never change, wrong key / signature / IP refused, a callback during the vendor call waits |
+| 10g. Callbacks from vendors | Pending → Success or refunded once (also 8 callbacks at once), a later reversal refunds once and tells the client, a change back to Success waits for the admin, wrong key / signature / IP refused, a callback during the vendor call waits |
 | 10h. Pages | API balance (ok, no URL, broken), URLs cleaned, every recharge once over all report pages, BI totals = database, a client sees only his own data, day balances |
 | 11. Ledger | wallet change = sum of every debit in the run; no Failed recharge keeps money |
 

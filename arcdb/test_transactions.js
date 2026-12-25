@@ -325,13 +325,13 @@ async function main() {
 
     // ── 4. Amount rules and account limits ──────────────────────────────────
     group('4. Amount rules and limits (nothing may be charged)');
-    await rechargeCase('below operator minimum (₹5, min ₹10) → Failed', { op: 'RJ01', amount: 5, http: 422, status: 'Failed', debited: false, message: 'Unacceptable amount', label: 'min' });
-    await rechargeCase('above operator maximum (₹6000, max ₹5000) → Failed', { op: 'RJ01', amount: 6000, http: 422, status: 'Failed', debited: false, message: 'Unacceptable amount', label: 'max' });
-    await rechargeCase('Google Play ₹250 (not one of 100/300/500/1000) → Failed', { op: 'GP01', amount: 250, http: 422, status: 'Failed', debited: false, message: 'Unacceptable amount', label: 'choice' });
+    await rechargeCase('below operator minimum (₹5, min ₹10) → Failed', { op: 'RJ01', amount: 5, http: 422, status: 'Failed', debited: false, message: 'amount is not allowed for this operator', label: 'min' });
+    await rechargeCase('above operator maximum (₹6000, max ₹5000) → Failed', { op: 'RJ01', amount: 6000, http: 422, status: 'Failed', debited: false, message: 'amount is not allowed for this operator', label: 'max' });
+    await rechargeCase('Google Play ₹250 (not one of 100/300/500/1000) → Failed', { op: 'GP01', amount: 250, http: 422, status: 'Failed', debited: false, message: 'amount is not allowed for this operator', label: 'choice' });
     await rechargeCase('Google Play ₹500 (allowed choice) → Success', { op: 'GP01', amount: 500, http: 200, status: 'Success', debited: true, label: 'choiceok' });
     await q('UPDATE operators SET operator_down = 1 WHERE operator_code = ?', ['VI01']);
     try {
-        await rechargeCase('operator marked down → Failed', { op: 'VI01', amount: 100, http: 422, status: 'Failed', debited: false, message: 'operator down', label: 'down' });
+        await rechargeCase('operator marked down → Failed', { op: 'VI01', amount: 100, http: 422, status: 'Failed', debited: false, message: 'operator is down', label: 'down' });
     } finally { await q('UPDATE operators SET operator_down = 0 WHERE operator_code = ?', ['VI01']); }
     {
         const bal = await wallet();
@@ -694,6 +694,74 @@ async function main() {
     } finally {
         for (const t of ['arcpay24_test_refund_error', 'arcpay24_test_slow_debit']) await q(`DROP TRIGGER IF EXISTS ${t}`).catch(() => {});
         await setVendorUrl(baseUrl);
+    }
+
+    // ── 10d. Vendor refusals, messages and dates ────────────────────────────
+    group('10d. Vendor refuses with an HTTP error, clear messages, recharge date');
+    await resetRateLimits();
+    const switchRow = await one('SELECT id, recharge_api_id FROM user_api_switches WHERE user_id = ?', [UID]);
+    try {
+        await setSwitch('user_wise');
+        for (const [name, query, status, http] of [
+            ['403 + clear Failed → Failed, refunded, vendor reason not shown', '&http=403', 'Failed', 422],
+            ['500 + Failed → stays Pending', '&http=500', 'Pending', 202],
+            ['408 timeout + Failed → stays Pending', '&http=408', 'Pending', 202],
+            ['403 + unclear reply → stays Pending', '&http=403&body=unclear', 'Pending', 202],
+            ['403 + Success → stays Pending', '&http=403&body=ok', 'Pending', 202],
+            ['403 + HTML page → stays Pending', '&http=403&body=html', 'Pending', 202],
+        ]) {
+            await check(`vendor answers HTTP ${name}`, async () => {
+                await setVendorUrl(baseUrl + query);
+                const before = await wallet();
+                const rid = reqId('httperr');
+                const r = await recharge('AT01', 100, 'httperr', { reqId: rid });
+                expect(r.code === http && r.body.status === status, `HTTP ${r.code} ${r.body.status}`);
+                const debit = status === 'Pending' ? debit100 : 0;
+                expect(sameMoney(before - await wallet(), debit), `wallet moved ${rupee(before - await wallet())}`);
+                const row = await checkRow(rid, { status, debit, op: 'AT01' });
+                expect(!JSON.stringify(r.body).includes('SECRET'), 'the client can see the vendor reason');
+                if (status === 'Failed') {
+                    expect(r.body.message === 'Recharge failed.', `message "${r.body.message}"`);
+                    expect(row.responses.includes('SECRET VENDOR REASON'), 'vendor reason missing from the admin log');
+                }
+            });
+        }
+        await setVendorUrl(baseUrl);
+        await rechargeCase('vendor says Failed → message "Recharge failed."', { op: 'AT01', amount: 107, http: 422, status: 'Failed', debited: false, message: 'Recharge failed.', label: 'msgfail' });
+        await q('UPDATE user_api_switches SET recharge_api_id = NULL WHERE user_id = ?', [UID]);
+        await rechargeCase('no vendor set for the user → clear message, refunded', { op: 'AT01', amount: 100, http: 422, status: 'Failed', debited: false, message: 'not set for your account', label: 'nouser' });
+        await q('UPDATE user_api_switches SET recharge_api_id = ? WHERE user_id = ?', [switchRow.recharge_api_id, UID]);
+        const op2 = await one('SELECT recharge_api FROM operators WHERE id = 2');
+        await setSwitch('operator_wise');
+        await q('UPDATE operators SET recharge_api = NULL WHERE id = 2');
+        await rechargeCase('no vendor set for the operator → clear message, refunded', { op: 'AT01', amount: 100, http: 422, status: 'Failed', debited: false, message: 'not set for this operator', label: 'noop' });
+        await q('UPDATE operators SET recharge_api = ? WHERE id = 2', [op2.recharge_api]);
+        await setSwitch('user_wise');
+        await check('same reqId from another user is allowed, from the same user it is a duplicate', async () => {
+            const rid = reqId('shared');
+            await q('INSERT INTO recharge_request_ids (user_id, request_id) VALUES (1, ?)', [rid]);
+            const a = await recharge('AT01', 100, 'shared', { reqId: rid });
+            const b = await recharge('AT01', 100, 'shared', { reqId: rid });
+            await q('DELETE FROM recharge_request_ids WHERE user_id = 1 AND request_id = ?', [rid]);
+            expect(a.code === 200, `other user's reqId blocked this one: HTTP ${a.code}`);
+            expect(b.code === 409 && /Duplicate reqId/.test(b.body.msg), `HTTP ${b.code} ${b.body.msg}`);
+        });
+        await check('recharge date stays the same when the recharge is changed later', async () => {
+            const rid = reqId('date');
+            await recharge('AT01', 100, 'date', { reqId: rid });
+            const row = await rowFor(rid);
+            await q("UPDATE recharges SET created_at = '2026-01-15 10:00:00' WHERE id = ?", [row.id]);
+            await adminSetStatus(row.id, 'Refunded');
+            const after = await one("SELECT status, DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s') AS d FROM recharges WHERE id = ?", [row.id]);
+            expect(after.status === 'Refunded', `status ${after.status}`);
+            expect(after.d === '2026-01-15 10:00:00', `date moved to ${after.d} — run database/recharges_created_at.sql`);
+        });
+    } catch (e) {
+        fail('group 10d could run', e.message);
+    } finally {
+        await setVendorUrl(baseUrl);
+        await q('UPDATE user_api_switches SET recharge_api_id = ? WHERE user_id = ?', [switchRow.recharge_api_id, UID]);
+        await q('UPDATE operators SET recharge_api = 1 WHERE id = 2 AND recharge_api IS NULL');
     }
 
     // ── 11. Ledger ──────────────────────────────────────────────────────────

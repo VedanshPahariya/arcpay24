@@ -39,6 +39,14 @@ const server = http.createServer(async (req, res) => {
         const f = url.searchParams.get('force');
         return send({ status: f === 'fail' ? 2 : f === 'pending' ? 0 : 1, msg: `Status (mock${f ? ': force=' + f : ''})` });
     }
+    // Test-only: &http=403 answers with that HTTP error; &body=ok / unclear / html changes the reply (default Failed)
+    const httpError = Number(url.searchParams.get('http') || 0);
+    if (httpError) {
+        const kind = url.searchParams.get('body');
+        res.writeHead(httpError, { 'Content-Type': kind === 'html' ? 'text/html' : 'application/json' });
+        return res.end(kind === 'html' ? '<html>Forbidden</html>'
+            : JSON.stringify({ status: kind === 'ok' ? 1 : kind === 'unclear' ? 'CHECK' : 2, txid: 'HTTPERR', msg: 'SECRET VENDOR REASON' }));
+    }
     if (url.pathname !== '/recharge') {
         res.writeHead(404, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({ status: 2, msg: 'Unknown path' }));

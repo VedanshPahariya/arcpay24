@@ -96,6 +96,7 @@ In a few seconds it runs 56 checks against the real API and database, and prints
 | 10. Stability | 50 /callback calls and a dispute → the app keeps running, no money moved |
 | 10b. When something breaks | too-long input → 400 before any money moves; vendor Success then a database error → **not refunded**, Pending for admin; vendor Failed then a database error → refunded once |
 | 10c. Refunds, admin, wallet | hidden characters in the account number → 400; no refund twice; a failed refund stays Pending; Disputed → Refunded once; admin clicks don't freeze the app; admin top-ups and fund approvals can't overwrite a recharge debit; vendor log is readable |
+| 10d. Refusals, messages, date | vendor HTTP 4xx with a clear Failed → refunded, everything unclear stays Pending; clear error messages; the vendor's reason is never sent to the client; same reqId allowed for different users; the recharge date doesn't move |
 | 11. Ledger | wallet change = sum of every debit in the run; no Failed recharge keeps money |
 
 Options:

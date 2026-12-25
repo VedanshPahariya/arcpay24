@@ -67,6 +67,18 @@ const amountFitsRule = (amount, rule) => {
 // A too-long value used to make the save fail AFTER the vendor had recharged.
 const fit = (value, max) => (value === null || value === undefined) ? value : String(value).slice(0, max);
 
+// What the vendor's status value means, using this API's success_codes / failed_codes.
+// Codes must match exactly. Anything unknown is Pending (we can't tell what happened).
+const readVendorStatus = (statusKey, api) => {
+    if (inList(statusKey, api.success_codes) || ["Success", "success"].includes(statusKey)) return recharge_status[1];
+    if (inList(statusKey, api.failed_codes) || ["Failed", "failed", "fail", "Fail"].includes(statusKey)) return recharge_status[2];
+    return recharge_status[0];
+};
+
+// HTTP errors that mean "the vendor refused this request" (400, 401, 403, 422 …).
+// Not 408 (timeout) and not 5xx (vendor or gateway broke): there the recharge may have gone through.
+const isRefusal = (httpStatus) => httpStatus >= 400 && httpStatus < 500 && httpStatus !== 408;
+
 export default class ApiRechargesController {
     async apiBalanceCheck({ request, response }) {
         try {
@@ -252,6 +264,7 @@ export default class ApiRechargesController {
         // [FIX #2] true once the request has been sent to the vendor. After that point we
         // can no longer be sure the vendor did NOT process the recharge.
         let requestSent = false;
+        let api = null;
         // [FIX #11] Build the log entry as a real object; the caller stores it with JSON.stringify.
         const buildLog = async () => ({
             url: finalUri,
@@ -261,27 +274,27 @@ export default class ApiRechargesController {
             msg,
         });
         try {
-            const api = await RechargeApi.query()
+            api = await RechargeApi.query()
                 .where('id', apiId)
                 .select([
                     'id', 'name', 'api_method', 'recharge_request_url', 'status_key', 'liveid_key',
                     'response_id_key', 'message_key', 'success_codes', 'failed_codes'
                 ])
                 .first();
-            msg = "API not found";
+            msg = "Recharge service not found.";
             if (api && opCode !== undefined) {
                 const apiOperaorCode = await RechargeApiOperator.query()
                     .where('recharge_api', api.id)
                     .andWhere('operator_id', opCode)
                     .first();
-                msg = "Operator code is wrong or not found";
+                msg = "Recharge service not set for this operator.";
                 if (apiOperaorCode) {
                     // [FIX #5] The 'choices' check used to sit inside the 'range' branch and could
                     // never run, so 'choices' vendors always rejected the amount.
                     // [FIX #6] Range limits are now included (>= / <=) instead of (> / <).
                     // [FIX #7] Choices are compared as exact values, not substrings.
                     const fit = amountFitsRule(amount, apiOperaorCode);
-                    msg = "Amount can not be accepted by choosen API";
+                    msg = "This amount is not allowed for this operator.";
                     if (fit === true) {
                         // Client values are URL-encoded so they can never add or change a
                         // parameter of the vendor URL (e.g. "98...&amount=999").
@@ -316,23 +329,17 @@ export default class ApiRechargesController {
                         }
                         liveId = res[api.liveid_key] ?? null;
                         vendorId = res[api.response_id_key] ?? null;
-                        const statusKey = res[api.status_key];
-                        // [FIX #7] Exact match against success_codes / failed_codes (was substring match).
-                        if (inList(statusKey, api.success_codes) || statusKey === "Success" || statusKey === "success") {
-                            status = recharge_status[1];
-                        }
-                        else if (inList(statusKey, api.failed_codes) || statusKey === "Failed" || statusKey === "failed" || statusKey === "fail" || statusKey === "Fail") {
-                            status = recharge_status[2];
-                        }
-                        else {
-                            status = recharge_status[0];
-                        }
-                        msg = "Recharge request submitted successfully.";
+                        status = readVendorStatus(res[api.status_key], api);
+                        // Shown to the client. The vendor's own reason stays in the log only.
+                        msg = status === recharge_status[2]
+                            ? "Recharge failed."
+                            : "Recharge request submitted successfully.";
                         return {
                             liveId,
                             vendorId,
                             status,
                             msg,
+                            sent: true,
                             jsonRes: await buildLog(),
                         };
                     }
@@ -360,6 +367,21 @@ export default class ApiRechargesController {
                     rawData = error.response.data ?? null;
                     httpStatus = error.response.status;
                 }
+                // The vendor refused the request (HTTP 4xx) AND its reply clearly says Failed, e.g.
+                // 403 {"status":"FAILED","error_code":"IP_NOT_ALLOWED"} → Failed, so it is refunded.
+                // Everything else stays Pending: timeouts, 5xx, unclear replies, and even "Success".
+                if (isRefusal(httpStatus) && rawData && typeof rawData === 'object'
+                    && readVendorStatus(rawData[api.status_key], api) === recharge_status[2]) {
+                    msg = "Recharge failed.";
+                    return {
+                        liveId: rawData[api.liveid_key] ?? null,
+                        vendorId: rawData[api.response_id_key] ?? null,
+                        status: recharge_status[2],
+                        msg,
+                        sent: true,
+                        jsonRes: await buildLog(),
+                    };
+                }
                 // No reply at all → log the reason instead of a bare null.
                 if (rawData === null) {
                     rawData = { error: error.code ?? error.name, detail: error.message };
@@ -372,6 +394,9 @@ export default class ApiRechargesController {
                     jsonRes: await buildLog(),
                 };
             }
+            // Broke before the vendor was called (e.g. database error or a wrong API setting).
+            msg = "Recharge failed.";
+            rawData = { error: error.code ?? error.name, detail: error.message };
             return {
                 liveId,
                 vendorId,
@@ -435,7 +460,7 @@ export default class ApiRechargesController {
                 // [FIX #12] Logged in but not allowed → 403 (was 401 Unauthorized).
                 return response.status(403).json({
                     response: recharge_status[2],
-                    error: "Seems you are not active!!"
+                    error: "Your account is not active."
                 });
             }
             const slabInfo = await CommissionSlab.query()
@@ -448,7 +473,7 @@ export default class ApiRechargesController {
                 // [FIX #12] Unknown operator for this user is a bad request → 400 (was 401).
                 return response.status(400).json({
                     response: recharge_status[2],
-                    error: "Wrong operator info."
+                    error: "Operator code is wrong or not in your plan."
                 });
             }
             // ══════════════════════════════════════════════════════════════════
@@ -505,14 +530,14 @@ export default class ApiRechargesController {
                 // ── Operator / amount validations ─────────────────────────────
                 if (slabInfo.operator.operator_down) {
                     currentStatus = "Failed";
-                    message = "Sorry, operator down";
+                    message = "This operator is down. Please try later.";
                 }
                 if (currentStatus !== "Failed") {
                     // [FIX #7] exact-value match for 'choices' (was substring match).
                     // [FIX #8] empty amount_accepted no longer crashes; it just rejects the amount.
                     if (!amountFitsRule(amount, slabInfo.operator)) {
                         currentStatus = "Failed";
-                        message = "Unacceptable amount.";
+                        message = "This amount is not allowed for this operator.";
                     }
                 }
                 // ── Wallet debit (only if all validations passed) ─────────────
@@ -619,14 +644,14 @@ export default class ApiRechargesController {
             // [FIX #8] User has no API switch row → fail cleanly and refund (used to crash with a 500).
             if (!user.user_api_switch) {
                 recharge.status = "Failed";
-                recharge.message = "API switch not configured.";
+                recharge.message = "Recharge service not set for your account.";
                 return await finaliseRecharge();
             }
             // API switch amount validation
             // [FIX #7] exact-value match for 'choices'; [FIX #8] empty amount_accepted no longer crashes.
             if (!amountFitsRule(amount, user.user_api_switch)) {
                 currentStatus = "Failed";
-                message = "Unacceptable amount.";
+                message = "This amount is not allowed for your account.";
             }
             if (currentStatus === "Failed") {
                 recharge.status = "Failed";
@@ -637,6 +662,7 @@ export default class ApiRechargesController {
             const opId = slabInfo.operator.id.toString();
             const jsonRes = [];
             let nextCallable = false;
+            let vendorSaidFailed = false; // at least one vendor was called and answered Failed
             const handleRechargeHere = async (apiId, isLastAttempt = true) => {
                 nextCallable = false;
                 const res = await this.callRechargeApis(apiId, account, amount, opId,
@@ -653,7 +679,12 @@ export default class ApiRechargesController {
                 // [FIX #11] jsonRes now holds real objects, so this is valid JSON:
                 // [{ "url": ..., "response": ..., "time": ..., "msg": ... }, ...]
                 recharge.responses = formatLog(jsonRes);     // [REFUND-FIX] fit the TEXT column
-                recharge.message = fit(res.msg, 50);         // [REFUND-FIX] fit the column
+                if (res.sent && res.status === recharge_status[2]) vendorSaidFailed = true;
+                // Several vendors tried: a real "Recharge failed." is not replaced by a later
+                // vendor that was only missing a setting (that one is still in the log).
+                recharge.message = vendorSaidFailed && res.status === recharge_status[2]
+                    ? "Recharge failed."
+                    : fit(res.msg, 50);                      // [REFUND-FIX] fit the column
                 recharge.api_id = apiId;
                 if (res.status === recharge_status[2]) { // API actually failed
                     nextCallable = true; // allow trying the next API
@@ -683,7 +714,7 @@ export default class ApiRechargesController {
             if (userSwitch === user_api_switch_choices[1]) {
                 // User is blocked
                 recharge.status = "Failed";
-                recharge.message = "Seems you are blocked.";
+                recharge.message = "Recharges are blocked for your account.";
                 return await finaliseRecharge();
             } else if (userSwitch === user_api_switch_choices[2]) {
                 const apiId = user.user_api_switch.recharge_api_id;
@@ -691,7 +722,7 @@ export default class ApiRechargesController {
                     await handleRechargeHere(apiId);
                 } else {
                     recharge.status = "Failed";
-                    recharge.message = "Something went wrong 1";
+                    recharge.message = "Recharge service not set for your account.";
                     return await finaliseRecharge();
                 }
             } else if (userSwitch === user_api_switch_choices[3]) {
@@ -700,7 +731,7 @@ export default class ApiRechargesController {
                     await handleRechargeHere(apiId);
                 } else {
                     recharge.status = "Failed";
-                    recharge.message = "Something went wrong 2";
+                    recharge.message = "Recharge service not set for this operator.";
                     return await finaliseRecharge();
                 }
             } else if (userSwitch === user_api_switch_choices[4]) {
@@ -718,7 +749,7 @@ export default class ApiRechargesController {
                     }
                 } else {
                     recharge.status = "Failed";
-                    recharge.message = "Something went wrong 3";
+                    recharge.message = "Recharge service not set for this operator.";
                     return await finaliseRecharge();
                 }
             } else if (userSwitch === user_api_switch_choices[0]) {
@@ -731,12 +762,12 @@ export default class ApiRechargesController {
                     }
                 } else {
                     recharge.status = "Failed";
-                    recharge.message = "Something went wrong 4";
+                    recharge.message = "No recharge service is available.";
                     return await finaliseRecharge();
                 }
             } else {
                 recharge.status = "Failed";
-                recharge.message = "Invalid switch configuration";
+                recharge.message = "Recharge service setting is not valid.";
                 return await finaliseRecharge();
             }
             // ══════════════════════════════════════════════════════════════════
@@ -794,7 +825,7 @@ export default class ApiRechargesController {
             }
             return response.status(500).json({
                 status: "Failed",
-                message: "Something went wrong 5",
+                message: "Recharge failed due to a server error.",
                 account,
                 amount,
                 liveId: null,

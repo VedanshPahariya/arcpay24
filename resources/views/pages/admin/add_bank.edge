@@ -1,290 +1,116 @@
 @include('pages/components/header')
-<div class="bg-white mt-5 mx-3 my-3 rounded-lg shadow relative m-10">
+@include('pages/components/bank_parts')
+{{-- Add and edit a bank. bank = saved values (empty when adding), editing = true on the edit page --}}
+@let(box = 'mt-1.5 block w-full rounded-md border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:ring-brand-500 focus:border-brand-500')
+@let(retry = old('branch_name') !== undefined)
+@let(val = (name) => (retry ? old(name) : bank[name]) ?? '')
+@let(on = (name) => (retry ? Boolean(old(name)) : Number(bank[name]) === 1))
+<section class="mx-auto mb-12 mt-8 max-w-5xl px-4">
+    @flashMessage('notification')
+    @!component('pages/components/toast', { message: $message.message, type: $message.type })
+    @end
 
-    <div class="container mt-1 py-1">
-        @flashMessage('notification')
-        @!component('pages/components/toast', { message: $message.message, type: $message.type })
-        @end
-    </div>
+    <a href="{{ route('admin.bank.list') }}" class="text-sm font-semibold text-brand-700 underline-offset-2 hover:underline">All banks</a>
+    <h1 class="mb-6 mt-1 text-2xl font-bold tracking-tight text-gray-900">{{ editing ? 'Edit ' + bank.bank_name : 'Add bank' }}</h1>
 
-    <div class="flex items-start justify-between p-5 border-b rounded-t">
-        <p class="text-xl font-bold text-gray-900">
-            Add bank details here
-        </p>
-    </div>
-
-    <div class="p-6 space-y-6">
-        <form action="{{ route('admin.bank.create') }}" method="post" id="add_bank_details">
-            {{ csrfField() }}
-            <div class="grid grid-cols-6 gap-6">
-                {{-- Bank Name --}}
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="product-name" class="text-sm font-medium text-gray-900 block mb-2">
-                        Bank Name
-                    </label>
-                    <select name="name" id="name"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        required form="add_bank_details">
-                        @each(m in banks)
-                        <option class="px-5" value="{{ m }}">{{ m }}</option>
+    <form action="{{ editing ? route('admin.bank.modify') : route('admin.bank.create') }}" method="post" id="bank-form" data-qr="{{ route('admin.bank.qr') }}" class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div class="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
+            <div class="grid gap-5 p-6 sm:grid-cols-2">
+                <label class="text-sm font-medium text-gray-700">Bank
+                    <select name="bank_name" required class="{{ box }}">
+                        <option value="">Choose a bank</option>
+                        @each(name in names)
+                        <option value="{{ name }}" {{ name === val('bank_name') ? 'selected' : '' }}>{{ name }}</option>
                         @end
                     </select>
-                </div>
-
-                {{-- Branch Name --}}
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="product-name" class="text-sm font-medium text-gray-900 block mb-2">
-                        Branch Name
-                    </label>
-                    <input type="text" name="branch" id="branch"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        placeholder="Branch name" required>
-                </div>
-
-                {{-- Account holder name --}}
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="product-name" class="text-sm font-medium text-gray-900 block mb-2">
-                        Account holder Name
-                    </label>
-                    <input type="text" name="account_holder" id="account_holder"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        placeholder="Account holder name" required>
-                </div>
-
-                {{-- Account number --}}
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="product-name" class="text-sm font-medium text-gray-900 block mb-2">
-                        Account Number
-                    </label>
-                    <input type="text" name="account_number" id="account_number"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        placeholder="Account number" required>
-                </div>
-
-                {{-- Ifsc code --}}
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="ifsc_code-name" class="text-sm font-medium text-gray-900 block mb-2">
-                        IFSC Code
-                    </label>
-                    <input type="text" name="ifsc_code" id="ifsc_code"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        placeholder="IFSC Code" required>
-                </div>
-
-                {{-- CDM Charge --}}
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="cdm_charge" class="text-sm font-medium text-gray-900 block mb-2">
-                        Cdm Charge
-                    </label>
-                    <input type="number" name="cdm_charge" id="cdm_charge"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        value="0" min="0" required>
-                </div>
-
-                {{-- Third party transfer charge --}}
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="third_party_transfer_charge" class="text-sm font-medium text-gray-900 block mb-2">
-                        Third party transfer charge
-                    </label>
-                    <input type="number" name="third_party_transfer_charge" id="third_party_transfer_charge"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        value="0" min="0" required>
-                </div>
-
-                {{-- Cash deposite charge --}}
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="cash_deposite_charge" class="text-sm font-medium text-gray-900 block mb-2">
-                        Cash deposite charge
-                    </label>
-                    <input type="number" name="cash_deposite_charge" id="cash_deposite_charge"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        value="0" min="0" required>
-                </div>
-
-
-                {{-- UPI --}}
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="upi" class="text-sm font-medium text-gray-900 block mb-2">
-                        UPI
-                    </label>
-
-                    <div class="flex  border-2 border-gray-200 px-5 py-3 rounded-md">
-                        <div class="flex items-center me-4 px-2">
-                            <input id="inline-2-radio" type="radio" value="true" name="upi"
-                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                            <label for="inline-2-radio"
-                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
-                        </div>
-                        <div class="flex items-center me-4 px-2">
-                            <input checked id="inline-checked-radio" type="radio" value="false" name="upi"
-                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                            <label for="inline-checked-radio"
-                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
-                        </div>
-                    </div>
-                </div>
-
-
-                {{-- IMPS --}}
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="imps" class="text-sm font-medium text-gray-900 block mb-2">
-                        IMPS
-                    </label>
-
-                    <div class="flex border-2 border-gray-200 px-5 py-3 rounded-md">
-                        <div class="flex items-center me-4 px-2">
-                            <input id="inline-2-radio" type="radio" value="true" name="imps"
-                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                            <label for="inline-2-radio"
-                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
-                        </div>
-                        <div class="flex items-center me-4 px-2">
-                            <input checked id="inline-checked-radio" type="radio" value="false" name="imps"
-                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                            <label for="inline-checked-radio"
-                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
-                        </div>
-                    </div>
-                </div>
-
-
-                {{-- NEFT --}}
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="neft" class="text-sm font-medium text-gray-900 block mb-2">
-                        NEFT
-                    </label>
-
-                    <div class="flex border-2 border-gray-200 px-5 py-3 rounded-md">
-                        <div class="flex items-center me-4 px-2">
-                            <input id="inline-2-radio" type="radio" value="true" name="neft"
-                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                            <label for="inline-2-radio"
-                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
-                        </div>
-                        <div class="flex items-center me-4 px-2">
-                            <input checked id="inline-checked-radio" type="radio" value="false" name="neft"
-                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                            <label for="inline-checked-radio"
-                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- RTGS --}}
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="rtgs" class="text-sm font-medium text-gray-900 block mb-2">
-                        RTGS
-                    </label>
-
-                    <div class="flex border-2 border-gray-200 px-5 py-3 rounded-md">
-                        <div class="flex items-center me-4 px-2">
-                            <input id="inline-2-radio" type="radio" value="true" name="rtgs"
-                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                            <label for="inline-2-radio"
-                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
-                        </div>
-                        <div class="flex items-center me-4 px-2">
-                            <input checked id="inline-checked-radio" type="radio" value="false" name="rtgs"
-                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                            <label for="inline-checked-radio"
-                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
-                        </div>
-                    </div>
-                </div>
-
-
-                {{-- CDM --}}
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="cdm" class="text-sm font-medium text-gray-900 block mb-2">
-                        CDM
-                    </label>
-
-                    <div class="flex border-2 border-gray-200 px-5 py-3 rounded-md">
-                        <div class="flex items-center me-4 px-2">
-                            <input id="inline-2-radio" type="radio" value="true" name="cdm"
-                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                            <label for="inline-2-radio"
-                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
-                        </div>
-                        <div class="flex items-center me-4 px-2">
-                            <input checked id="inline-checked-radio" type="radio" value="false" name="cdm"
-                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                            <label for="inline-checked-radio"
-                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Third Party Transfer --}}
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="third_party_transfer" class="text-sm font-medium text-gray-900 block mb-2">
-                        Third Party Transfer
-                    </label>
-
-                    <div class="flex border-2 border-gray-200 px-5 py-3 rounded-md">
-                        <div class="flex items-center me-4 px-2">
-                            <input id="inline-2-radio" type="radio" value="true" name="third_party_transfer"
-                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                            <label for="inline-2-radio"
-                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
-                        </div>
-                        <div class="flex items-center me-4 px-2">
-                            <input checked id="inline-checked-radio" type="radio" value="false"
-                                name="third_party_transfer"
-                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                            <label for="inline-checked-radio"
-                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
-                        </div>
-                    </div>
-                </div>
-
-
-                {{-- Cash Deposite --}}
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="cash_deposite" class="text-sm font-medium text-gray-900 block mb-2">
-                        Cash Deposite
-                    </label>
-
-                    <div class="flex border-2 border-gray-200 px-5 py-3 rounded-md">
-                        <div class="flex items-center me-4 px-2">
-                            <input id="inline-2-radio" type="radio" value="true" name="cash_deposite"
-                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                            <label for="inline-2-radio"
-                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
-                        </div>
-                        <div class="flex items-center me-4 px-2">
-                            <input checked id="inline-checked-radio" type="radio" value="false" name="cash_deposite"
-                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                            <label for="inline-checked-radio"
-                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
-                        </div>
-                    </div>
-                </div>
-
-
-                {{-- Remark --}}
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="product-name" class="text-sm font-medium text-gray-900 block mb-2">
-                        Remark
-                    </label>
-                    <input type="text" name="remark" id="remark"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        placeholder="Remark, not required">
-                </div>
+                </label>
+                <label class="text-sm font-medium text-gray-700">Branch
+                    <input type="text" name="branch_name" value="{{ val('branch_name') }}" required minlength="2" maxlength="255" class="{{ box }}">
+                </label>
+                <label class="text-sm font-medium text-gray-700">Account holder
+                    <input type="text" name="account_holder_name" value="{{ val('account_holder_name') }}" required minlength="2" maxlength="255" class="{{ box }}">
+                </label>
+                <label class="text-sm font-medium text-gray-700">Account number
+                    <input type="text" name="account_number" value="{{ val('account_number') }}" required autocomplete="off" class="{{ box }} tabular-nums">
+                </label>
+                <label class="text-sm font-medium text-gray-700">IFSC
+                    <input type="text" name="ifsc_code" value="{{ val('ifsc_code') }}" required autocomplete="off" class="{{ box }} uppercase">
+                </label>
+                <label class="text-sm font-medium text-gray-700">Note for clients (optional)
+                    <input type="text" name="remark" value="{{ val('remark') }}" maxlength="255" class="{{ box }}">
+                </label>
             </div>
-    </div>
-    <div class="border-t mx-5 mt-5 border-gray-200 rounded-b">
-        <button
-            class="text-white my-5 bg-brand-500 hover:bg-brand-700 focus:ring-4 focus:ring-brand-400 font-medium rounded-lg text-sm px-5 py-2.5 text-center"
-            type="submit">Add Bank</button>
-    </div>
+
+            <fieldset class="p-6">
+                <legend class="float-left text-base font-bold text-gray-900">Ways to pay</legend>
+                <p class="clear-both text-sm text-gray-600">Clients can choose only the ones you turn on. A charge is taken off the amount before it goes to the wallet.</p>
+                <div class="mt-4 divide-y divide-gray-100">
+                    @each((m, key) in methods)
+                    <div class="flex min-h-[3.75rem] flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2" data-way>
+                        <label class="flex cursor-pointer items-center gap-3 font-medium text-gray-900">
+                            <input type="checkbox" name="{{ key }}" value="1" {{ on(key) ? 'checked' : '' }} class="h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-500">{{ m.name }}
+                        </label>
+                        @if(key === 'upi')
+                        <label class="flex w-full items-center gap-3 text-sm text-gray-700 sm:w-auto" data-extra>UPI ID
+                            <input type="text" name="upi_id" id="upi_id" value="{{ val('upi_id') }}" placeholder="name@bank" autocomplete="off" autocapitalize="none" spellcheck="false" class="w-full rounded-md border-gray-300 px-3 py-2 text-sm text-gray-900 focus:ring-brand-500 focus:border-brand-500 sm:w-64">
+                        </label>
+                        @elseif(m.charge)
+                        <label class="flex items-center gap-3 text-sm text-gray-700" data-extra>Charge ₹
+                            <input type="number" name="{{ m.charge }}" value="{{ val(m.charge) || 0 }}" min="0" step="1" class="w-28 rounded-md border-gray-300 px-3 py-2 text-sm tabular-nums text-gray-900 focus:ring-brand-500 focus:border-brand-500">
+                        </label>
+                        @end
+                    </div>
+                    @end
+                </div>
+            </fieldset>
+
+            <div class="flex justify-end gap-3 p-6">
+                <a href="{{ route('admin.bank.list') }}" class="rounded-md border border-gray-300 px-5 py-2.5 font-semibold text-gray-800 hover:bg-gray-50">Cancel</a>
+                <button type="submit" class="rounded-md bg-brand-600 px-6 py-2.5 font-semibold text-white hover:bg-brand-700">Save bank</button>
+            </div>
+            {{ csrfField() }}
+            @if(editing)
+            <input type="hidden" name="id" value="{{ bank.id }}">
+            @end
+        </div>
+
+        <aside class="lg:sticky lg:top-28">
+            <h2 class="font-bold text-gray-900">QR code for clients</h2>
+            <div id="qr-on" hidden>
+                <div class="qr-plate mt-3 w-full max-w-[18rem]"><img id="qr" alt="UPI QR code of this bank" width="268" height="268"></div>
+                <p class="mt-3 text-sm text-gray-600">Scan it with your own UPI app before you save. The app must show the right name.</p>
+            </div>
+            <p id="qr-off" class="mt-2 text-sm text-gray-600">Turn on UPI and enter the UPI ID. The QR code is made from it.</p>
+        </aside>
     </form>
-</div>
-
-
-
-</div>
-<div class="mt-5 h-2 bg-gray-100">
-
-</div>
+</section>
+<script>
+    (() => {
+        const form = document.getElementById('bank-form');
+        const upi = form.elements.upi;
+        const id = form.elements.upi_id;
+        const qr = document.getElementById('qr');
+        let timer;
+        function update() {
+            // A UPI ID or charge belongs to its method: only shown when that is on
+            form.querySelectorAll('[data-way]').forEach((row) => {
+                const extra = row.querySelector('[data-extra]');
+                if (extra) extra.style.visibility = row.querySelector('[type=checkbox]').checked ? 'visible' : 'hidden';
+            });
+            id.required = upi.checked;
+            const value = id.value.replace(/\s+/g, '');
+            const valid = /^[A-Za-z0-9._-]{2,200}@[A-Za-z][A-Za-z0-9]{1,50}$/.test(value);
+            id.setCustomValidity(upi.checked && value && !valid ? 'A UPI ID looks like name@bank' : '');
+            const show = upi.checked && valid;
+            document.getElementById('qr-on').hidden = !show;
+            document.getElementById('qr-off').hidden = show;
+            if (!show) return;
+            const src = `${form.dataset.qr}?${new URLSearchParams({ upi: value, name: form.elements.account_holder_name.value })}`;
+            if (qr.getAttribute('src') !== src) qr.src = src;
+        }
+        form.addEventListener('change', update);
+        form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(update, 250); });
+        update();
+    })();
+</script>
 @include('pages/components/footer')

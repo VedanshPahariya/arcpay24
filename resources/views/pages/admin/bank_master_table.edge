@@ -1,488 +1,75 @@
 @include('pages/components/header')
-<style>
-    /* Apply gray background color to odd rows */
-    tbody tr:nth-child(odd) {
-        background-color: #ffffff;
-    }
+@include('pages/components/bank_parts')
+@let(grouped = (number) => String(number).replace(/(.{4})(?=.)/g, '$1 '))
+@let(ways = (bank) => Object.entries(methods).filter(([key]) => Number(bank[key]) === 1).map(([_, m]) => m.name + (m.charge && Number(bank[m.charge]) ? ` (₹${bank[m.charge]})` : '')).join(', '))
+<section class="mx-auto mb-12 mt-8 max-w-screen-xl px-4">
+    @flashMessage('notification')
+    @!component('pages/components/toast', { message: $message.message, type: $message.type })
+    @end
 
-    /* Apply white background color to even rows */
-    tbody tr:nth-child(even) {
-        background-color: #F3F4F6;
-        /* background-color: #DBEAFE; */
-    }
-
-    @keyframes shake {
-        0% {
-            transform: translate(0, 0) scale(1);
-        }
-
-        25% {
-            transform: translate(5px, 5px) scale(1.1);
-        }
-
-        50% {
-            transform: translate(0, 0) scale(1);
-        }
-
-        75% {
-            transform: translate(-5px, 5px) scale(1.1);
-        }
-
-        100% {
-            transform: translate(0, 0) scale(1);
-        }
-    }
-
-    .shake-img {
-        animation: shake 1s ease-in-out infinite;
-    }
-</style>
-
-<main>
-    <section class="mt-2 mb-10 py-2 px-5 mx-auto">
-
-        @!component('pages/components/table/table_heading', {
-        heading: "Bank master table",
-        subheading: "You can manage banks here",
-        title: "Total Banks",
-        value: banks.length,
-        urlCreate: route('admin.bank.form')
-        })
-
-        <div class="container mt-1 py-2">
-            @flashMessage('notification')
-            @!component('pages/components/toast', { message: $message.message, type: $message.type })
-            @end
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-gray-900">Banks</h1>
+            <p class="mt-1 text-gray-600">Clients pay into these accounts. A client sees only the banks you add to him in the User list.</p>
         </div>
+        <a href="{{ route('admin.bank.form') }}" class="rounded-md bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-700">Add bank</a>
+    </div>
 
-        @if(banks.isEmpty)
-        <div class="container bg-white rounded-lg mt-1 relative mx-auto flex justify-center items-center min-h-screen">
-            <br>
-            @include('pages/components/empty')
-        </div>
-        @else
-
-        <form action="{{ route('admin.bank.list') }}" method="get">
-            <div class="w-full py-4 md:mb-4 flex md:flex-row flex-col justify-center items-center">
-                <label class="block mx-1 px-2 py-1 mb-2 text-md font-medium text-gray-900" for="lang">
-                    <u> Bank </u>
-                </label>
-                <div class="w-1/3">
-                    <div class="mx-1 px-2 py-1 max-w-full">
-                        <select name="reqId" id="reqId"
-                            class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand-500 focus:border-brand-500 block w-full p-2.5 ">
-                            @each(bank in banks)
-                            @if(bank.id == selectedValue)
-                            <option selected value="{{ bank.id }}">
-                                <p class="text-gray-700 text-md">{{ bank.bank_name }}</p> : <span
-                                    class="text-brand-600 text-lg">{{ bank.account_holder_name }}</span>
-                            </option>
-                            @else
-                            <option value="{{ bank.id }}">
-                                <p class="text-gray-700 text-md">{{ bank.bank_name}}</p> : <p
-                                    class="text-brand-600 text-lg">{{ bank.account_holder_name }}</p>
-                            </option>
-                            @endif
-                            @end
-                        </select>
-                    </div>
-                </div>
-                <div class="bg-brand-500 text-white rounded-lg font-medium text-lg">
-                    <button type="submit" class="mx-1 px-2 py-1">GET</button>
-                </div>
-            </div>
-        </form>
-
-        <div class="relative overflow-x-auto shadow-md rounded-lg mb-5">
-            <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700 overflow-x-auto">
-                <thead class="text-xs text-white uppercase tracking-wide bg-brand-900">
-                    <tr>
-                        <th scope="col" class="px-6 py-3">
-                            Bank Name
-                        </th>
-                        <th scope="col" class="px-6 py-3">
-                            Branch Name
-                        </th>
-                        <th scope="col" class="px-6 py-3">
-                            Account Holder
-                        </th>
-                        <th scope="col" class="px-6 py-3">
-                            Account Number
-                        </th>
-                        <th scope="col" class="px-6 py-3">
-                            IFSC Code
-                        </th>
-                        <th scope="col" class="px-6 py-3">
-                            Users
-                        </th>
-                        <th scope="col" class="px-6 py-3">
-                            Edit
-                        </th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @if(banks.length > 0)
-                    @each(bank in banks)
-                    <tr class="odd:bg-white even:bg-gray-150 border-b dark:border-gray-700">
-                        <td class="px-6 py-4 text-md">
-                            <span class="font-medium text-base text-brand-600 hover:text-gray-700">{{ bank.bank_name
-                                }}</span>
-                        </td>
-                        <td class="px-6 py-4 text-md">
-                            <span class="text-base text-gray-600">{{ bank.branch_name }}</span>
-                        </td>
-                        <td class="px-6 py-4 text-md">
-                            <span class="text-base text-brand-600"><b>{{ bank.account_holder_name }}</b></span>
-                        </td>
-                        <td class="px-6 py-4 text-md">
-                            <span class="text-base text-brand-800"><u>{{ bank.account_number }}</u></span>
-                        </td>
-                        <td class="px-6 py-4 text-md">
-                            <span class="text-base text-brand-700">{{ bank.ifsc_code }}</span>
-                        </td>
-                        <td class="px-6 py-4 text-md">
-                            <span class="text-base text-brand-800">{{ bank.user_lists.length }}</span>
-                        </td>
-                        <td class="px-6 py-4 text-md">
-                            {{-- edit --}}
-                            @!component('pages/components/modal_form/01_modal_header', {
-                            id: bank.id
-                            })
-                            @!component('pages/components/modal_form/header_form', {
-                            actionUrl: route('admin.bank.modify'),
-                            method: "POST",
-                            form_header: "Edit bank here"
-                            })
-
-                            <div class="min-w-full flex flex-col md:flex-row">
-                                <div class="md:w-5/12 w-full">
-                                    @!component('pages/components/modal_form/simple_input', {
-                                    id: "name",
-                                    name: "name",
-                                    type: "text",
-                                    label: "Bank Name",
-                                    value: bank.bank_name
-                                    })
-                                </div>
-                                <div class="md:w-5/12 w-full">
-                                    @!component('pages/components/modal_form/simple_input', {
-                                    id: "branch",
-                                    name: "branch",
-                                    type: "text",
-                                    label: "Branch Name",
-                                    value: bank.branch_name
-                                    })
-                                </div>
-                            </div>
-
-                            <div class="min-w-full flex flex-col md:flex-row">
-                                <div class="md:w-5/12 w-full">
-                                    @!component('pages/components/modal_form/simple_input', {
-                                    id: "account_holder",
-                                    name: "account_holder",
-                                    type: "text",
-                                    label: "Account holder name",
-                                    value: bank.account_holder_name
-                                    })
-                                </div>
-                                <div class="md:w-5/12 w-full">
-                                    @!component('pages/components/modal_form/simple_input', {
-                                    id: "account_number",
-                                    name: "account_number",
-                                    type: "text",
-                                    label: "Account number",
-                                    value: bank.account_number
-                                    })
-                                </div>
-                            </div>
-
-                            <div class="min-w-full flex flex-col md:flex-row">
-                                <div class="md:w-5/12 w-full">
-                                    @!component('pages/components/modal_form/simple_input', {
-                                    id: "ifsc_code",
-                                    name: "ifsc_code",
-                                    type: "text",
-                                    label: "Ifsc code",
-                                    value: bank.ifsc_code
-                                    })
-                                </div>
-                                <div class="md:w-5/12 w-full">
-                                    <div class="mx-1 px-2 py-3">
-                                        <label for="cdm_charge" class="text-sm font-medium text-gray-900">Cdm
-                                            charge</label>
-                                        <div class="relative">
-                                            <input type="tel" id="cdm_charge" name="cdm_charge"
-                                                class="w-full rounded-lg border-gray-200 p-4 pe-12 text-sm shadow-sm"
-                                                value="{{ bank.cdm_charge }}" minlength="1" pattern="[0-9]*"
-                                                inputmode="numeric" required />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="min-w-full flex flex-col md:flex-row">
-                                <div class="md:w-5/12 w-full">
-                                    <div class="mx-1 px-2 py-3">
-                                        <label for="third_party" class="text-sm font-medium text-gray-900">Third party
-                                            transfer
-                                            charge</label>
-                                        <div class="relative">
-                                            <input type="tel" id="third_party_transfer_charge"
-                                                name="third_party_transfer_charge"
-                                                class="w-full rounded-lg border-gray-200 p-4 pe-12 text-sm shadow-sm"
-                                                value="{{ bank.third_party_transfer_charge }}" minlength="1"
-                                                pattern="[0-9]*" inputmode="numeric" required />
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="md:w-5/12 w-full">
-                                    <div class="mx-1 px-2 py-3">
-                                        <label for="cash_deposite_charge" class="text-sm font-medium text-gray-900">Cash
-                                            deposite
-                                            charge</label>
-                                        <div class="relative">
-                                            <input type="tel" id="cash_deposite_charge" name="cash_deposite_charge"
-                                                class="w-full rounded-lg border-gray-200 p-4 pe-12 text-sm shadow-sm"
-                                                value="{{ bank.cash_deposite_charge }}" minlength="1" pattern="[0-9]*"
-                                                inputmode="numeric" required />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="min-w-full flex flex-col md:flex-row">
-                                <div class="md:w-5/12 w-full px-2 py-3">
-                                    <label for="upi" class="text-sm font-medium text-gray-900 block mb-2">
-                                        UPI
-                                    </label>
-
-                                    <div class="flex bg-white border border-gray-200 px-5 py-3 rounded-lg">
-                                        <div class="flex items-center me-4 px-2">
-                                            <input {{ bank.upi===1 ? "checked" : "" }} id="inline-2-radio-upi"
-                                                type="radio" value="true" name="upi"
-                                                class="w-4 h-4 border-b-2 border-gray-200 text-brand-600 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                                            <label for="inline-2-radio"
-                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
-                                        </div>
-                                        <div class="flex items-center me-4 px-2">
-                                            <input {{ bank.upi !==1 ? "checked" : "" }} id="inline-checked-radio-upi"
-                                                type="radio" value="false" name="upi"
-                                                class="w-4 h-4 text-brand-600  border-gray-200 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                                            <label for="inline-checked-radio"
-                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="md:w-5/12 w-full px-2 py-3">
-                                    <label for="imps" class="text-sm font-medium text-gray-900 block mb-2">
-                                        IMPS
-                                    </label>
-
-                                    <div class="flex border bg-white border-gray-200 px-5 py-3 rounded-md">
-                                        <div class="flex items-center me-4 px-2">
-                                            <input {{ bank.imps===1 ? "checked" : "" }} id="inline-2-radio-imps"
-                                                type="radio" value="true" name="imps"
-                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                                            <label for="inline-2-radio"
-                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
-                                        </div>
-                                        <div class="flex items-center me-4 px-2">
-                                            <input {{ bank.imps !==1 ? "checked" : "" }} id="inline-checked-radio-imps"
-                                                type="radio" value="false" name="imps"
-                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                                            <label for="inline-checked-radio"
-                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="min-w-full flex flex-col md:flex-row">
-                                <div class="md:w-5/12 w-full px-2 py-3">
-                                    <label for="neft" class="text-sm font-medium text-gray-900 block mb-2">
-                                        NEFT
-                                    </label>
-
-                                    <div class="flex bg-white border border-gray-200 px-5 py-3 rounded-md">
-                                        <div class="flex items-center me-4 px-2">
-                                            <input {{ bank.neft===1 ? "checked" : "" }} id="inline-2-radio" type="radio"
-                                                value="true" name="neft"
-                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                                            <label for="inline-2-radio"
-                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
-                                        </div>
-                                        <div class="flex items-center me-4 px-2">
-                                            <input {{ bank.neft !==1 ? "checked" : "" }} id="inline-checked-radio"
-                                                type="radio" value="false" name="neft"
-                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                                            <label for="inline-checked-radio"
-                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="md:w-5/12 w-full px-2 py-3">
-                                    <label for="rtgs" class="text-sm font-medium text-gray-900 block mb-2">
-                                        RTGS
-                                    </label>
-
-                                    <div class="flex bg-white border border-gray-200 px-5 py-3 rounded-md">
-                                        <div class="flex items-center me-4 px-2">
-                                            <input {{ bank.rtgs ===1 ? "checked" : "" }} id="inline-2-radio-rtgs"
-                                                type="radio" value="true" name="rtgs"
-                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                                            <label for="inline-2-radio"
-                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
-                                        </div>
-                                        <div class="flex items-center me-4 px-2">
-                                            <input {{ bank.rtgs !==1 ? "checked" : "" }} id="inline-checked-radio-rtgs"
-                                                type="radio" value="false" name="rtgs"
-                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                                            <label for="inline-checked-radio"
-                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-
-                            <div class="min-w-full flex flex-col md:flex-row">
-                                <div class="md:w-5/12 w-full px-2 py-3">
-                                    <label for="cdm" class="text-sm font-medium text-gray-900 block mb-2">
-                                        CDM
-                                    </label>
-
-                                    <div class="flex bg-white border border-gray-200 px-5 py-3 rounded-md">
-                                        <div class="flex items-center me-4 px-2">
-                                            <input {{ bank.cdm===1 ? "checked" : "" }} id="inline-2-radio-cdm"
-                                                type="radio" value="true" name="cdm"
-                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                                            <label for="inline-2-radio"
-                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
-                                        </div>
-                                        <div class="flex items-center me-4 px-2">
-                                            <input {{ bank.cdm !==1 ? "checked" : "" }} id="inline-checked-radio-cdm"
-                                                type="radio" value="false" name="cdm"
-                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                                            <label for="inline-checked-radio"
-                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="md:w-5/12 w-full px-2 py-3">
-                                    <label for="third_party_transfer"
-                                        class="text-sm font-medium text-gray-900 block mb-2">
-                                        Third Party Transfer
-                                    </label>
-
-                                    <div class="flex bg-white border border-gray-200 px-5 py-3 rounded-md">
-                                        <div class="flex items-center me-4 px-2">
-                                            <input {{ bank.third_party_transfer===1 ? "checked" : "" }}
-                                                id="inline-2-radio-third_party_transfer" type="radio" value="true"
-                                                name="third_party_transfer"
-                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                                            <label for="inline-2-radio"
-                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
-                                        </div>
-                                        <div class="flex items-center me-4 px-2">
-                                            <input {{ bank.third_party_transfer !==1 ? "checked" : "" }}
-                                                id="inline-checked-radio-third_party_transfer" type="radio"
-                                                value="false" name="third_party_transfer"
-                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                                            <label for="inline-checked-radio"
-                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-
-                            <div class="min-w-full flex flex-col md:flex-row">
-                                <div class="md:w-5/12 w-full px-2 py-3">
-                                    <label for="cash_deposite" class="text-sm font-medium text-gray-900 block mb-2">
-                                        Cash Deposite
-                                    </label>
-
-                                    <div class="flex bg-white border border-gray-200 px-5 py-3 rounded-md">
-                                        <div class="flex items-center me-4 px-2">
-                                            <input {{ bank.cash_deposite===1 ? "checked" : "" }}
-                                                id="inline-2-radio-cash_deposite" type="radio" value="true"
-                                                name="cash_deposite"
-                                                class="w-4 h-4 text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                                            <label for="inline-2-radio"
-                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">True</label>
-                                        </div>
-                                        <div class="flex items-center me-4 px-2">
-                                            <input {{ bank.cash_deposite !==1 ? "checked" : "" }}
-                                                id="inline-checked-radio-cash_deposite" type="radio" value="false"
-                                                name="cash_deposite"
-                                                class="w-4 h-4  text-brand-600 bg-gray-100 border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
-                                            <label for="inline-checked-radio-"
-                                                class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">False</label>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="md:w-5/12 w-full">
-                                    @!component('pages/components/modal_form/simple_input', {
-                                    id: "remark",
-                                    name: "remark",
-                                    type: "text",
-                                    label: "Remark",
-                                    value: bank.remark
-                                    })
-                                </div>
-                            </div>
-
-
-                            @!component('pages/components/modal_form/footer_form', {
-                            id: bank.id
-                            })
-                            @!component('pages/components/modal_form/01_modal_footer')
-                            {{-- edit --}}
-                        </td>
-
-                    </tr>
-                    @end
-                    @else
-                    <tr>
-                        <td colspan="7" class="h-20">
-                            <div class="bg-gray-300 flex flex-col justify-center items-center">
-                                <div class="w-12 my-2 py-5 h-12 mx-1 shake-img transition transform">
-                                    <img src="https://img.icons8.com/color/64/search--v1.png" alt="search--v1" />
-                                </div>
-
-                                <div class="py-5 my-2">
-                                    <p class="text-xl text-gray-500">
-                                        Requested data not found!!
-                                    </p>
-                                    <p class="text-2xl text-gray-700">
-                                        Please try another options.
-                                    </p>
-                                </div>
-
-                            </div>
-                        </td>
-                    </tr>
-                    @endif
-
-                </tbody>
-
-            </table>
-        </div>
-
-        @endif
-    </section>
-</main>
-
-
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
-<script src="//unpkg.com/alpinejs" defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.bundle.min.js"
-    integrity="sha256-xKeoJ50pzbUGkpQxDYHD7o7hxe0LaOGeguUidbq6vis=" crossorigin="anonymous"></script>
-
-</body>
-
-
-
-</html>
+    <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+        <table class="w-full text-left text-sm text-gray-700">
+            <thead class="bg-brand-900 text-white">
+                <tr class="[&>th]:whitespace-nowrap [&>th]:px-5 [&>th]:py-3 [&>th]:font-semibold">
+                    <th scope="col">Bank</th><th scope="col">Account</th><th scope="col">UPI</th><th scope="col">Ways to pay</th><th scope="col" class="text-right">Clients</th><th scope="col"><span class="sr-only">Edit</span></th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+                @each(bank in banks)
+                <tr class="align-top [&>td]:px-5 [&>td]:py-4">
+                    <td><span class="font-semibold text-gray-900">{{ bank.bank_name }}</span><span class="block text-gray-500">{{ bank.branch_name }}</span></td>
+                    <td class="whitespace-nowrap"><span class="font-semibold tabular-nums text-gray-900">{{ grouped(bank.account_number) }}</span><span class="block text-gray-500">{{ bank.account_holder_name }}, {{ bank.ifsc_code }}</span></td>
+                    <td>
+                        @if(Number(bank.upi) === 1 && bank.upi_id)
+                        <span class="break-all text-gray-900">{{ bank.upi_id }}</span>
+                        <button type="button" data-show-qr="{{ route('admin.bank.qr') }}?upi={{ encodeURIComponent(bank.upi_id) }}&name={{ encodeURIComponent(bank.account_holder_name) }}" data-upi="{{ bank.upi_id }}" data-name="{{ bank.account_holder_name }}" class="block font-semibold text-brand-700 underline-offset-2 hover:underline">Show QR</button>
+                        @elseif(Number(bank.upi) === 1)
+                        <a href="{{ route('admin.bank.editForm', { id: bank.id }) }}" class="font-semibold text-amber-800 underline underline-offset-2">Add the UPI ID</a>
+                        @else
+                        <span class="text-gray-500">Off</span>
+                        @end
+                    </td>
+                    <td class="max-w-xs">{{ ways(bank) || 'None' }}</td>
+                    <td class="text-right tabular-nums">{{ bank.$extras.user_lists_count }}</td>
+                    <td class="text-right"><a href="{{ route('admin.bank.editForm', { id: bank.id }) }}" aria-label="Edit {{ bank.bank_name }}" class="rounded-md border border-gray-300 px-4 py-2 font-semibold text-gray-800 hover:bg-brand-50">Edit</a></td>
+                </tr>
+                @else
+                <tr>
+                    <td colspan="6" class="px-5 py-14 text-center">
+                        <p class="font-semibold text-gray-900">No bank yet</p>
+                        <p class="mt-1 text-gray-600">Add the account your clients should pay into.</p>
+                    </td>
+                </tr>
+                @end
+            </tbody>
+        </table>
+    </div>
+</section>
+<dialog id="qr-dialog" class="m-auto w-80 rounded-lg p-6 text-center shadow-xl">
+    <h2 class="text-lg font-bold text-gray-900"></h2>
+    <p class="break-all text-sm text-gray-600"></p>
+    <div class="qr-plate mt-4 w-full"><img alt="UPI QR code" width="252" height="252"></div>
+    <button type="button" data-close class="mt-5 w-full rounded-md border border-gray-300 px-4 py-2.5 font-semibold text-gray-800 hover:bg-gray-50">Close</button>
+</dialog>
+<script>
+    document.addEventListener('click', (event) => {
+        const dialog = document.getElementById('qr-dialog');
+        const button = event.target.closest('[data-show-qr]');
+        if (button) {
+            dialog.querySelector('h2').textContent = button.dataset.name;
+            dialog.querySelector('p').textContent = button.dataset.upi;
+            dialog.querySelector('img').src = button.dataset.showQr;
+            dialog.showModal();
+        }
+        if (event.target === dialog || event.target.closest('#qr-dialog [data-close]')) dialog.close();
+    });
+</script>
+@include('pages/components/footer')

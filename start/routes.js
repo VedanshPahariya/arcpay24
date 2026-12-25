@@ -118,7 +118,9 @@ router.group(() => {
         router.post('/fund-request', [BankMastersController, 'actionOnFundRequest']).as('fund-action');
         router.get('/add', [BankMastersController, 'getBankForm']).as('form');
         router.post('/add', [BankMastersController, 'createBank']).as('create');
+        router.get('/edit/:id', [BankMastersController, 'getEditForm']).as('editForm').where('id', router.matchers.number());
         router.post('/modify', [BankMastersController, 'modifyBank']).as('modify');
+        router.get('/qr', [BankMastersController, 'previewQr']).as('qr');
     }).prefix('/bank').as('bank');
     router.group(() => {
         router.get('/', [AdminReportsController, 'rechargeReport']).as('get');
@@ -155,6 +157,7 @@ router.group(() => {
             .where('id', {
             match: /^[0-9]+$/,
         });
+        router.get('/qr/:id', [UserFundRequestsController, 'getQr']).as('qr').where('id', router.matchers.number());
         router.post('/fundrequest', [UserFundRequestsController, 'handleFundRequest']).as('addFund');
         router.get('/fundrequest/list', [UserFundRequestsController, 'getFundRequestList']).as('fundRequestList');
         router.get('/wallet-transcation', [UserFundRequestsController, 'getWalletTransferList']).as('wallet');

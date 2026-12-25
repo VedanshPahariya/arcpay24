@@ -1,199 +1,127 @@
 @include('pages/apis/page_header')
+@include('pages/components/bank_parts')
+@let(box = 'mt-1.5 block w-full rounded-md border-gray-300 bg-white px-3 py-2.5 text-base text-gray-900 focus:ring-brand-500 focus:border-brand-500')
+@let(grouped = (number) => String(number).replace(/(.{4})(?=.)/g, '$1 '))
+@let(chosen = options.some((o) => o.method === old('method')) ? old('method') : options[0]?.method)
+@let(hasQr = Boolean(payLink))
+<section class="mx-auto mb-12 mt-8 max-w-5xl px-4">
+    @flashMessage('notification')
+    @!component('pages/components/toast', { message: $message.message, type: $message.type })
+    @end
 
-<!-- component -->
-<div class="min-h-screen p-6 bg-gray-100 flex items-center justify-center">
-    <div class="container max-w-screen-lg mx-auto">
-        <div>
-            <h2 class="font-semibold pb-3  text-xl text-gray-700">Bank details & fund request</h2>
+    <a href="{{ route('api.bank.fundRequest') }}" class="text-sm font-semibold text-brand-700 underline-offset-2 hover:underline">All bank accounts</a>
+    <h1 class="mt-1 text-2xl font-bold tracking-tight text-gray-900">Add money</h1>
+    <p class="mt-1 text-gray-600">{{ bank.bank_name }}, {{ bank.branch_name }}</p>
 
-            <div class="bg-white rounded-lg shadow-lg p-4 px-4 md:p-8 mb-6">
-                <p class="text-lg text-gray-700 font-medium underline">Bank Details</p>
-                <main class="flex-grow p-4">
-                    @each(data in bank.bank_lists)
-                    <div class="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <form action="{{ route('api.bank.addFund') }}" method="post" id="fund-form" data-qr="{{ hasQr ? route('api.bank.qr', [bank.id]) : '' }}" data-link="{{ payLink ?? '' }}"
+        class="mt-6 grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
 
-                        <div class="bg-gray-200 p-4 flex-wrap">
-                            <span class="">Bank Name:</span>
-                            <span class="text-brand-600 underline font-medium"> {{ data.bank_name }} </span>
-                        </div>
-
-                        <div class="bg-gray-200 p-4 flex-wrap">
-                            <span class="">Branch:</span>
-                            <span class="text-brand-600 underline font-medium"> {{ data.branch_name }} </span>
-                        </div>
-
-                        <div class="bg-gray-200 p-4 flex-wrap">
-                            <span class="">Account holder:</span>
-                            <span class="text-brand-600 underline font-medium"> {{ data.account_holder_name }} </span>
-                        </div>
-
-                        <div class="bg-gray-200 p-4 flex-wrap">
-                            <span class="">Account number:</span>
-                            <span class="text-brand-600 underline font-medium"> {{ data.account_number }} </span>
-                        </div>
-
-                        <div class="bg-gray-200 p-4 flex-wrap">
-                            <span class="">Ifsc code:</span>
-                            <span class="text-brand-600 underline font-medium"> {{ data.ifsc_code }} </span>
-                        </div>
-
-                        <p class="min-w-full col-span-3 text-lg text-gray-700 font-medium underline">
-                            Charges
-                        </p>
-
-                        <div class="bg-gray-200 p-4 flex-wrap">
-                            <span class="">Cdm charge:</span>
-                            <span class="text-red-400 font-medium"> {{ data.cdm_charge }} </span>
-                        </div>
-
-                        <div class="bg-gray-200 p-4 flex-wrap">
-                            <span class="">Third party transfer charge:</span>
-                            <span class="text-red-400 font-medium"> {{ data.third_party_transfer_charge }} </span>
-                        </div>
-
-                        <div class="bg-gray-200 p-4 flex-wrap">
-                            <span class="">Cash deposite charge:</span>
-                            <span class="text-red-400 font-medium"> {{ data.cash_deposite_charge }} </span>
-                        </div>
-
-                        <p class="min-w-full col-span-3 text-lg text-gray-700 font-medium underline">
-                            Payment Methods
-                        </p>
-
-                        <div class="bg-gray-200 p-4 flex-wrap">
-                            <span class="">UPI :</span>
-                            <span class="{{ data.upi === 0 ? 'text-red-400' : 'text-brand-600' }} font-medium"> {{
-                                data.upi === 0 ? 'Disabled' : 'Enabled' }} </span>
-                        </div>
-
-                        <div class="bg-gray-200 p-4 flex-wrap">
-                            <span class="">IMPS :</span>
-                            <span class="{{ data.imps === 0 ? 'text-red-400' : 'text-brand-600' }} font-medium"> {{
-                                data.imps === 0 ? 'Disabled' : 'Enabled' }} </span>
-                        </div>
-
-                        <div class="bg-gray-200 p-4 flex-wrap">
-                            <span class="">NEFT :</span>
-                            <span class="{{ data.neft === 0 ? 'text-red-400' : 'text-brand-600' }} font-medium"> {{
-                                data.neft === 0 ? 'Disabled' : 'Enabled' }} </span>
-                        </div>
-
-                        <div class="bg-gray-200 p-4 flex-wrap">
-                            <span class="">RTGS :</span>
-                            <span class="{{ data.rtgs === 0 ? 'text-red-400' : 'text-brand-600' }} font-medium"> {{
-                                data.rtgs === 0 ? 'Disabled' : 'Enabled' }} </span>
-                        </div>
-
-                        <div class="bg-gray-200 p-4 flex-wrap">
-                            <span class="">CDM :</span>
-                            <span class="{{ data.cdm === 0 ? 'text-red-400' : 'text-brand-600' }} font-medium"> {{
-                                data.cdm === 0 ? 'Disabled' : 'Enabled' }} </span>
-                        </div>
-
-
-                        <div class="bg-gray-200 p-4 flex-wrap">
-                            <span class="">Third party transfer :</span>
-                            <span
-                                class="{{ data.third_party_transfer === 0 ? 'text-red-400' : 'text-brand-600' }} font-medium">
-                                {{ data.third_party_transfer === 0 ? 'Disabled' : 'Enabled' }} </span>
-                        </div>
-
-                        <div class="bg-gray-200 p-4 flex-wrap">
-                            <span class="">Cash deposite :</span>
-                            <span class="{{ data.cash_deposit === 0 ? 'text-red-400' : 'text-brand-600' }} font-medium">
-                                {{ data.cash_deposit === 0 ? 'Disabled' : 'Enabled' }} </span>
-                        </div>
-
-                        @if(data.remark && data.remark !== null)
-                        <p class="min-w-full col-span-3 text-lg text-gray-700 font-medium underline">
-                            Remark : {{ data.remark }}
-                        </p>
-                        @end
-
-                    </div>
+        <div class="lg:col-start-1">
+            <h2 class="text-lg font-bold text-gray-900">1. Pay</h2>
+            <fieldset class="mt-4">
+                <legend class="text-sm font-medium text-gray-700">How will you pay?</legend>
+                <div class="mt-1.5 flex flex-wrap gap-2">
+                    @each(option in options)
+                    <label class="cursor-pointer rounded-md border border-gray-300 bg-white px-4 py-2.5 font-medium text-gray-800 hover:border-brand-500 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-900 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500">
+                        <input type="radio" name="method" value="{{ option.method }}" data-charge="{{ option.charge }}" {{ option.method === chosen ? 'checked' : '' }} required class="sr-only">{{ option.name }}
+                    </label>
                     @end
-                </main>
-            </div>
-
-            <div class="bg-white rounded-lg shadow-lg p-4 px-4 md:p-8 mb-6">
-
-                <form action="{{ route('api.bank.addFund') }}" method="post">
-                    {{ csrfField() }}
-
-                    <p class="text-lg text-gray-700 font-medium">Add fund request here</p>
-                    <hr class="h-px bg-gray-500 border-0 dark:bg-gray-700">
-
-                    <p class="text-base my-3 mb-3 text-gray-700 ">{{ bank.bank_lists[0].bank_name }}</p>
-
-                    <div class="mb-5">
-                        <label for="name" class="block mb-2 font-bold text-gray-600">Utr</label>
-                        <input type="text" id="utr" name="utr" placeholder="Put transcation utr here"
-                            class="border border-gray-300 shadow p-3 w-full rounded mb-" required>
-                    </div>
-
-                    <div class="mb-5">
-                        <label for="name" class="block mb-2 font-bold text-gray-600">Amount</label>
-                        <input type="number" id="amount" name="amount" placeholder="Enter requested amount"
-                            class="border border-gray-300 shadow p-3 w-full rounded mb-" min="0" required>
-                    </div>
-
-                    <div class="mb-5">
-                        <label for="name" class="block mb-2 font-bold text-gray-600">Mobile number in bank</label>
-                        <input type="tel" id="phone" name="phone" placeholder="Enter user's phone"
-                            class="border border-gray-300 shadow p-3 w-full rounded mb-" maxlength="10" minlength="10"
-                            pattern="[0-9]*" inputmode="numeric" required>
-                    </div>
-
-                    <div class="mb-5">
-                        <label for="name" class="block mb-2 font-bold text-gray-600">Name in bank account</label>
-                        <input type="text" id="name" name="name" placeholder="Name in bank account"
-                            class="border border-gray-300 shadow p-3 w-full rounded mb-" required>
-                    </div>
-
-
-                    <div class="mb-5">
-                        <label for="name" class="block mb-2 font-bold text-gray-600">Choose payment method</label>
-                        <select name="method" id="method" class="border border-gray-300 shadow p-3 w-full rounded mb-"
-                            required>
-
-                            @if(bank.bank_lists[0].upi === 1)
-                            <option value="upi">UPI</option>
-                            @endif
-                            @if(bank.bank_lists[0].imps === 1)
-                            <option value="imps">IMPS</option>
-                            @endif
-                            @if(bank.bank_lists[0].neft === 1)
-                            <option value="neft">NEFT</option>
-                            @endif
-                            @if(bank.bank_lists[0].rtgs === 1)
-                            <option value="rtgs">RTGS</option>
-                            @endif
-                            @if(bank.bank_lists[0].cdm === 1)
-                            <option value="cdm">CDM</option>
-                            @endif
-                            @if(bank.bank_lists[0].third_party_transfer === 1)
-                            <option value="third_party_transfer">Third party transfer</option>
-                            @endif
-                            @if(bank.bank_lists[0].cash_deposit === 1)
-                            <option value="cash_deposit">Cash Deposite</option>
-                            @endif
-
-                        </select>
-                    </div>
-
-                    <input type="hidden" name="bank" value="{{ bank.bank_lists[0].id }}">
-
-                    <div class="w-full flex flex-row justify-end items-end m-2 px-3">
-                        <button class="block bg-brand-500 text-white font-bold px-7 py-3 rounded-lg">Submit</button>
-                    </div>
-
-                </form>
-
-            </div>
-
+                </div>
+            </fieldset>
+            <label class="mt-5 block max-w-xs text-sm font-medium text-gray-700">Amount
+                <span class="relative block">
+                    <span class="pointer-events-none absolute left-3 top-1/2 mt-[3px] -translate-y-1/2 text-xl font-semibold text-gray-500">₹</span>
+                    <input type="text" name="amount" id="amount" value="{{ old('amount') ?? '' }}" inputmode="decimal" autocomplete="off" pattern="[0-9]{1,9}(\.[0-9]{1,2})?" title="Numbers only, for example 500 or 500.50" required class="{{ box }} !pl-9 !text-xl font-semibold tabular-nums">
+                </span>
+            </label>
+            <p id="to-wallet" class="mt-2 min-h-[1.5rem] text-sm text-gray-600" aria-live="polite"></p>
         </div>
 
-    </div>
-</div>
+        <aside class="rounded-lg bg-brand-900 p-6 text-white lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-28">
+            @if(hasQr)
+            <div data-pay="upi" {{ chosen === 'upi' ? '' : 'hidden' }} class="text-center">
+                <p class="text-lg font-semibold" id="qr-title">Scan and pay</p>
+                <p class="mt-0.5 text-sm text-brand-100">{{ bank.account_holder_name }}</p>
+                <div class="mx-auto mt-4 max-w-[15rem] rounded-md bg-white p-3">
+                    <div class="qr-plate w-full"><img id="qr" src="{{ route('api.bank.qr', [bank.id]) }}" alt="UPI QR code for {{ bank.upi_id }}" width="196" height="196"></div>
+                </div>
+                <p class="mt-4 break-all font-semibold">{{ bank.upi_id }}</p>
+                <button type="button" data-copy="{{ bank.upi_id }}" class="mt-1 text-sm font-semibold text-brand-200 underline underline-offset-2 hover:text-white">Copy UPI ID</button>
+                <a id="pay-link" href="{{ payLink }}" class="mt-5 block rounded-md bg-white px-4 py-2.5 font-semibold text-brand-900 md:hidden">Open UPI app</a>
+            </div>
+            @end
+            <div data-pay="bank" {{ chosen === 'upi' && hasQr ? 'hidden' : '' }}>
+                <p class="text-lg font-semibold">Pay into this account</p>
+                @let(details = [['Account number', grouped(bank.account_number), bank.account_number], ['IFSC', bank.ifsc_code, bank.ifsc_code], ['Account holder', bank.account_holder_name, bank.account_holder_name], ['Bank', bank.bank_name + ', ' + bank.branch_name, null]])
+                <dl class="mt-4 space-y-4">
+                    @each(row in details)
+                    <div>
+                        <dt class="text-sm text-brand-200">{{ row[0] }}</dt>
+                        <dd class="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3">
+                            <span class="break-words text-lg font-semibold tabular-nums [overflow-wrap:anywhere]">{{ row[1] }}</span>
+                            @if(row[2])
+                            <button type="button" data-copy="{{ row[2] }}" aria-label="Copy {{ row[0] }}" class="text-sm font-semibold text-brand-200 underline underline-offset-2 hover:text-white">Copy</button>
+                            @end
+                        </dd>
+                    </div>
+                    @end
+                </dl>
+            </div>
+            @if(bank.remark)
+            <p class="mt-5 border-t border-brand-700 pt-4 text-sm text-brand-100">{{ bank.remark }}</p>
+            @end
+        </aside>
 
+        <div class="lg:col-start-1">
+            <h2 class="text-lg font-bold text-gray-900">2. Tell us about your payment</h2>
+            <div class="mt-4 grid gap-5 sm:grid-cols-2">
+                <label class="block text-sm font-medium text-gray-700 sm:col-span-2">UTR or reference number
+                    <input type="text" name="utr" value="{{ old('utr') ?? '' }}" maxlength="255" autocomplete="off" required aria-describedby="utr-help" class="{{ box }}">
+                    <span id="utr-help" class="mt-1 block font-normal text-gray-500">Your UPI or bank app shows it in the payment details.</span>
+                </label>
+                <label class="block text-sm font-medium text-gray-700">Name on your account
+                    <input type="text" name="name" value="{{ old('name') ?? '' }}" maxlength="255" required class="{{ box }}">
+                </label>
+                <label class="block text-sm font-medium text-gray-700">Mobile number of that account
+                    <input type="tel" name="phone" value="{{ old('phone') ?? '' }}" maxlength="10" minlength="10" pattern="[0-9]{10}" title="10 digits" inputmode="numeric" required class="{{ box }}">
+                </label>
+            </div>
+            <button type="submit" class="mt-6 w-full rounded-md bg-brand-600 px-6 py-3 font-semibold text-white hover:bg-brand-700 sm:w-auto">Send request</button>
+            {{ csrfField() }}
+            <input type="hidden" name="bank" value="{{ bank.id }}">
+        </div>
+    </form>
+</section>
+<script>
+    (() => {
+        const form = document.getElementById('fund-form');
+        const amountBox = document.getElementById('amount');
+        const note = document.getElementById('to-wallet');
+        const qr = document.getElementById('qr');
+        const link = document.getElementById('pay-link');
+        const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+        let timer;
+        function update() {
+            const method = form.querySelector('[name=method]:checked');
+            const upi = method?.value === 'upi' && Boolean(qr);
+            form.querySelectorAll('[data-pay]').forEach((part) => { part.hidden = part.dataset.pay !== (upi ? 'upi' : 'bank'); });
+            const text = amountBox.value.trim();
+            const amount = /^\d{1,9}(\.\d{1,2})?$/.test(text) && Number(text) > 0 ? Number(text) : null;
+            const charge = Number(method?.dataset.charge || 0);
+            if (!charge) note.textContent = '';
+            else if (!amount) note.textContent = `${money.format(charge)} charge for this way of paying.`;
+            else note.textContent = amount > charge ? `${money.format(amount - charge)} is added to your wallet, after the ${money.format(charge)} charge.` : `The amount must be more than the ${money.format(charge)} charge.`;
+            if (!qr) return;
+            // The amount goes into the QR code, so the UPI app fills it in
+            document.getElementById('qr-title').textContent = amount ? `Scan and pay ${money.format(amount)}` : 'Scan and pay';
+            link.href = amount ? form.dataset.link.replace('&cu=INR', `&am=${amount.toFixed(2)}&cu=INR`) : form.dataset.link;
+            const src = form.dataset.qr + (amount ? `?amount=${amount}` : '');
+            if (qr.getAttribute('src') !== src) qr.src = src;
+        }
+        form.addEventListener('change', update);
+        amountBox.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(update, 250); });
+        form.addEventListener('submit', () => { form.querySelector('[type=submit]').disabled = true; });
+        window.addEventListener('pageshow', () => { form.querySelector('[type=submit]').disabled = false; update(); });
+    })();
+</script>
 @include('pages/apis/page_footer')

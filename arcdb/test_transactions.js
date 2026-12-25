@@ -291,7 +291,7 @@ async function main() {
         console.log(dim('  (test wallet topped up to ₹10,000)'));
     }
     await resetRateLimits();
-    const runStartWallet = await wallet();
+    let runStartWallet = await wallet();
     const runStart = await one('SELECT NOW() AS t');
 
     // ── 1. Sign-in and input checks ─────────────────────────────────────────
@@ -1212,6 +1212,79 @@ async function main() {
         fail('group 10h could run', e.message);
     } finally {
         await q('SET time_zone = @@global.time_zone');
+    }
+
+    // ── 10i. Banks, UPI QR codes, fund requests ─────────────────────────────
+    group('10i. Banks, UPI QR codes, fund requests');
+    const bankNo = `T${Date.now()}`;
+    const testBank = () => one('SELECT * FROM bank_masters WHERE account_number = ?', [bankNo]);
+    const bankForm = (values = {}) => ({ bank_name: 'AXIS BANK', branch_name: 'Test', account_holder_name: 'Test & Co', account_number: bankNo, ifsc_code: 'utib 0000000', upi: '1', upi_id: ' test.pay@testbank ', cdm: '1', cdm_charge: '25', ...values });
+    const requestsWith = (utr) => q('SELECT * FROM fund_requests WHERE utr = ?', [utr]);
+    try {
+        await adminLogin();
+        await readCsrf(await adminFetch('/admin/bank/add'));
+        await check('add bank: UPI ID is checked and saved, every way to pay is saved', async () => {
+            await adminFetch('/admin/bank/add', bankForm({ upi_id: '' }));
+            await adminFetch('/admin/bank/add', bankForm({ upi_id: 'not a upi id' }));
+            expect(!(await testBank()), 'saved with a missing or wrong UPI ID');
+            await adminFetch('/admin/bank/add', bankForm());
+            const bank = await testBank();
+            expect(bank?.upi_id === 'test.pay@testbank' && bank.upi === 1 && bank.cdm === 1 && bank.imps === 0 && bank.cdm_charge === 25 && bank.ifsc_code === 'UTIB0000000', JSON.stringify(bank));
+        });
+        const bank = await testBank();
+        await check('edit bank: a way to pay can be turned off, a charge can go back to 0', async () => {
+            await adminFetch('/admin/bank/modify', { ...bankForm({ cdm: '', cdm_charge: '0', imps: '1' }), id: bank.id });
+            let row = await testBank();
+            expect(row.cdm === 0 && row.cdm_charge === 0 && row.imps === 1, JSON.stringify(row));
+            await adminFetch('/admin/bank/modify', { ...bankForm(), id: bank.id });
+            row = await testBank();
+            expect(row.cdm === 1 && row.cdm_charge === 25, 'could not be turned on again');
+        });
+        await adminLogin('9000000002', 'Api@123', '/user/api/edit-self');
+        await check('client: a bank that is not his → no page, no QR code, no fund request', async () => {
+            expect((await adminFetch(`/user/bank/fundrequest/${bank.id}`)).status === 302, 'the page opened');
+            expect((await adminFetch(`/user/bank/qr/${bank.id}`)).status === 404, 'the QR code opened');
+            await adminFetch('/user/bank/fundrequest', { bank: bank.id, method: 'upi', amount: '100', utr: `${RUN}-X`, name: 'T', phone: '9876543210' });
+            expect((await requestsWith(`${RUN}-X`)).length === 0, 'the request was saved');
+        });
+        await q('INSERT INTO user_banks (user_id, bank_id) VALUES (?, ?)', [UID, bank.id]);
+        await check('client: QR code opens for his bank, not when UPI is off', async () => {
+            const res = await adminFetch(`/user/bank/qr/${bank.id}?amount=100`);
+            expect(res.status === 200 && /svg/.test(res.headers.get('content-type')) && /<path/.test(await res.text()), `HTTP ${res.status}`);
+            await q('UPDATE bank_masters SET upi = 0 WHERE id = ?', [bank.id]);
+            expect((await adminFetch(`/user/bank/qr/${bank.id}`)).status === 404, 'shown while UPI is off');
+            await q('UPDATE bank_masters SET upi = 1 WHERE id = ?', [bank.id]);
+        });
+        await check('fund request: wrong amounts and ways to pay are refused, the charge is taken off', async () => {
+            const send = (values) => adminFetch('/user/bank/fundrequest', { bank: bank.id, method: 'upi', amount: '100', utr: `${RUN}-F`, name: 'T', phone: '9876543210', ...values });
+            for (const bad of [{ amount: '-5' }, { amount: '0' }, { amount: '1e5' }, { amount: 'abc' }, { method: 'imps' }, { method: 'id' }, { method: '' }, { method: 'cdm', amount: '25' }, { utr: ' ' }, { phone: '12' }]) {
+                await send(bad);
+                expect((await requestsWith(`${RUN}-F`)).length === 0 && (await requestsWith('')).length === 0, `accepted: ${JSON.stringify(bad)}`);
+            }
+            await send({ method: 'cdm', amount: '500.50' });
+            const [row] = await requestsWith(`${RUN}-F`);
+            expect(row?.status === 'Pending' && row.requested_amount === '500.5' && row.amount_to_transfer === '475.5', JSON.stringify(row));
+        });
+        await adminLogin();
+        await check('fund request: a wrong PIN adds nothing, approving twice adds the money once, the request time stays', async () => {
+            const [row] = await requestsWith(`${RUN}-F`);
+            await q("UPDATE fund_requests SET requested_at = '2026-01-15 10:00:00' WHERE id = ?", [row.id]);
+            const before = await wallet();
+            await adminFetch('/admin/bank/fund-request', { fid: row.id, pin: '9999', status: 'Approved' });
+            expect(sameMoney(before, await wallet()), 'approved with a wrong PIN');
+            await adminFetch('/admin/bank/fund-request', { fid: row.id, pin: ADMIN_PIN, status: 'Approved' });
+            await adminFetch('/admin/bank/fund-request', { fid: row.id, pin: ADMIN_PIN, status: 'Approved' });
+            expect(sameMoney(await wallet() - before, 475.5), `wallet moved ${rupee(await wallet() - before)}`);
+            const after = await one("SELECT status, DATE_FORMAT(requested_at, '%Y-%m-%d %H:%i') AS t FROM fund_requests WHERE id = ?", [row.id]);
+            expect(after.status === 'Approved' && after.t === '2026-01-15 10:00', JSON.stringify(after));
+            runStartWallet += 475.5; // for the ledger below
+        });
+    } catch (e) {
+        fail('group 10i could run', e.message);
+    } finally {
+        await q('DELETE FROM wallet_transfers WHERE utr LIKE ?', [`${RUN}-%`]);
+        await q('DELETE FROM fund_requests WHERE utr LIKE ?', [`${RUN}-%`]);
+        await q('DELETE FROM bank_masters WHERE account_number = ?', [bankNo]);
     }
 
     // ── 11. Ledger ──────────────────────────────────────────────────────────

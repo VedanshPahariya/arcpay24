@@ -59,6 +59,10 @@ __decorate([
 ], BankMaster.prototype, "upi", void 0);
 __decorate([
     column(),
+    __metadata("design:type", Object)
+], BankMaster.prototype, "upi_id", void 0);
+__decorate([
+    column(),
     __metadata("design:type", Boolean)
 ], BankMaster.prototype, "imps", void 0);
 __decorate([

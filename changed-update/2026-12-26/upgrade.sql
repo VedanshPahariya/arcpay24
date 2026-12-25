@@ -23,14 +23,19 @@ CREATE TABLE IF NOT EXISTS `recharge_request_ids` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 ALTER TABLE `recharges` MODIFY `created_at` timestamp NOT NULL DEFAULT current_timestamp();
+-- The same fault in fund requests: the request time jumped to "now" when the admin answered.
+ALTER TABLE `fund_requests` MODIFY `requested_at` timestamp NOT NULL DEFAULT current_timestamp();
 
--- 2. Callbacks: clients (users) and vendors (recharge_apis)
+-- 2. Callbacks: clients (users) and vendors (recharge_apis). Banks: UPI ID for the QR code (bank_masters)
 SET @had_method = (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'callback_method');
 SET @sql = IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'callback_method') = 0,
   'ALTER TABLE `users` ADD COLUMN `callback_method` VARCHAR(10) NOT NULL DEFAULT ''POST'' AFTER `callback_url`', 'DO 0');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 SET @sql = IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'callback_secret') = 0,
   'ALTER TABLE `users` ADD COLUMN `callback_secret` VARCHAR(100) NULL DEFAULT NULL AFTER `callback_method`', 'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bank_masters' AND COLUMN_NAME = 'upi_id') = 0,
+  'ALTER TABLE `bank_masters` ADD COLUMN `upi_id` VARCHAR(255) NULL DEFAULT NULL AFTER `upi`', 'DO 0');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 SET @sql = IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'recharge_apis' AND COLUMN_NAME = 'callback_enabled') = 0,
   'ALTER TABLE `recharge_apis` ADD COLUMN `callback_enabled` TINYINT(1) NOT NULL DEFAULT 0 AFTER `callback_url`', 'DO 0');

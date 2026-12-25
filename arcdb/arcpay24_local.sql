@@ -109,6 +109,7 @@ CREATE TABLE `bank_masters` (
   `third_party_transfer_charge` int(11) NOT NULL,
   `cash_deposite_charge` int(11) NOT NULL,
   `upi` tinyint(1) DEFAULT 0,
+  `upi_id` varchar(255) DEFAULT NULL,
   `imps` tinyint(1) DEFAULT 1,
   `neft` tinyint(1) DEFAULT 0,
   `rtgs` tinyint(1) DEFAULT 0,
@@ -144,7 +145,7 @@ CREATE TABLE `fund_requests` (
   `name_in_account` varchar(255) DEFAULT NULL,
   `status` varchar(255) NOT NULL,
   `remark` varchar(255) DEFAULT NULL,
-  `requested_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `requested_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `admin_response_at` timestamp NULL DEFAULT NULL,
   `amount_to_transfer` varchar(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -688,6 +689,13 @@ INSERT INTO `slab_masters` (`id`, `package_name`, `created_at`, `updated_at`) VA
 --   1 = Success, 2 = Failed, anything else = Pending
 INSERT INTO `recharge_apis` (`id`, `name`, `api_method`, `recharge_request_url`, `balance_check_url`, `status_check_url`, `dispute_request_url`, `callback_url`, `status_key`, `liveid_key`, `response_id_key`, `message_key`, `success_codes`, `failed_codes`, `balance_key`, `created_at`, `updated_at`) VALUES
 (1, 'Local Mock Vendor', 'GET', 'http://127.0.0.1:4000/recharge?mobile={MOBILE}&amount={AMOUNT}&op={OPERATOR}&tid={TID}', 'http://127.0.0.1:4000/balance', NULL, NULL, NULL, 'status', 'opid', 'txid', 'msg', '1', '2', 'balance', NOW(), NOW());
+
+-- Banks for adding money (invented accounts and UPI IDs, don't pay to them)
+INSERT INTO `bank_masters` (`id`, `bank_name`, `branch_name`, `account_holder_name`, `account_number`, `ifsc_code`, `cdm_charge`, `third_party_transfer_charge`, `cash_deposite_charge`, `upi`, `upi_id`, `imps`, `neft`, `rtgs`, `cdm`, `third_party_transfer`, `cash_deposit`, `remark`) VALUES
+(1, 'HDFC BANK LTD.', 'Andheri East, Mumbai', 'ArcPay24 Demo', '00000012345678', 'HDFC0000000', 25, 0, 50, 1, 'arcpay24.demo@testbank', 1, 1, 1, 1, 0, 1, 'Cash deposits are checked the next working day'),
+(2, 'STATE BANK OF INDIA', 'MP Nagar, Bhopal', 'ArcPay24 Demo', '00000098765432', 'SBIN0000000', 0, 0, 0, 0, NULL, 1, 1, 0, 0, 0, 0, NULL);
+
+INSERT INTO `user_banks` (`user_id`, `bank_id`) VALUES (2, 1), (2, 2);
 
 -- Operators and their operator codes (same codes as production)
 INSERT INTO `operators` (`id`, `operator_type`, `operator_code`, `operator_name`, `operator_down`, `transcation_rules`, `min_range`, `max_range`, `amount_accepted`, `recharge_api`) VALUES

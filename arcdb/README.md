@@ -101,6 +101,7 @@ In about 30 seconds it runs more than 100 checks against the real API and databa
 | 10f. Callbacks to clients | signed POST and GET, right values, tried again when the client's server is down, an old status is never sent after a newer one, a slow client doesn't slow down recharges |
 | 10g. Callbacks from vendors | Pending → Success or refunded once (also 8 callbacks at once), a later reversal refunds once and tells the client, a change back to Success waits for the admin, wrong key / signature / IP refused, a callback during the vendor call waits |
 | 10h. Pages | API balance (ok, no URL, broken), URLs cleaned, every recharge once over all report pages, BI totals = database, a client sees only his own data, day balances |
+| 10i. Banks | UPI ID checked, ways to pay on and off, QR code only for the client's own banks, wrong amounts refused, charge taken off, approving twice adds the money once |
 | 11. Ledger | wallet change = sum of every debit in the run; no Failed recharge keeps money |
 
 Options:

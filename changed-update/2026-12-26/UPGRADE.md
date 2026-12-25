@@ -30,7 +30,7 @@ git pull
 npm ci
 ```
 
-No new packages are needed.
+`npm ci` is needed this time: it installs one new package, `uqr`, for the QR codes.
 
 ## 5. Settings in `.env`
 
@@ -84,6 +84,10 @@ Save, open Edit again, copy the address and enter it at the vendor. Then watch A
 **For your clients:** they set it themselves in API & Settings → Callback URL.
 
 > Clients who already have a callback URL keep getting it as GET. But until now it was called only after a dispute. **From now on it is called for every recharge that succeeds or fails, and for later status changes.** Tell these clients before you upgrade.
+
+## 9. Add your UPI IDs
+
+Bank → Bank Management → Edit → turn on UPI, enter the UPI ID and scan the QR code to check the name. Then save. Banks that already have UPI on show "Add the UPI ID" in the list. Until you add it, clients see no QR code for that bank.
 
 ## Going back
 

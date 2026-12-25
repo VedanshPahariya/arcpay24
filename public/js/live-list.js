@@ -89,13 +89,14 @@
             event.preventDefault();
             if (form.dataset.confirm && !confirm(form.dataset.confirm)) return;
             const button = event.submitter;
+            const body = new URLSearchParams(new FormData(form, button)); // before disabling: a disabled button is left out
             if (button) button.disabled = true;
             let answer;
             try {
                 const res = await fetch(form.action, {
                     method: 'POST', credentials: 'same-origin',
                     headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    body: new URLSearchParams(new FormData(form)),
+                    body,
                 });
                 answer = (res.headers.get('content-type') || '').includes('json')
                     ? await res.json()

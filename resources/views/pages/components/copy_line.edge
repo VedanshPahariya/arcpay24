@@ -1,0 +1,10 @@
+{{-- One detail of a bank account with a Copy button. Usage: @!component('pages/components/copy_line', { label, value, copy }) --}}
+<div class="min-w-0">
+    <dt class="text-sm text-gray-500">{{ label }}</dt>
+    <dd class="mt-0.5 flex flex-wrap items-baseline gap-x-3">
+        <span class="break-all text-base font-semibold tabular-nums text-gray-900">{{ value }}</span>
+        @if(copy)
+        <button type="button" data-copy="{{ copy }}" aria-label="Copy {{ label }}" class="text-sm font-semibold text-brand-700 underline-offset-2 hover:underline">Copy</button>
+        @end
+    </dd>
+</div>

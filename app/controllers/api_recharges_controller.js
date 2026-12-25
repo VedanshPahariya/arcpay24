@@ -13,6 +13,7 @@ import UserApiSwitchGroup from "#models/user_api_switch_group";
 import RechargeApiOperator from "#models/recharge_api_operator";
 import Operator from "#models/operator";
 import { CallbackManager } from "../helper/callbackHelper.js";
+import { IN_PROCESS_MESSAGE, formatLog, parseLog, round2, settleRecharge } from "../helper/rechargeHelper.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CHANGES (Dec 2026) for GET /recharge-request → handleRecharge + callRechargeApis
@@ -29,8 +30,8 @@ import { CallbackManager } from "../helper/callbackHelper.js";
 //  #11 recharges.responses log is valid JSON
 //  #12 HTTP codes: 400 bad input, 403 inactive, 404 no wallet, 409 duplicate,
 //      200 Success, 202 Pending, 422 Failed
-//  NOT changed (on purpose, to be done later): #1 emergency refund in the outer catch,
-//  #9 order of checks before the wallet debit.
+//  #1  Result + refund are saved together (helper/rechargeHelper.js → settleRecharge), at most once
+//  NOT changed (on purpose, to be done later): #9 order of checks before the wallet debit.
 // ─────────────────────────────────────────────────────────────────────────────
 
 // [FIX #3] Max time to wait for a vendor recharge API before giving up (120 seconds).
@@ -62,25 +63,9 @@ const amountFitsRule = (amount, rule) => {
     return inList(amount, rule.amount_accepted);
 };
 
-// [FIX #10] Round money to 2 decimals (matches the decimal(12,2) columns).
-const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
-
 // [REFUND-FIX] Cut a value to fit its database column (vendors can send anything).
 // A too-long value used to make the save fail AFTER the vendor had recharged.
 const fit = (value, max) => (value === null || value === undefined) ? value : String(value).slice(0, max);
-
-// [REFUND-FIX] Keep the vendor log inside the TEXT column (~64 KB). If it is too big,
-// long vendor replies are shortened (the start of each reply is kept).
-const fitLog = (entries) => {
-    let text = JSON.stringify(entries);
-    if (Buffer.byteLength(text, 'utf8') <= 60000) return text;
-    const short = entries.map((e) => {
-        const r = typeof e?.response === 'string' ? e.response : JSON.stringify(e?.response ?? null);
-        return { ...e, response: r && r.length > 2000 ? `[shortened] ${r.slice(0, 2000)}` : e?.response };
-    });
-    text = JSON.stringify(short);
-    return Buffer.byteLength(text, 'utf8') <= 60000 ? text : JSON.stringify(short.slice(-5));
-};
 
 export default class ApiRechargesController {
     async apiBalanceCheck({ request, response }) {
@@ -235,23 +220,17 @@ export default class ApiRechargesController {
             }
         }
         if (log.length) {
-            // Re-read so nothing changed meanwhile is overwritten
-            const fresh = await Recharge.find(rechargeId);
-            if (fresh) {
+            // Lock the row: an admin may be refunding this dispute at the same moment
+            await db.transaction(async (trx) => {
+                const fresh = await Recharge.query({ client: trx }).where('id', rechargeId).forUpdate().first();
+                if (!fresh) return;
                 if (vendorSaysSuccess && fresh.status === recharge_status[3]) {
                     fresh.status = recharge_status[1];
                 }
-                let entries;
-                try {
-                    entries = JSON.parse(fresh.responses || '[]');
-                    if (!Array.isArray(entries)) entries = [entries];
-                } catch {
-                    entries = [{ previous: fresh.responses }];
-                }
-                fresh.responses = JSON.stringify([...entries, ...log]);
+                fresh.responses = formatLog([...parseLog(fresh.responses), ...log]);
                 await fresh.save();
                 recharge.status = fresh.status;
-            }
+            });
         }
         if (recharge.operator_id) {
             const op = await Operator.query().where('id', recharge.operator_id).select(['operator_code']).first();
@@ -269,6 +248,7 @@ export default class ApiRechargesController {
         let res;
         let msg = '';
         let rawData = null;
+        let httpStatus = null; // set only when the vendor answered with an HTTP error
         // [FIX #2] true once the request has been sent to the vendor. After that point we
         // can no longer be sure the vendor did NOT process the recharge.
         let requestSent = false;
@@ -276,6 +256,7 @@ export default class ApiRechargesController {
         const buildLog = async () => ({
             url: finalUri,
             response: rawData,
+            ...(httpStatus ? { http_status: httpStatus } : {}),
             time: await handleTimeTakenInSec(t1, performance.now()),
             msg,
         });
@@ -302,11 +283,13 @@ export default class ApiRechargesController {
                     const fit = amountFitsRule(amount, apiOperaorCode);
                     msg = "Amount can not be accepted by choosen API";
                     if (fit === true) {
+                        // Client values are URL-encoded so they can never add or change a
+                        // parameter of the vendor URL (e.g. "98...&amount=999").
                         finalUri = api.recharge_request_url
-                            .replace('{MOBILE}', account.toString())
-                            .replace('{AMOUNT}', amount.toString())
-                            .replace('{OPERATOR}', apiOperaorCode.operator_code)
-                            .replace('{TID}', tid);
+                            .replace('{MOBILE}', () => encodeURIComponent(account))
+                            .replace('{AMOUNT}', () => encodeURIComponent(amount))
+                            .replace('{OPERATOR}', () => apiOperaorCode.operator_code)
+                            .replace('{TID}', () => encodeURIComponent(tid));
                         // [FIX #3] Wait at most 120 seconds for the vendor.
                         const axiosOptions = { timeout: VENDOR_TIMEOUT_MS };
                         let data;
@@ -375,6 +358,11 @@ export default class ApiRechargesController {
                 // Keep whatever the vendor sent back (e.g. HTTP error body) for the log.
                 if (rawData === null && error.response) {
                     rawData = error.response.data ?? null;
+                    httpStatus = error.response.status;
+                }
+                // No reply at all → log the reason instead of a bare null.
+                if (rawData === null) {
+                    rawData = { error: error.code ?? error.name, detail: error.message };
                 }
                 return {
                     liveId,
@@ -1726,13 +1714,13 @@ export default class ApiRechargesController {
         const missing = [];
         if (!id)      missing.push('uid');
         if (!account) missing.push('accountNumber');
+        // Digits only: the account number goes into the vendor URL, so characters like & or =
+        // could change what the vendor recharges.
+        else if (!/^\d{6,20}$/.test(account)) missing.push('accountNumber (digits only, 6 to 20)');
         if (!op)      missing.push('operator');
         if (!tid)     missing.push('reqId');
         if (!amountValid) missing.push('amount (whole number, 1 to 999999)');
-        // [REFUND-FIX] Length limits, checked before any money moves. A 300-character account
-        // number used to fail inside the debit transaction and trigger a refund of money
-        // that was never taken (free money).
-        if (account.length > 50) missing.push('accountNumber (max 50 characters)');
+        // [REFUND-FIX] Length limit, checked before any money moves.
         if (tid && String(tid).length > 100) missing.push('reqId (max 100 characters)');
         
         if (missing.length) {
@@ -1748,8 +1736,6 @@ export default class ApiRechargesController {
         // [REFUND-FIX] true once a vendor answered Success / Pending (or we can't be sure it didn't
         // recharge). After that, an error must NEVER refund: the customer may already have the recharge.
         let vendorMayHaveRecharged = false;
-        // [REFUND-FIX] true once the normal refund has been committed (so the record can be fixed up).
-        let refundDone = false;
         let amountToDebit = 0;
         let rechargeId = null;
         let recharge;
@@ -1857,7 +1843,7 @@ export default class ApiRechargesController {
                         wallet.balance = closingBal;
                         await wallet.save();   // saves within trx1 (auto-bound via query client)
                         amountDebited = true;
-                        message = 'Recharge request accepted';
+                        message = IN_PROCESS_MESSAGE;
                     }
                 }
                 // ── Create recharge record INSIDE the transaction ─────────────
@@ -1910,51 +1896,26 @@ export default class ApiRechargesController {
             const buildResponse = () => ({
                 status: recharge.status,
                 message: recharge.message,
-                bal: recharge.closing_bal,
+                bal: String(Number(recharge.closing_bal)),
                 account: recharge.mobile_number,
                 amount,
                 liveId: recharge.live_id,
                 responseId: recharge.response_id,
             });
-            // ── Refund helper: NEW short-lived transaction with row lock ──────
-            // Uses a fresh forUpdate() lock so no stale data is read.
-            // ADDs back the amount (not restore to openingBal) to preserve
-            // any concurrent wallet changes by other requests.
-            const refundWallet = async () => {
-                if (!amountDebited) return;
-                const trxRefund = await db.transaction();
-                try {
-                    const walletForRefund = await Wallet.query({ client: trxRefund })
-                        .where('user_id', id)
-                        .select(['id', 'user_id', 'balance'])
-                        .forUpdate()
-                        .first();
-                    if (walletForRefund) {
-                        // [FIX #10] rounded to 2 decimals
-                        walletForRefund.balance = round2(Number(walletForRefund.balance) + amountToDebit);
-                        await walletForRefund.save();
-                        closingBal = Number(walletForRefund.balance);
-                    }
-                    await trxRefund.commit();
-                    amountDebited = false;
-                    refundDone = true; // [REFUND-FIX]
-                } catch (refundError) {
-                    await trxRefund.rollback();
-                    console.error("refundWallet error:", refundError.message);
-                    throw refundError;
-                }
-            };
-            // ── Finalise helper: update recharge record (no trx needed) ──────
-            const finaliseRecharge = async (extraFields = {}) => {
-                const tNow = performance.now();
-                Object.assign(recharge, {
-                    commission: commission.toString(),
-                    closing_bal: closingBal.toString(),
-                    debited_amount: amountDebited ? amountToDebit.toString() : '0',
-                    response_time: await handleTimeTakenInSec(t1, tNow),
-                    ...extraFields,
+            // ── Finalise helper: save the result (and refund if Failed) in one go ──
+            // See settleRecharge: refund + "Failed" are one transaction, and only a recharge
+            // that is still Pending is touched, so it can't be refunded twice.
+            const finaliseRecharge = async () => {
+                const result = recharge.status;
+                recharge = await settleRecharge(rechargeId, {
+                    status: result,
+                    message: recharge.message,
+                    response_time: await handleTimeTakenInSec(t1, performance.now()),
                 });
-                await recharge.save();
+                amountDebited = false; // settled: the error handler below must not touch the money
+                if (recharge.status !== result) {
+                    console.error("ATTENTION: recharge", rechargeId, "finished as", result, "but was already changed to", recharge.status, "- check it in admin reports.");
+                }
                 // [FIX #12] HTTP code now matches the result (was always 201 Created, even for Failed):
                 // Success → 200 OK, Pending → 202 Accepted, Failed → 422 Unprocessable.
                 // The JSON body is unchanged; "status" in the body is still the source of truth.
@@ -1965,7 +1926,6 @@ export default class ApiRechargesController {
             };
             // ── Early exit: validation already failed ─────────────────────────
             if (currentStatus === "Failed") {
-                await refundWallet();          // no-op if amountDebited is false
                 return await finaliseRecharge();
             }
             // ══════════════════════════════════════════════════════════════════
@@ -1975,7 +1935,6 @@ export default class ApiRechargesController {
             if (!user.user_api_switch) {
                 recharge.status = "Failed";
                 recharge.message = "API switch not configured.";
-                await refundWallet();
                 return await finaliseRecharge();
             }
             // API switch amount validation
@@ -1987,8 +1946,6 @@ export default class ApiRechargesController {
             if (currentStatus === "Failed") {
                 recharge.status = "Failed";
                 recharge.message = message;
-                await recharge.save();
-                await refundWallet();
                 return await finaliseRecharge();
             }
             // ── External API calls (lock NOT held) ────────────────────────────
@@ -2011,7 +1968,7 @@ export default class ApiRechargesController {
                 // recharge.responses = jsonRes.toString();
                 // [FIX #11] jsonRes now holds real objects, so this is valid JSON:
                 // [{ "url": ..., "response": ..., "time": ..., "msg": ... }, ...]
-                recharge.responses = fitLog(jsonRes);        // [REFUND-FIX] fit the TEXT column
+                recharge.responses = formatLog(jsonRes);     // [REFUND-FIX] fit the TEXT column
                 recharge.message = fit(res.msg, 50);         // [REFUND-FIX] fit the column
                 recharge.api_id = apiId;
                 if (res.status === recharge_status[2]) { // API actually failed
@@ -2029,14 +1986,20 @@ export default class ApiRechargesController {
                     // loop stops (no second vendor), and Phase 3 does NOT refund.
                     recharge.status = res.status; // Success (or whatever the API returned)
                 }
+                // In the database the row stays Pending / in process until finaliseRecharge saves
+                // the result together with the refund.
+                const { status: finalStatus, message: finalMessage } = recharge;
+                recharge.status = recharge_status[0];
+                recharge.message = IN_PROCESS_MESSAGE;
                 await recharge.save();
+                recharge.status = finalStatus;
+                recharge.message = finalMessage;
             };
             const userSwitch = user.user_api_switch.user_api_switch_choices;
             if (userSwitch === user_api_switch_choices[1]) {
                 // User is blocked
                 recharge.status = "Failed";
                 recharge.message = "Seems you are blocked.";
-                await refundWallet();
                 return await finaliseRecharge();
             } else if (userSwitch === user_api_switch_choices[2]) {
                 const apiId = user.user_api_switch.recharge_api_id;
@@ -2045,7 +2008,6 @@ export default class ApiRechargesController {
                 } else {
                     recharge.status = "Failed";
                     recharge.message = "Something went wrong 1";
-                    await refundWallet();
                     return await finaliseRecharge();
                 }
             } else if (userSwitch === user_api_switch_choices[3]) {
@@ -2055,7 +2017,6 @@ export default class ApiRechargesController {
                 } else {
                     recharge.status = "Failed";
                     recharge.message = "Something went wrong 2";
-                    await refundWallet();
                     return await finaliseRecharge();
                 }
             } else if (userSwitch === user_api_switch_choices[4]) {
@@ -2074,7 +2035,6 @@ export default class ApiRechargesController {
                 } else {
                     recharge.status = "Failed";
                     recharge.message = "Something went wrong 3";
-                    await refundWallet();
                     return await finaliseRecharge();
                 }
             } else if (userSwitch === user_api_switch_choices[0]) {
@@ -2088,22 +2048,16 @@ export default class ApiRechargesController {
                 } else {
                     recharge.status = "Failed";
                     recharge.message = "Something went wrong 4";
-                    await refundWallet();
                     return await finaliseRecharge();
                 }
             } else {
                 recharge.status = "Failed";
                 recharge.message = "Invalid switch configuration";
-                await refundWallet();
                 return await finaliseRecharge();
             }
             // ══════════════════════════════════════════════════════════════════
-            // PHASE 3: Final outcome — refund if failed, otherwise finalise
-            // If refund is needed, a new transaction with forUpdate() handles it
+            // PHASE 3: Final outcome — finaliseRecharge also refunds if it Failed
             // ══════════════════════════════════════════════════════════════════
-            if (recharge.status === recharge_status[2]) {
-                await refundWallet();
-            }
             return await finaliseRecharge();
     
     
@@ -2113,68 +2067,45 @@ export default class ApiRechargesController {
             // Refund ONLY if no vendor was called, or the vendor (the last one tried) said Failed.
             // If a vendor said Success / Pending, the customer may already have the recharge:
             // keep the debit, mark the recharge Pending for an admin to check, tell the client Pending.
-            if (amountDebited && vendorMayHaveRecharged) {
+            const pendingReply = () => response.status(202).json({
+                status: recharge_status[0],
+                message: "Recharge is pending, please check its status later.",
+                account,
+                amount,
+                liveId: recharge?.live_id ?? null,
+                responseId: recharge?.response_id ?? null,
+            });
+            // Only a row that is still Pending is flagged; a decided recharge is left alone.
+            const flagForAdmin = async (note) => {
                 try {
-                    if (rechargeId) {
-                        await Recharge.query()
-                            .where('id', rechargeId)
-                            .update({ status: recharge_status[0], message: 'Error after vendor reply - needs check' });
-                    }
+                    await Recharge.query()
+                        .where('id', rechargeId)
+                        .andWhere('status', recharge_status[0])
+                        .update({ message: note });
                 } catch (markError) {
-                    console.error("CRITICAL: could not mark recharge", rechargeId, "as Pending (needs check) for user", id, "error:", markError.message);
+                    console.error("CRITICAL: could not flag recharge", rechargeId, "for user", id, "error:", markError.message);
                 }
+            };
+            if (amountDebited && vendorMayHaveRecharged) {
+                await flagForAdmin('Error after vendor reply - needs check');
                 console.error("ATTENTION: recharge", rechargeId, "kept as Pending (vendor may have recharged) - no refund. Check it in admin reports.");
-                return response.status(202).json({
-                    status: recharge_status[0],
-                    message: "Recharge is pending, please check its status later.",
-                    account,
-                    amount,
-                    liveId: recharge?.live_id ?? null,
-                    responseId: recharge?.response_id ?? null,
-                });
+                return pendingReply();
             }
             if (amountDebited) {
                 // No vendor recharged it (none called, or the vendor said Failed) → refund once
                 try {
-                    const trxEmergency = await db.transaction();
-                    try {
-                        const walletForRefund = await Wallet.query({ client: trxEmergency })
-                            .where('user_id', id)
-                            .select(['id', 'user_id', 'balance'])
-                            .forUpdate()
-                            .first();
-                        if (walletForRefund) {
-                            walletForRefund.balance = round2(Number(walletForRefund.balance) + amountToDebit);
-                            await walletForRefund.save();
-                        }
-                        if (rechargeId) {
-                            await Recharge.query({ client: trxEmergency })
-                                .where('id', rechargeId)
-                                .update({
-                                    status: recharge_status[2],
-                                    message: 'Something went wrong - auto refunded',
-                                    debited_amount: '0',   // [REFUND-FIX] record matches the wallet
-                                    ...(walletForRefund ? { closing_bal: walletForRefund.balance.toString() } : {}),
-                                });
-                        }
-                        await trxEmergency.commit();
-                        amountDebited = false;
-                    } catch (innerErr) {
-                        await trxEmergency.rollback();
-                        throw innerErr;
-                    }
+                    recharge = await settleRecharge(rechargeId, {
+                        status: recharge_status[2],
+                        message: 'Something went wrong - auto refunded',
+                    });
+                    amountDebited = false;
+                    if (recharge.status !== recharge_status[2]) return pendingReply(); // decided by someone else
                 } catch (refundError) {
-                    console.error("CRITICAL: Emergency refund failed for user", id, "amount", amountToDebit, "error:", refundError.message);
-                }
-            }
-            else if (refundDone && rechargeId) {
-                // The normal refund already happened; make sure the record says so
-                try {
-                    await Recharge.query()
-                        .where('id', rechargeId)
-                        .update({ status: recharge_status[2], debited_amount: '0' });
-                } catch (markError) {
-                    console.error("could not update refunded recharge", rechargeId, "error:", markError.message);
+                    // The money is still held, so the client must not be told Failed. The recharge
+                    // stays Pending; an admin can set it to Failed, which refunds it.
+                    console.error("CRITICAL: refund failed for recharge", rechargeId, "user", id, "amount", amountToDebit, "error:", refundError.message);
+                    await flagForAdmin('Refund failed - needs check');
+                    return pendingReply();
                 }
             }
             return response.status(500).json({

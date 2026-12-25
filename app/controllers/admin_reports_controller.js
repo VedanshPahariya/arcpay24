@@ -6,7 +6,7 @@ import RechargeApi from '#models/recharge_api';
 import axios from 'axios';
 import Wallet from '#models/wallet';
 import db from '@adonisjs/lucid/services/db';
-import locks from '@adonisjs/lock/services/main';
+import { formatLog, isInProcess, parseLog, round2 } from '../helper/rechargeHelper.js';
 export default class AdminReportsController {
     async rechargeReport({ request, response, view, session }) {
         try {
@@ -100,346 +100,137 @@ export default class AdminReportsController {
         }
     }
     
+    // POST /admin/report/edit — change a recharge's status by hand.
+    //
+    // All database work runs inside db.transaction(async (trx) => …). It always gives the
+    // connection back, on every return and on every error. (The old code opened the transaction
+    // first and returned early without closing it: after about 10 such clicks no database
+    // connection was left and the whole app stopped answering.)
+    //
+    // The recharge row and the wallet row are locked (FOR UPDATE), in that order, so this can't
+    // run at the same time as handleRecharge or another admin on the same recharge / wallet.
     async changeStatus({ request, response, session }) {
-        const DEBUG = false; // flip to true to inspect each step via JSON
-    
-        const trx = await db.transaction();
-        // ⚠️ BUG you still have: lock key should be per-recharge, not per-HTTP request
-        // const lockKey = `order.processing.${request.id}`;
-        const lockKey = `order.processing.${request.input('rec')}`;
-        const lock = locks.createLock(lockKey);
-        await lock.acquire();
-    
+        const back = (message, type = 'error') => {
+            if (message) session.flash('notification', { message, type });
+            return response.redirect().back();
+        };
+        // action:     refund  → add debited_amount back to the wallet
+        //             debit   → take amount − commission from the wallet again
+        //             dispute → send the dispute to the vendor
+        //             noop    → only the status changes
+        // Anything not listed here is not allowed.
+        const TRANSITIONS = {
+            'Pending->Success':  { action: 'noop',    requireLiveId: true },
+            'Pending->Failed':   { action: 'refund' },
+            'Success->Pending':  { action: 'noop' },
+            'Success->Failed':   { action: 'refund' },
+            'Success->Disputed': { action: 'dispute' },
+            'Success->Refunded': { action: 'refund' },
+            'Disputed->Success': { action: 'noop' },
+            'Disputed->Refunded': { action: 'refund' },
+            'Failed->Success':   { action: 'debit',   requireLiveId: true },
+            'Failed->Pending':   { action: 'debit' },
+            'Refunded->Success': { action: 'debit',   requireLiveId: true },
+        };
         try {
-            const reqData = request.only(['rec', 'status', 'live']);
-            const rec = reqData.rec;
-            const newStatus = reqData.status;
-            const live = (reqData.live === 'null' || reqData.live === '') ? null : reqData.live;
-    
-            // ── 1. Input validation ────────────────────────────────────────────
-            if (!rec || !newStatus) {
-                session.flash('notification', { message: 'Wrong input data.', type: 'error' });
-                return response.redirect().back();
+            const { rec, status: newStatus, live: liveInput } = request.only(['rec', 'status', 'live']);
+            const live = (liveInput === 'null' || liveInput === '') ? null : liveInput;
+            if (!rec || !newStatus || !recharge_status.includes(newStatus)) {
+                return back('Wrong input data.');
             }
-            if (!recharge_status.includes(newStatus)) {
-                session.flash('notification', { message: 'Wrong input data.', type: 'error' });
-                return response.redirect().back();
-            }
-    
-            // ── 2. Load recharge ───────────────────────────────────────────────
-            const recharge = await Recharge.query()
-                .where('id', rec)
-                .select([
-                    'id', 'status', 'responses', 'live_id', 'api_id', 'vendor_id',
-                    'response_id', 'user_id', 'amount', 'commission',
-                    'opening_bal', 'closing_bal', 'debited_amount',
-                ])
-                .first();
-    
-            if (!recharge) {
-                session.flash('notification', { message: 'Recharge not found.', type: 'error' });
-                return response.redirect().back();
-            }
-    
-            const currentStatus = recharge.status;
-    
-            // no-op
-            if (currentStatus === newStatus) {
-                session.flash('notification', {
-                    message: `Recharge is already ${newStatus}.`,
-                    type: 'info',
-                });
-                return response.redirect().back();
-            }
-    
-            // ── 3. Transition matrix (single source of truth) ──────────────────
-            //   action:     refund   → add debited_amount back to wallet
-            //               debit    → deduct amount (+ commission) from wallet
-            //               dispute  → trigger dispute API flow (Success → Disputed)
-            //               special  → TODO edge case (Failed/Refunded → Success/Pending)
-            //               noop     → just update status fields
-            //               invalid  → block transition
-            //   requireLiveId: live_id is mandatory for these transitions
-            // const TRANSITIONS = {
-            //     'Pending->Success':    { action: 'noop',    requireLiveId: true  },
-            //     'Pending->Failed':     { action: 'refund',  requireLiveId: false },
-            //     'Pending->Disputed':   { action: 'invalid' },
-            //     'Pending->Refunded':   { action: 'invalid' },
-    
-            //     'Success->Pending':    { action: 'noop',    requireLiveId: false },
-            //     'Success->Failed':     { action: 'refund',  requireLiveId: false },
-            //     'Success->Disputed':   { action: 'dispute', requireLiveId: false },
-            //     'Success->Refunded':   { action: 'refund',  requireLiveId: false },
-    
-            //     'Disputed->Success':   { action: 'noop',    requireLiveId: false },
-            //     'Disputed->Pending':   { action: 'invalid' },
-            //     'Disputed->Failed':    { action: 'invalid' },
-            //     'Disputed->Refunded':  { action: 'refund',  requireLiveId: false },
-    
-            //     'Failed->Success':     { action: 'special', requireLiveId: true  },
-            //     'Failed->Pending':     { action: 'special', requireLiveId: false },
-            //     'Failed->Disputed':    { action: 'invalid' },
-            //     'Failed->Refunded':    { action: 'invalid' },
-    
-            //     'Refunded->Success':   { action: 'special', requireLiveId: true  },
-            //     'Refunded->Pending':   { action: 'invalid' },
-            //     'Refunded->Failed':    { action: 'invalid' },
-            //     'Refunded->Disputed':  { action: 'invalid' },
-            // };
-            
-            
-            const TRANSITIONS = {
-                'Pending->Success':    { action: 'noop',    requireLiveId: true  },
-                'Pending->Failed':     { action: 'refund',  requireLiveId: false },
-                'Pending->Disputed':   { action: 'invalid' },
-                'Pending->Refunded':   { action: 'invalid' },
-            
-                'Success->Pending':    { action: 'noop',    requireLiveId: false },
-                'Success->Failed':     { action: 'refund',  requireLiveId: false },
-                'Success->Disputed':   { action: 'dispute', requireLiveId: false },
-                'Success->Refunded':   { action: 'refund',  requireLiveId: false },
-            
-                'Disputed->Success':   { action: 'noop',    requireLiveId: false },
-                'Disputed->Pending':   { action: 'invalid' },
-                'Disputed->Failed':    { action: 'invalid' },
-                'Disputed->Refunded':  { action: 'refund',  requireLiveId: false },
-            
-                'Failed->Success':     { action: 'special', requireLiveId: true  }, // re-debit
-                'Failed->Pending':     { action: 'special', requireLiveId: false }, // re-debit
-                'Failed->Disputed':    { action: 'invalid' },
-                'Failed->Refunded':    { action: 'invalid' },
-            
-                'Refunded->Success':   { action: 'special', requireLiveId: true  }, // re-debit
-                'Refunded->Pending':   { action: 'invalid' },
-                'Refunded->Failed':    { action: 'invalid' },
-                'Refunded->Disputed':  { action: 'invalid' },
-            };
-
-
-    
-            const key = `${currentStatus}->${newStatus}`;
-            const rule = TRANSITIONS[key];
-    
-            if (!rule || rule.action === 'invalid') {
-                session.flash('notification', {
-                    message: `Cannot change status from ${currentStatus} to ${newStatus}.`,
-                    type: 'error',
-                });
-                return response.redirect().back();
-            }
-    
-            if (rule.requireLiveId && !live) {
-                session.flash('notification', {
-                    message: `live_id is required when changing from(rule.action === 'refund' ${currentStatus} to ${newStatus}.`,
-                    type: 'error',
-                });
-                return response.redirect().back();
-            }
-    
-            // ── 4. Dispute flow (Success → Disputed) ───────────────────────────
-            if (rule.action === 'dispute') {
-                if (recharge.api_id) {
-                    const api = await RechargeApi.query()
-                        .where('id', recharge.api_id)
-                        .select(['dispute_request_url', 'status_check_url', 'api_method', 'vendor_id', 'status_key', 'success_codes', 'failed_codes'])
-                        .first();
-    
-                    if (api) {
-                        const disputeUri = api.dispute_request_url;
-                        if (disputeUri) {
-                            const finalDisputeUri = disputeUri
-                                .replace('{TID}', recharge.vendor_id ? recharge.vendor_id : '')
-                                .replace('{ReID}', recharge.id.toString());
-    
-                            let disputeResponse;
-                            if (api.api_method === 'POST') {
-                                disputeResponse = await axios.post(finalDisputeUri);
-                            } else {
-                                disputeResponse = await axios.get(finalDisputeUri);
-                            }
-    
-                            const statusCheckUri = api.status_check_url;
-                            if (statusCheckUri) {
-                                // ✅ was using `uri` before — now correctly using `statusCheckUri`
-                                const finalStatusUri = statusCheckUri
-                                    .replace('{TID}', recharge.vendor_id ? recharge.vendor_id : '')
-                                    .replace('{ReID}', recharge.id.toString());
-    
-                                let statusResp;
-                                if (api.api_method === 'POST') {
-                                    statusResp = await axios.post(finalStatusUri);
-                                } else {
-                                    statusResp = await axios.get(finalStatusUri);
-                                }
-    
-                                const parsed = typeof statusResp.data === 'string'
-                                    ? JSON.parse(statusResp.data)
-                                    : statusResp.data;
-                                const statusKey = parsed[api.status_key];
-    
-                                if (
-                                    (api.success_codes && api.success_codes.includes(statusKey)) ||
-                                    statusKey === 'Success' || statusKey === 'success'
-                                ) {
-                                    recharge.status = recharge_status[1];
-                                } else if (
-                                    (api.failed_codes && api.failed_codes.includes(statusKey)) ||
-                                    statusKey === 'Failed' || statusKey === 'failed' ||
-                                    statusKey === 'fail'    || statusKey === 'Fail'
-                                ) {
-                                    recharge.status = recharge_status[2];
-                                } else {
-                                    recharge.status = recharge_status[0];
-                                }
-    
-                                recharge.responses = (recharge.responses || '') +
-                                    `{Dispute: { url: ${finalDisputeUri}, response: ${JSON.stringify(disputeResponse.data)} }}`;
-                                recharge.responses +=
-                                    `{Status Check: { url: ${statusCheckUri}, response: ${JSON.stringify(parsed)} }}`;
-                            }
-                        }
-                    }
+            let disputed = false;
+            // Returns a notification to show, or nothing when the change was saved.
+            const notice = await db.transaction(async (trx) => {
+                const recharge = await Recharge.query({ client: trx }).where('id', rec).forUpdate().first();
+                if (!recharge) return { message: 'Recharge not found.' };
+                const currentStatus = recharge.status;
+                if (currentStatus === newStatus) {
+                    return { message: `Recharge is already ${newStatus}.`, type: 'info' };
                 }
-    
-                // Persist final dispute status
+                if (isInProcess(recharge)) {
+                    return { message: 'This recharge is still being processed by the vendor. Try again in 5 minutes.' };
+                }
+                const rule = TRANSITIONS[`${currentStatus}->${newStatus}`];
+                if (!rule) {
+                    return { message: `Cannot change status from ${currentStatus} to ${newStatus}.` };
+                }
+                if (rule.requireLiveId && !live) {
+                    return { message: `live_id is required when changing from ${currentStatus} to ${newStatus}.` };
+                }
+                if (rule.action === 'refund' || rule.action === 'debit') {
+                    const wallet = await Wallet.query({ client: trx }).where('user_id', recharge.user_id).forUpdate().first();
+                    if (!wallet) return { message: 'Wallet not found for user.' };
+                    if (rule.action === 'refund') {
+                        const debitedAmount = Number(recharge.debited_amount);
+                        wallet.balance = round2(Number(wallet.balance) + debitedAmount);
+                        recharge.closing_bal = round2(Number(recharge.closing_bal) + debitedAmount).toString();
+                        recharge.debited_amount = '0';
+                    }
+                    else {
+                        // Failed/Refunded → Success/Pending: charge the user again
+                        const amountToDebit = round2(recharge.amount - (recharge.amount * Number(recharge.commission)) / 100);
+                        if (amountToDebit >= (Number(wallet.balance) - Number(wallet.capping))) {
+                            return { message: 'Insufficient wallet balance to re-debit for this status change.' };
+                        }
+                        wallet.balance = round2(Number(wallet.balance) - amountToDebit);
+                        recharge.debited_amount = amountToDebit.toString();
+                        recharge.closing_bal = round2(Number(recharge.opening_bal) - amountToDebit).toString();
+                        recharge.responses = formatLog([...parseLog(recharge.responses), {
+                            type: 'admin-change',
+                            change: `${currentStatus} -> ${newStatus}`,
+                            re_debited: amountToDebit,
+                            time: new Date().toISOString(),
+                        }]);
+                    }
+                    await wallet.save();
+                }
                 recharge.status = newStatus;
                 recharge.live_id = live;
-                recharge.useTransaction(trx);
                 await recharge.save();
-    
-                await trx.commit();
-                await lock.release();
-                return response.redirect().back();
-            }
-    
-            // ── 5. Load wallet (needed for refund / debit / special) ───────────
-            const wallet = await Wallet.findBy('user_id', recharge.user_id);
-            if (!wallet) {
-                session.flash('notification', {
-                    message: 'Wallet not found for user.',
-                    type: 'error',
-                });
-                await trx.rollback();
-                await lock.release();
-                return response.redirect().back();
-            }
-    
-            const debitedAmount = Number(recharge.debited_amount);
-    
-            // ── 6. Apply wallet action ─────────────────────────────────────────
-            // if (rule.action === 'refund') {
-            //     if (DEBUG) {
-            //         return response.json({
-            //             debug: { key, debitedAmount, walletBalance: wallet.balance },
-            //             note: 'Stopping before refund save',
-            //         });
-            //     }
-            //     // ✅ Add debited amount back to user wallet
-            //     wallet.balance = Number(wallet.balance) + debitedAmount;
-            //     recharge.closing_bal = (Number(recharge.closing_bal) + debitedAmount).toString();
-            //     recharge.debited_amount = '0';
-    
-            //     wallet.useTransaction(trx);
-            //     await wallet.save();
-            // }
-            if (rule.action === 'refund') {
-                if (DEBUG) {
-                    return response.json({
-                        debug: { key, debitedAmount, walletBalance: wallet.balance },
-                        note: 'Stopping before refund save',
-                    });
-                }
-                // Add debited amount back to user wallet
-                wallet.balance = Number(wallet.balance) + debitedAmount;
-                recharge.closing_bal = (Number(recharge.closing_bal) + debitedAmount).toString();
-                recharge.debited_amount = '0';
-            
-                wallet.useTransaction(trx);
-                await wallet.save();
-            }
-            else if (rule.action === 'debit') {
-                const amountToDebit = recharge.amount -
-                    (recharge.amount * Number(recharge.commission)) / 100;
-                if (amountToDebit >= (wallet.balance - wallet.capping)) {
-                    session.flash('notification', {
-                        message: 'Insufficient wallet balance.',
-                        type: 'error',
-                    });
-                    await trx.rollback();
-                    await lock.release();
-                    return response.redirect().back();
-                }
-                wallet.balance = Number(wallet.balance) - amountToDebit;
-                recharge.debited_amount = amountToDebit.toString();
-                recharge.closing_bal = (recharge.opening_bal - amountToDebit).toString();
-    
-                wallet.useTransaction(trx);
-                await wallet.save();
-            }
-            else if (rule.action === 'special') {
-                // Failed/Refunded → Success/Pending: recharge is being revived.
-                // Re-debit the user for the net amount (amount − commission) and
-                // record it on the recharge.
-                const amountToDebit =
-                    recharge.amount - (recharge.amount * Number(recharge.commission)) / 100;
-            
-                // Balance / capping guard — same pattern as the `debit` branch
-                if (amountToDebit >= (Number(wallet.balance) - Number(wallet.capping))) {
-                    session.flash('notification', {
-                        message: 'Insufficient wallet balance to re-debit for this status change.',
-                        type: 'error',
-                    });
-                    await trx.rollback();
-                    await lock.release();
-                    return response.redirect().back();
-                }
-            
-                if (DEBUG) {
-                    return response.json({
-                        debug: { key, amountToDebit, walletBalance: wallet.balance },
-                        note: 'Stopping before special/save',
-                    });
-                }
-            
-                // Cut the wallet and persist the debit on the recharge
-                wallet.balance = Number(wallet.balance) - amountToDebit;
-                recharge.debited_amount = amountToDebit.toString();
-                recharge.closing_bal = (Number(recharge.opening_bal) - amountToDebit).toString();
-                recharge.responses = (recharge.responses || '') +
-                    `[AdminManualChange ${key} at ${new Date().toISOString()} — re-debited ${amountToDebit}]`;
-            
-                wallet.useTransaction(trx);
-                await wallet.save();
-            }
-            // 'noop' → wallet untouched
-            // 'noop' → wallet untouched
-    
-            // ── 7. Persist status change ───────────────────────────────────────
-            recharge.status = newStatus;
-            recharge.live_id = live;
-            recharge.useTransaction(trx);
-            await recharge.save();
-    
-            if (DEBUG) {
-                return response.json({ success: true, key, recharge: recharge.toJSON() });
-            }
-    
-            await trx.commit();
-            await lock.release();
-            return response.redirect().back();
-    
-        } catch (error) {
-            await trx.rollback();
-            await lock.release();
+                disputed = rule.action === 'dispute';
+            });
+            if (notice) return back(notice.message, notice.type);
+            // The status is saved and no lock is held while waiting for the vendor.
+            if (disputed) await this.sendDisputeToVendor(rec);
+            return back();
+        }
+        catch (error) {
             console.log(error.message);
-    
-            if (DEBUG) return response.json({ error: error.message, stack: error.stack });
-            session.flash('notification', { message: error.message, type: 'error' });
-            return response.redirect().back();
+            return back(error.message);
         }
     }
+    // Send a dispute (and a status check) to the vendor and add both replies to the recharge's
+    // log. A vendor error is logged there too; the recharge stays Disputed for the admin.
+    async sendDisputeToVendor(rechargeId) {
+        const recharge = await Recharge.findOrFail(rechargeId);
+        const api = recharge.api_id ? await RechargeApi.find(recharge.api_id) : null;
+        if (!api?.dispute_request_url) return;
+        const log = [];
+        const call = async (type, template) => {
+            const url = template
+                .replace('{TID}', () => recharge.vendor_id ?? '')
+                .replace('{ReID}', () => recharge.id.toString());
+            let reply;
+            try {
+                const res = api.api_method === 'POST'
+                    ? await axios.post(url, undefined, { timeout: 30000 })
+                    : await axios.get(url, { timeout: 30000 });
+                reply = res.data;
+            }
+            catch (error) {
+                reply = { error: error.code ?? error.name, detail: error.message };
+            }
+            log.push({ type, url, response: reply, time: new Date().toISOString() });
+        };
+        await call('dispute', api.dispute_request_url);
+        if (api.status_check_url) await call('status-check', api.status_check_url);
+        await db.transaction(async (trx) => {
+            const fresh = await Recharge.query({ client: trx }).where('id', rechargeId).forUpdate().firstOrFail();
+            fresh.responses = formatLog([...parseLog(fresh.responses), ...log]);
+            await fresh.save();
+        });
+    }
 
-    
     async daybookOperatorWise({ request, response, view }) {
         try {
             const { date } = request.only(['date']);
@@ -549,7 +340,8 @@ export default class AdminReportsController {
                 .where('id', rid)
                 .select(['responses'])
                 .first();
-            return response.json(recharge);
+            // Send the log as real JSON (not JSON inside a string) so the popup shows it indented.
+            return response.json({ responses: parseLog(recharge?.responses) });
         }
         catch (error) {
             return null;

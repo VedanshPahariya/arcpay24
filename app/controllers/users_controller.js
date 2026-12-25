@@ -6,11 +6,11 @@ import Wallet from "#models/wallet";
 import KYC from "#models/kyc";
 import { generatePassword } from "../helper/handlePassword.js";
 import BankMaster from "#models/bank_master";
-import locks from '@adonisjs/lock/services/main';
 import db from "@adonisjs/lucid/services/db";
 import UserApiSwitch from "#models/user_api_switch";
 import WalletTransfer from "#models/wallet_transfer";
 import { sendSingleMsg } from "../helper/handleSMS.js";
+import { round2 } from "../helper/rechargeHelper.js";
 export default class UsersController {
     async getCreateUser({ view }) {
         const slabs = await SlabMaster.all();
@@ -283,88 +283,53 @@ export default class UsersController {
                 });
                 return response.redirect().toRoute('admin.user.list');
             }
-            const lock = locks.createLock(`order.processing.${id}`);
-            await lock.acquire();
-            const wallet = await Wallet.query()
-                .where('id', id)
-                .preload('user', u => u.select('name', 'phone'))
-                .first();
-            if (!wallet) {
-                session.flash('notification', {
-                    message: 'Wallet not found',
-                    type: 'error'
-                });
-                await lock.release();
-                return response.redirect().toRoute('admin.user.list');
-            }
-            const walletBalance = Number(wallet.balance);
-            const walletCapping = Number(wallet.capping);
-            let status = 'Failed';
-            try {
-                if (balAction === 'add') {
-                    wallet.balance = walletBalance + Number(balance);
-                    status = 'Success';
+            // The wallet row stays locked (FOR UPDATE) from reading the balance until it is saved,
+            // so a recharge running at the same moment waits and its debit can't be overwritten.
+            let problem = null;
+            const wallet = await db.transaction(async (trx) => {
+                const row = await Wallet.query({ client: trx }).where('id', id).forUpdate().first();
+                if (!row) {
+                    problem = 'Wallet not found';
+                    return null;
                 }
-                else if (balAction === 'withdraw') {
-                    if (wallet.balance >= Number(balance)) {
-                        wallet.balance = walletBalance - Number(balance);
-                        status = 'Success';
-                    }
-                    else {
-                        session.flash('notification', {
-                            message: 'Withdrawn value cannot be greater than wallet balance',
-                            type: 'error'
-                        });
-                        await lock.release();
-                        return response.redirect().toRoute('admin.user.list');
-                    }
+                const walletBalance = Number(row.balance);
+                const walletCapping = Number(row.capping);
+                if (balAction === 'withdraw' && walletBalance < Number(balance)) {
+                    problem = 'Withdrawn value cannot be greater than wallet balance';
+                    return null;
                 }
-                if (capAction === 'add') {
-                    wallet.capping = walletCapping + Number(capping);
+                if (capAction === 'withdraw' && walletCapping < Number(capping)) {
+                    problem = 'Withdrawn value cannot be greater than wallet capping';
+                    return null;
                 }
-                else if (capAction === 'withdraw') {
-                    if (wallet.capping >= Number(capping)) {
-                        wallet.capping = walletCapping - Number(capping);
-                    }
-                    else {
-                        session.flash('notification', {
-                            message: 'Withdrawn value cannot be greater than wallet capping',
-                            type: 'error'
-                        });
-                        await lock.release();
-                        return response.redirect().toRoute('admin.user.list');
-                    }
-                }
-                await wallet.save();
+                if (balAction === 'add') row.balance = round2(walletBalance + Number(balance));
+                else if (balAction === 'withdraw') row.balance = round2(walletBalance - Number(balance));
+                if (capAction === 'add') row.capping = round2(walletCapping + Number(capping));
+                else if (capAction === 'withdraw') row.capping = round2(walletCapping - Number(capping));
+                await row.save();
                 if (balAction === 'add' || balAction === 'withdraw') {
-                    const walletTransfer = await WalletTransfer.create({
-                        wallet_id: wallet.id,
+                    await WalletTransfer.create({
+                        wallet_id: row.id,
                         amount: balance,
-                        closing_amount: wallet.balance.toString(),
+                        closing_amount: row.balance.toString(),
                         transcation_type: balAction,
-                        transcation_status: status,
+                        transcation_status: 'Success',
                         transcation_initiator: "Direct transfer",
                         utr: utr,
                         remark: remark
-                    });
-                    await walletTransfer.save();
+                    }, { client: trx });
                 }
-                session.flash('notification', {
-                    message: 'Change successfully!!',
-                    type: 'success'
-                });
-            }
-            catch (error) {
-                console.log(error.message);
-                session.flash('notification', {
-                    message: error.message,
-                    type: 'error'
-                });
+                return row;
+            });
+            if (problem) {
+                session.flash('notification', { message: problem, type: 'error' });
                 return response.redirect().toRoute('admin.user.list');
             }
-            finally {
-                await lock.release();
-            }
+            session.flash('notification', {
+                message: 'Change successfully!!',
+                type: 'success'
+            });
+            await wallet.load('user', u => u.select('name', 'phone'));
             const msg = `Dear User ${wallet.user.name}, your current wallet balance is ${wallet.balance}`;
             setImmediate(async () => {
                 await sendSingleMsg(wallet.user.phone, msg);

@@ -128,11 +128,12 @@ async function adminFetch(pathname, form) {
     return res;
 }
 const readCsrf = async (res) => { const m = (await res.text()).match(/name=['"]_csrf['"] value=['"]([^'"]+)/); if (m) adminSession.csrf = m[1]; };
-async function adminLogin() {
+async function adminLogin(phone = '9000000001', password = 'Admin@123', formPage = '/admin/form') {
+    adminSession.cookies = {};
     await readCsrf(await adminFetch('/login'));
-    await adminFetch('/login', { phone: '9000000001', password: 'Admin@123' });
-    const page = await adminFetch('/admin/form');
-    expect(page.status === 200, `admin login failed (HTTP ${page.status})`);
+    await adminFetch('/login', { phone, password });
+    const page = await adminFetch(formPage);
+    expect(page.status === 200, `login failed (HTTP ${page.status})`);
     await readCsrf(page);
 }
 const adminSetStatus = (rec, status, live = '') => adminFetch('/admin/report/edit', { rec, status, live });
@@ -762,6 +763,57 @@ async function main() {
         await setVendorUrl(baseUrl);
         await q('UPDATE user_api_switches SET recharge_api_id = ? WHERE user_id = ?', [switchRow.recharge_api_id, UID]);
         await q('UPDATE operators SET recharge_api = 1 WHERE id = 2 AND recharge_api IS NULL');
+    }
+
+    // ── 10e. Indian time ────────────────────────────────────────────────────
+    group('10e. Dates and reports use Indian time (IST)');
+    await resetRateLimits();
+    const marks = [['2020-02-09 23:30:00', 3], ['2020-02-10 00:30:00', 40], ['2020-02-10 23:30:00', 500], ['2020-02-11 00:30:00', 6000]];
+    const removeMarks = () => q("DELETE FROM recharges WHERE request_id LIKE ?", [`IST-${RUN}-%`]);
+    try {
+        await q("SET time_zone = '+05:30'");
+        await adminLogin();
+        await check('a new recharge is saved with the right time and shown in IST', async () => {
+            const rid = reqId('ist');
+            const start = Date.now() / 1000;
+            await recharge('AT01', 100, 'ist', { reqId: rid });
+            const row = await one("SELECT UNIX_TIMESTAMP(created_at) AS u, DATE_FORMAT(created_at, '%h:%i:%s %p') AS t FROM recharges WHERE request_id = ?", [rid]);
+            expect(Math.abs(Number(row.u) - start) < 10, `saved ${((Number(row.u) - start) / 3600).toFixed(1)} hours wrong`);
+            const page = await (await adminFetch('/admin/live')).text();
+            expect(page.includes(row.t), `live page does not show ${row.t}`);
+            return row.t;
+        });
+        for (const [t, amount] of marks) {
+            await q(`INSERT INTO recharges (user_id, outlet_name, mobile_number, operator_id, operator_name, request_id, response_id, status, amount, debited_amount, response_time, api_id, created_at)
+                     VALUES (?, 'Test', ?, 2, 'Airtel', ?, ?, 'Success', ?, ?, '1 seconds', 1, ?)`, [UID, ACCOUNT, `IST-${RUN}-${amount}`, `IST-${RUN}-${amount}`, amount, amount, t]);
+        }
+        // 10 Feb in IST = ₹40 (00:30) + ₹500 (23:30)
+        for (const name of ['operator-day-book', 'api-day-book', 'date-book']) {
+            await check(`admin ${name}: 10 Feb counts only 10 Feb in IST`, async () => {
+                const page = await (await adminFetch(`/admin/report/${name}?date=2020-02-10`)).text();
+                expect(/\b540(\.00)?\b/.test(page), 'total is not ₹540');
+            });
+        }
+        const onlyThatDay = (page) => [3, 40, 500, 6000].filter(a => page.includes(`IST-${RUN}-${a}`)).join(',');
+        await check('admin recharge report: date filter uses IST days', async () => {
+            const got = onlyThatDay(await (await adminFetch('/admin/report?f=2020-02-10&t=2020-02-10')).text());
+            expect(got === '40,500', `rows shown: ${got}`);
+        });
+        await adminLogin('9000000002', 'Api@123', '/user/api/edit-self');
+        await check('user recharge report: date filter uses IST days', async () => {
+            const got = onlyThatDay(await (await adminFetch('/user/report?f=2020-02-10&t=2020-02-10')).text());
+            expect(got === '40,500', `rows shown: ${got}`);
+        });
+        await check('user day book opens and counts only that IST day', async () => {
+            const res = await adminFetch('/user/report/daybook?date=2020-02-10');
+            expect(res.status === 200, `HTTP ${res.status}`);
+            expect(/\b540(\.00)?\b/.test(await res.text()), 'total is not ₹540');
+        });
+    } catch (e) {
+        fail('group 10e could run', e.message);
+    } finally {
+        await removeMarks();
+        await q('SET time_zone = @@global.time_zone');
     }
 
     // ── 11. Ledger ──────────────────────────────────────────────────────────

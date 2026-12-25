@@ -6,6 +6,7 @@ import RechargeApi from '#models/recharge_api';
 import axios from 'axios';
 import Wallet from '#models/wallet';
 import db from '@adonisjs/lucid/services/db';
+import { dayEnd, dayStart } from '../helper/dateHelper.js';
 import { formatLog, isInProcess, parseLog, round2 } from '../helper/rechargeHelper.js';
 export default class AdminReportsController {
     async rechargeReport({ request, response, view, session }) {
@@ -67,8 +68,8 @@ export default class AdminReportsController {
                     });
                 }
                 else {
-                    const fromStart = new Date(`${start}T00:00:00.000Z`).toISOString();
-                    const toEnd = new Date(`${end}T23:59:59.999Z`).toISOString();
+                    const fromStart = dayStart(start);
+                    const toEnd = dayEnd(end);
                     query.whereBetween('created_at', [fromStart, toEnd]);
                 }
             }
@@ -236,8 +237,8 @@ export default class AdminReportsController {
             const { date } = request.only(['date']);
             let recharge = [];
             if (date) {
-                const fromStart = new Date(`${date}T00:00:00.000Z`).toISOString();
-                const toEnd = new Date(`${date}T23:59:59.999Z`).toISOString();
+                const fromStart = dayStart(date);
+                const toEnd = dayEnd(date);
                 recharge = await db.from('recharges')
                     .select('operator_name', 'status')
                     .count('* as total')
@@ -262,8 +263,8 @@ export default class AdminReportsController {
             const { date } = request.only(['date']);
             let recharge = [];
             if (date) {
-                const fromStart = new Date(`${date}T00:00:00.000Z`).toISOString();
-                const toEnd = new Date(`${date}T23:59:59.999Z`).toISOString();
+                const fromStart = dayStart(date);
+                const toEnd = dayEnd(date);
                 recharge = await db.from('recharges')
                     .join('recharge_apis', 'recharges.api_id', 'recharge_apis.id')
                     .select('recharges.api_id', 'recharge_apis.name as api_name', 'recharges.status')
@@ -288,8 +289,8 @@ export default class AdminReportsController {
             const { date } = request.only(['date']);
             let recharge = [];
             if (date) {
-                const fromStart = new Date(`${date}T00:00:00.000Z`).toISOString();
-                const toEnd = new Date(`${date}T23:59:59.999Z`).toISOString();
+                const fromStart = dayStart(date);
+                const toEnd = dayEnd(date);
                 recharge = await db.from('recharges')
                     .select('status')
                     .count('* as total')
@@ -313,8 +314,8 @@ export default class AdminReportsController {
             const { date } = request.only(['date']);
             let recharge = [];
             if (date) {
-                const fromStart = new Date(`${date}T00:00:00.000Z`).toISOString();
-                const toEnd = new Date(`${date}T23:59:59.999Z`).toISOString();
+                const fromStart = dayStart(date);
+                const toEnd = dayEnd(date);
                 recharge = await db.from('fund_requests')
                     .join('bank_masters', 'fund_requests.bank_id', 'bank_masters.id')
                     .select('fund_requests.status as s', 'bank_masters.bank_name as name')

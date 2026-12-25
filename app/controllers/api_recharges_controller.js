@@ -67,6 +67,18 @@ const amountFitsRule = (amount, rule) => {
 // A too-long value used to make the save fail AFTER the vendor had recharged.
 const fit = (value, max) => (value === null || value === undefined) ? value : String(value).slice(0, max);
 
+// What the vendor's status value means, using this API's success_codes / failed_codes.
+// Codes must match exactly. Anything unknown is Pending (we can't tell what happened).
+const readVendorStatus = (statusKey, api) => {
+    if (inList(statusKey, api.success_codes) || ["Success", "success"].includes(statusKey)) return recharge_status[1];
+    if (inList(statusKey, api.failed_codes) || ["Failed", "failed", "fail", "Fail"].includes(statusKey)) return recharge_status[2];
+    return recharge_status[0];
+};
+
+// HTTP errors that mean "the vendor refused this request" (400, 401, 403, 422 …).
+// Not 408 (timeout) and not 5xx (vendor or gateway broke): there the recharge may have gone through.
+const isRefusal = (httpStatus) => httpStatus >= 400 && httpStatus < 500 && httpStatus !== 408;
+
 export default class ApiRechargesController {
     async apiBalanceCheck({ request, response }) {
         try {
@@ -252,6 +264,7 @@ export default class ApiRechargesController {
         // [FIX #2] true once the request has been sent to the vendor. After that point we
         // can no longer be sure the vendor did NOT process the recharge.
         let requestSent = false;
+        let api = null;
         // [FIX #11] Build the log entry as a real object; the caller stores it with JSON.stringify.
         const buildLog = async () => ({
             url: finalUri,
@@ -261,27 +274,27 @@ export default class ApiRechargesController {
             msg,
         });
         try {
-            const api = await RechargeApi.query()
+            api = await RechargeApi.query()
                 .where('id', apiId)
                 .select([
                     'id', 'name', 'api_method', 'recharge_request_url', 'status_key', 'liveid_key',
                     'response_id_key', 'message_key', 'success_codes', 'failed_codes'
                 ])
                 .first();
-            msg = "API not found";
+            msg = "Recharge service not found.";
             if (api && opCode !== undefined) {
                 const apiOperaorCode = await RechargeApiOperator.query()
                     .where('recharge_api', api.id)
                     .andWhere('operator_id', opCode)
                     .first();
-                msg = "Operator code is wrong or not found";
+                msg = "Recharge service not set for this operator.";
                 if (apiOperaorCode) {
                     // [FIX #5] The 'choices' check used to sit inside the 'range' branch and could
                     // never run, so 'choices' vendors always rejected the amount.
                     // [FIX #6] Range limits are now included (>= / <=) instead of (> / <).
                     // [FIX #7] Choices are compared as exact values, not substrings.
                     const fit = amountFitsRule(amount, apiOperaorCode);
-                    msg = "Amount can not be accepted by choosen API";
+                    msg = "This amount is not allowed for this operator.";
                     if (fit === true) {
                         // Client values are URL-encoded so they can never add or change a
                         // parameter of the vendor URL (e.g. "98...&amount=999").
@@ -316,23 +329,17 @@ export default class ApiRechargesController {
                         }
                         liveId = res[api.liveid_key] ?? null;
                         vendorId = res[api.response_id_key] ?? null;
-                        const statusKey = res[api.status_key];
-                        // [FIX #7] Exact match against success_codes / failed_codes (was substring match).
-                        if (inList(statusKey, api.success_codes) || statusKey === "Success" || statusKey === "success") {
-                            status = recharge_status[1];
-                        }
-                        else if (inList(statusKey, api.failed_codes) || statusKey === "Failed" || statusKey === "failed" || statusKey === "fail" || statusKey === "Fail") {
-                            status = recharge_status[2];
-                        }
-                        else {
-                            status = recharge_status[0];
-                        }
-                        msg = "Recharge request submitted successfully.";
+                        status = readVendorStatus(res[api.status_key], api);
+                        // Shown to the client. The vendor's own reason stays in the log only.
+                        msg = status === recharge_status[2]
+                            ? "Recharge failed."
+                            : "Recharge request submitted successfully.";
                         return {
                             liveId,
                             vendorId,
                             status,
                             msg,
+                            sent: true,
                             jsonRes: await buildLog(),
                         };
                     }
@@ -360,6 +367,21 @@ export default class ApiRechargesController {
                     rawData = error.response.data ?? null;
                     httpStatus = error.response.status;
                 }
+                // The vendor refused the request (HTTP 4xx) AND its reply clearly says Failed, e.g.
+                // 403 {"status":"FAILED","error_code":"IP_NOT_ALLOWED"} → Failed, so it is refunded.
+                // Everything else stays Pending: timeouts, 5xx, unclear replies, and even "Success".
+                if (isRefusal(httpStatus) && rawData && typeof rawData === 'object'
+                    && readVendorStatus(rawData[api.status_key], api) === recharge_status[2]) {
+                    msg = "Recharge failed.";
+                    return {
+                        liveId: rawData[api.liveid_key] ?? null,
+                        vendorId: rawData[api.response_id_key] ?? null,
+                        status: recharge_status[2],
+                        msg,
+                        sent: true,
+                        jsonRes: await buildLog(),
+                    };
+                }
                 // No reply at all → log the reason instead of a bare null.
                 if (rawData === null) {
                     rawData = { error: error.code ?? error.name, detail: error.message };
@@ -372,6 +394,9 @@ export default class ApiRechargesController {
                     jsonRes: await buildLog(),
                 };
             }
+            // Broke before the vendor was called (e.g. database error or a wrong API setting).
+            msg = "Recharge failed.";
+            rawData = { error: error.code ?? error.name, detail: error.message };
             return {
                 liveId,
                 vendorId,
@@ -381,1321 +406,6 @@ export default class ApiRechargesController {
             };
         }
     }
-
-    // !! dummy --
-
-    // async callRechargeApis(apiId, account, amount, opCode, tid) {
-    //     const t1 = performance.now();
-    //     let liveId   = null;
-    //     let vendorId = null;
-    //     let status;
-    //     let finalUri;
-    //     let msg = '';
-    //     let rawData;
-
-    //     try {
-    //         const api = await RechargeApi.query()
-    //             .where('id', apiId)
-    //             .select([
-    //                 'id', 'name', 'api_method', 'recharge_request_url', 'status_key', 'liveid_key',
-    //                 'response_id_key', 'message_key', 'success_codes', 'failed_codes'
-    //             ])
-    //             .first();
-
-    //         if (!api) {
-    //             msg = "API not found";
-    //             throw new Error(msg);
-    //         }
-
-    //         if (opCode === undefined) {
-    //             msg = "Operator code is missing";
-    //             throw new Error(msg);
-    //         }
-
-    //         const apiOperatorCode = await RechargeApiOperator.query()
-    //             .where('recharge_api', api.id)
-    //             .andWhere('operator_id', opCode)
-    //             .first();
-
-    //         if (!apiOperatorCode) {
-    //             msg = "Operator code is wrong or not found";
-    //             throw new Error(msg);
-    //         }
-
-    //         // ── Amount validation ──────────────────────────────────────────────
-    //         const rules = apiOperatorCode.transcation_rules;
-    //         let fit = false;
-
-    //         if (rules === transcation_rule_choices[0]) {
-    //             if (amount > apiOperatorCode.min_range && amount < apiOperatorCode.max_range) {
-    //                 fit = true;
-    //             }
-    //         } else {
-    //             if (apiOperatorCode.amount_accepted.includes(amount.toString())) {
-    //                 fit = true;
-    //             }
-    //         }
-
-    //         if (!fit) {
-    //             msg = "Amount cannot be accepted by chosen API";
-    //             throw new Error(msg);
-    //         }
-
-    //         // ── Build the URI that WOULD have been called ──────────────────────
-    //         finalUri = api.recharge_request_url
-    //             .replace('{MOBILE}',   account.toString())
-    //             .replace('{AMOUNT}',   amount.toString())
-    //             .replace('{OPERATOR}', apiOperatorCode.operator_code)
-    //             .replace('{TID}',      tid);
-
-    //         // ── Simulate network delay ─────────────────────────────────────────
-    //         await new Promise(resolve => setTimeout(resolve, 3000));
-
-    //         // ── Dummy response ─────────────────────────────────────────────────
-    //         const dummyResponse = {
-    //             status:     "Success",
-    //             liveId:     `LIVE-${Date.now()}`,
-    //             responseId: `RES-${tid}-${apiId}`,
-    //             message:    "Recharge successful (simulated)",
-    //             operator:   opCode,
-    //             account:    account,
-    //             amount:     amount,
-    //         };
-
-    //         rawData  = JSON.stringify(dummyResponse);
-    //         liveId   = dummyResponse.liveId;
-    //         vendorId = dummyResponse.responseId;
-    //         status   = recharge_status[1]; // Success
-    //         msg      = "Request submitted.";
-
-    //         const t2 = performance.now();
-    //         const t  = await handleTimeTakenInSec(t1, t2);
-
-    //         return {
-    //             liveId,
-    //             vendorId,
-    //             status,
-    //             msg,
-    //             jsonRes: JSON.stringify({ url: finalUri, response: dummyResponse, time: t, msg }),
-    //         };
-
-    //     } catch (error) {
-    //         if (!msg) msg = error.message ?? 'Unknown error';
-
-    //         const t2 = performance.now();
-    //         const t  = await handleTimeTakenInSec(t1, t2);
-
-    //         return {
-    //             liveId,
-    //             vendorId,
-    //             status:  recharge_status[2],
-    //             msg,
-    //             jsonRes: JSON.stringify({ url: finalUri, response: rawData ?? null, time: t, msg }),
-    //         };
-    //     }
-    // }
-
-    // async handleRecharge({ request, response }) {
-    //     const { id } = request.body();
-    //     const { accountNumber: account, amount, operator: op, reqId: tid } = request.only(['accountNumber', 'amount', 'operator', 'reqId']);
-    //     if (!account || account.length !== 10 || !amount || !op || !tid || tid.length < 1) {
-    //         return response.status(403).json({
-    //             account,
-    //             amount,
-    //             op,
-    //             tid,
-    //             msg: "Insufficient data provided",
-    //             status: "Failed"
-    //         });
-    //     }
-
-    //     // ========================================================================
-    //     // FINE-GRAINED LOCKING STRATEGY:
-    //     // Lock key is now user-specific (user.wallet.${userId}) to prevent
-    //     // concurrent wallet operations for the same user across multiple requests.
-    //     // Lock will be acquired/released multiple times during execution:
-    //     //   1. First acquisition: Initial wallet read + balance check + debit
-    //     //   2. Lock RELEASED during external API calls (expensive operations)
-    //     //   3. Re-acquired for final wallet adjustments based on API result
-    //     // ========================================================================
-    //     const lockKey = `user.wallet.${id}`; // ← CHANGED: Lock per user, not per request
-    //     const lock = locks.createLock(lockKey);
-    //     const t1 = performance.now();
-
-    //     let trxCommitted = false;
-    //     const trx = await db.transaction();
-
-    //     try {
-    //         // ====================================================================
-    //         // CRITICAL SECTION 1: ACQUIRE LOCK FOR INITIAL WALLET OPERATIONS
-    //         // Purpose: Protect wallet read + balance validation + initial debit
-    //         // This ensures atomic read-check-write for the wallet balance
-    //         // ====================================================================
-    //         await lock.acquire();
-    //         let lockHeld = true; // Track lock state for proper cleanup
-
-    //         const user = await User.query()
-    //             .where('id', id)
-    //             .select(['id', 'outlet', 'role', 'ip', 'slab_id', 'is_Active'])
-    //             .preload('wallet', walletQuery => walletQuery.select(['id', 'balance', 'capping']))
-    //             .preload('user_api_switch')
-    //             .first();
-    //         if (!user || !user.is_Active) {
-    //             await lock.release();
-    //             lockHeld = false;
-    //             await trx.rollback();
-    //             trxCommitted = true;
-    //             return response.status(401).json({
-    //                 response: recharge_status[2],
-    //                 error: "Seems you are not active!!"
-    //             });
-    //         }
-    //         const slabInfo = await CommissionSlab.query()
-    //             .where('slab_master_id', user.slab_id)
-    //             .andWhere('operator_code', op)
-    //             .select(['id', 'commission', 'surcharge', 'operator_id'])
-    //             .preload('operator', opQuery => opQuery.select('*'))
-    //             .first();
-    //         if (!slabInfo || !slabInfo.operator.id) {
-    //             await trx.rollback();
-    //             trxCommitted = true;
-    //             await lock.release();
-    //             lockHeld = false;
-    //             return response.status(401).json({
-    //                 response: recharge_status[2],
-    //                 error: "Wrong operator info."
-    //             });
-    //         }
-    //         let commission = 0;
-    //         let currentStatus = 'Pending';
-    //         let message = '';
-    //         let amountToDebit = 0;
-    //         let closingBal = user.wallet.balance;
-    //         let liveId = null;
-    //         let openingBal = user.wallet.balance;
-    //         let opId;
-    //         let amountDebited = false;
-    //         const responseId = await generateUniqueResId();
-    //         const apiRequestNumber = 0;
-    //         const t2 = performance.now();
-    //         const t = await handleTimeTakenInSec(t1, t2);
-    //         const recharge = await Recharge.create({
-    //             user_id: user.id,
-    //             outlet_name: user.outlet,
-    //             mobile_number: account,
-    //             operator_id: slabInfo.operator.id,
-    //             operator_name: slabInfo.operator.operator_name,
-    //             request_id: tid,
-    //             live_id: liveId,
-    //             response_id: responseId,
-    //             status: currentStatus !== 'Failed' ? recharge_status[0] : recharge_status[2],
-    //             opening_bal: user.wallet.balance,
-    //             debited_amount: amountToDebit.toString(),
-    //             amount: amount,
-    //             commission: commission.toString(),
-    //             closing_bal: closingBal.toString(),
-    //             request_mode: 'api',
-    //             response_time: t,
-    //             message: message,
-    //             api_request_number: apiRequestNumber,
-    //         });
-    //         recharge.useTransaction(trx);
-    //         await recharge.save();
-    //         commission = slabInfo.commission - slabInfo.surcharge;
-    //         const transRule = slabInfo.operator.transcation_rules;
-    //         if (slabInfo.operator.operator_down) {
-    //             currentStatus = "Failed";
-    //             message = "Sorry, operator down";
-    //             recharge.status = "Failed";
-    //             recharge.message = "Sorry, operator down";
-    //         }
-    //         if (currentStatus !== "Failed") {
-    //             if (transRule === transcation_rule_choices[0]) {
-    //                 if (amount < slabInfo.operator.min_range || amount > slabInfo.operator.max_range) {
-    //                     currentStatus = "Failed";
-    //                     message = "Unacceptable amount.";
-    //                 }
-    //             }
-    //             else if (!slabInfo.operator.amount_accepted.includes(amount)) {
-    //                 currentStatus = "Failed";
-    //                 message = "Unacceptable amount.";
-    //             }
-    //             else {
-    //                 currentStatus = "Failed";
-    //                 message = "Unacceptable amount.";
-    //             }
-    //         }
-
-    //         // ====================================================================
-    //         // WALLET DEBIT OPERATION (within lock)
-    //         // This is the critical write operation that modifies wallet balance.
-    //         // Lock ensures no other concurrent operation can read stale balance
-    //         // or perform conflicting updates.
-    //         // ====================================================================
-    //         if (currentStatus !== "Failed") {
-    //             amountToDebit = amount - (amount * Number(commission)) / 100;
-    //             const restAmount = Number(openingBal) - amountToDebit;
-    //             if (restAmount < user.wallet.capping) {
-    //                 currentStatus = "Failed";
-    //                 message = "You have less amount. Please recharge your walllet";
-    //             }
-    //             else {
-    //                 closingBal -= amountToDebit;
-    //                 user.wallet.balance = closingBal;
-    //                 user.wallet.useTransaction(trx);
-    //                 await user.wallet.save();
-    //                 amountDebited = true;
-    //                 recharge.commission = commission.toString();
-    //                 message = 'Recharge request accepted';
-    //             }
-    //         }
-
-    //         // ====================================================================
-    //         // END OF CRITICAL SECTION 1: RELEASE LOCK
-    //         // At this point, wallet has been debited (if successful).
-    //         // We release the lock before making external API calls to improve
-    //         // concurrency. The wallet state is captured in local variables
-    //         // (openingBal, closingBal, amountDebited) for later use.
-    //         // ====================================================================
-    //         await lock.release();
-    //         lockHeld = false;
-    //         const sendResponse = async () => {
-    //             return response.status(201).json({
-    //                 status: recharge.status,
-    //                 message: recharge.message,
-    //                 bal: recharge.closing_bal,
-    //                 account: recharge.mobile_number,
-    //                 amount: amount,
-    //                 liveId: recharge.live_id,
-    //                 responseId: recharge.response_id
-    //             });
-    //         };
-
-    //         // ====================================================================
-    //         // RESPONSE HANDLERS WITH FINE-GRAINED LOCKING
-    //         // Each handler re-acquires the lock ONLY if it needs to modify wallet.
-    //         // This ensures wallet operations remain atomic while allowing
-    //         // concurrent processing of other user operations during API calls.
-    //         // ====================================================================
-
-    //         const sendSuccessResponse = async () => {
-    //             const t2 = performance.now();
-    //             const t = await handleTimeTakenInSec(t1, t2);
-
-    //             // ================================================================
-    //             // CRITICAL SECTION 2A: RE-ACQUIRE LOCK FOR CONDITIONAL DEBIT
-    //             // If amount wasn't debited earlier (edge case), debit now.
-    //             // Lock prevents race condition where another request could
-    //             // read stale balance between our check and write.
-    //             // ================================================================
-    //             if (amountDebited === false) {
-    //                 await lock.acquire();
-    //                 lockHeld = true;
-
-    //                 closingBal -= amountToDebit;
-    //                 user.wallet.balance = closingBal;
-    //                 user.wallet.useTransaction(trx);
-    //                 await user.wallet.save();
-
-    //                 await lock.release();
-    //                 lockHeld = false;
-    //             }
-
-    //             recharge.commission = commission.toString();
-    //             recharge.closing_bal = closingBal.toString();
-    //             recharge.debited_amount = amountToDebit.toString();
-    //             recharge.response_time = t;
-    //             recharge.useTransaction(trx);
-    //             await recharge.save();
-    //             await trx.commit();
-    //             trxCommitted = true;
-    //             return await sendResponse();
-    //         };
-
-    //         const sendPendingResponse = async () => {
-    //             const t2 = performance.now();
-    //             const t = await handleTimeTakenInSec(t1, t2);
-
-    //             // ================================================================
-    //             // CRITICAL SECTION 2B: RE-ACQUIRE LOCK FOR CONDITIONAL DEBIT
-    //             // Same logic as sendSuccessResponse - debit if not done earlier.
-    //             // ================================================================
-    //             if (amountDebited === false) {
-    //                 await lock.acquire();
-    //                 lockHeld = true;
-
-    //                 closingBal -= amountToDebit;
-    //                 user.wallet.balance = closingBal;
-    //                 user.wallet.useTransaction(trx);
-    //                 await user.wallet.save();
-
-    //                 await lock.release();
-    //                 lockHeld = false;
-    //             }
-
-    //             recharge.commission = commission.toString();
-    //             recharge.closing_bal = closingBal.toString();
-    //             recharge.debited_amount = amountToDebit.toString();
-    //             recharge.response_time = t;
-    //             recharge.useTransaction(trx);
-    //             await recharge.save();
-    //             await trx.commit();
-    //             trxCommitted = true;
-    //             return await sendResponse();
-    //         };
-
-    //         const sendFailedResponse = async () => {
-    //             // ================================================================
-    //             // CRITICAL SECTION 2C: RE-ACQUIRE LOCK FOR WALLET REFUND
-    //             // If we previously debited funds but the operation failed,
-    //             // we must refund atomically. 
-    //             // 
-    //             // IMPORTANT: We ADD back the debited amount rather than restoring
-    //             // to openingBal to avoid race conditions. Between our initial debit
-    //             // and this refund, another request might have modified the balance.
-    //             // Adding back preserves those concurrent changes.
-    //             // ================================================================
-    //             if (amountDebited === true) {
-    //                 await lock.acquire();
-    //                 lockHeld = true;
-
-    //                 // Refund by adding back the debited amount (safer than restoring to openingBal)
-    //                 user.wallet.balance += amountToDebit;
-    //                 user.wallet.useTransaction(trx);
-    //                 await user.wallet.save();
-
-    //                 await lock.release();
-    //                 lockHeld = false;
-    //             }
-
-    //             const t2 = performance.now();
-    //             const t = await handleTimeTakenInSec(t1, t2);
-    //             recharge.response_time = t;
-    //             recharge.useTransaction(trx);
-    //             await recharge.save();
-    //             await trx.commit();
-    //             trxCommitted = true;
-    //             return await sendResponse();
-    //         };
-
-    //         const ifAPInotFound = async () => {
-    //             recharge.status = "Failed";
-    //             recharge.message = "Something went wrong";
-
-    //             // ================================================================
-    //             // CRITICAL SECTION 2D: RE-ACQUIRE LOCK FOR WALLET REFUND
-    //             // Similar to sendFailedResponse - refund if we debited earlier.
-    //             // ADD back the amount rather than restoring to avoid race conditions.
-    //             // ================================================================
-    //             if (amountDebited === true) {
-    //                 await lock.acquire();
-    //                 lockHeld = true;
-
-    //                 // Refund by adding back the debited amount (safer than restoring to openingBal)
-    //                 user.wallet.balance += amountToDebit;
-    //                 user.wallet.useTransaction(trx);
-    //                 await user.wallet.save();
-
-    //                 await lock.release();
-    //                 lockHeld = false;
-    //             }
-
-    //             const t2 = performance.now();
-    //             const t = await handleTimeTakenInSec(t1, t2);
-    //             recharge.response_time = t;
-    //             recharge.useTransaction(trx);
-    //             await recharge.save();
-    //             await trx.commit();
-    //             trxCommitted = true;
-    //             return await sendResponse();
-    //         };
-    //         if (currentStatus === "Failed") {
-    //             recharge.status = "Failed";
-    //             recharge.message = message;
-    //             return await sendFailedResponse();
-    //         }
-
-    //         // ========================================================================
-    //         // NON-CRITICAL SECTION: VALIDATION & API CALLS (LOCK NOT HELD)
-    //         // The following operations happen WITHOUT holding the wallet lock:
-    //         //   - Transaction rule validation
-    //         //   - External recharge API calls (potentially slow, 1-10+ seconds)
-    //         //   - Recharge record updates
-    //         // 
-    //         // WHY IT'S SAFE:
-    //         //   - Wallet has already been debited (if funds were sufficient)
-    //         //   - All wallet state is captured in local variables
-    //         //   - Other user operations can proceed concurrently
-    //         //   - If needed, lock will be re-acquired for final wallet adjustment
-    //         // ========================================================================
-
-    //         const apiSwitchTranscationChoices = user.user_api_switch.transcation_rules;
-    //         if (apiSwitchTranscationChoices === transcation_rule_choices[0]) {
-    //             if (amount < user.user_api_switch.min_range || amount > user.user_api_switch.max_range) {
-    //                 currentStatus = "Failed";
-    //                 message = "Unacceptable amount.";
-    //             }
-    //         }
-    //         else {
-    //             if (!user.user_api_switch.amount_accepted.includes(amount)) {
-    //                 currentStatus = "Failed";
-    //                 message = "Unacceptable amount.";
-    //             }
-    //         }
-    //         if (currentStatus === "Failed") {
-    //             recharge.status = "Failed";
-    //             recharge.message = message;
-    //             recharge.useTransaction(trx);
-    //             await recharge.save();
-    //             return await sendFailedResponse();
-    //         }
-    //         opId = slabInfo.operator.id.toString();
-    //         const jsonRes = [];
-    //         const userSwitch = user.user_api_switch.user_api_switch_choices;
-    //         let nextCallable = false;
-
-    //         // External API calls happen here - lock is NOT held during these operations
-    //         const handleRechargeHere = async (api) => {
-    //             nextCallable = false;
-    //             const res = await this.callRechargeApis(api, account, amount, opId, recharge.id.toString());
-    //             jsonRes.push(res.jsonRes);
-    //             recharge.vendor_id = res.vendorId;
-    //             recharge.live_id = res.liveId;
-    //             recharge.status = res.status;
-    //             recharge.api_request_number += 1;
-    //             recharge.responses = jsonRes.toString();
-    //             recharge.message = res.msg;
-    //             recharge.api_id = api;
-    //             recharge.useTransaction(trx);
-    //             await recharge.save();
-    //             if (res.status === "Failed" || "failed") {
-    //                 nextCallable = true;
-    //             }
-    //         };
-    //         if (userSwitch === user_api_switch_choices[1]) {
-    //             recharge.status = "Failed";
-    //             recharge.message = "Seems, you are blocked.";
-    //             return await sendFailedResponse();
-    //         }
-    //         else if (userSwitch === user_api_switch_choices[2]) {
-    //             const apiId = user.user_api_switch.recharge_api_id;
-    //             if (apiId) {
-    //                 await handleRechargeHere(apiId);
-    //             }
-    //             else {
-    //                 return await ifAPInotFound();
-    //             }
-    //         }
-    //         else if (userSwitch === user_api_switch_choices[3]) {
-    //             const apiId = slabInfo.operator.recharge_api;
-    //             if (apiId) {
-    //                 await handleRechargeHere(apiId);
-    //             }
-    //             else {
-    //                 return await ifAPInotFound();
-    //             }
-    //         }
-    //         else if (userSwitch === user_api_switch_choices[4]) {
-    //             const APIs = await UserApiSwitchGroup.query()
-    //                 .where('user_api_switch_id', user.user_api_switch.id)
-    //                 .andWhere('operator_id', slabInfo.operator.id)
-    //                 .andWhere('operator_blocked', false)
-    //                 .select(['id', 'recharge_api_id'])
-    //                 .orderBy('priority_number', 'desc');
-    //             if (APIs.length > 0) {
-    //                 const l = APIs.length;
-    //                 for (let i = 0; i < l; i++) {
-    //                     await handleRechargeHere(APIs[i].recharge_api_id);
-    //                     if (recharge.status !== "Failed")
-    //                         break;
-    //                 }
-    //             }
-    //             else {
-    //                 return await ifAPInotFound();
-    //             }
-    //         }
-    //         else if (userSwitch === user_api_switch_choices[0]) {
-    //             const APIs = await RechargeApi.query().select(['id']);
-    //             if (APIs.length > 0) {
-    //                 const l = APIs.length;
-    //                 for (let i = 0; i < l; i++) {
-    //                     await handleRechargeHere(APIs[i].id);
-    //                     if (nextCallable === false)
-    //                         break;
-    //                 }
-    //             }
-    //             else {
-    //                 return await ifAPInotFound();
-    //             }
-    //         }
-    //         if (recharge.status === recharge_status[2]) {
-    //             return await sendFailedResponse();
-    //         }
-    //         else if (recharge.status === recharge_status[0]) {
-    //             return await sendPendingResponse();
-    //         }
-    //         else {
-    //             return await sendSuccessResponse();
-    //         }
-    //     }
-    //     catch (error) {
-    //         console.error(error.message);
-
-    //         // Rollback transaction if not already committed
-    //         if (trxCommitted === false) {
-    //             await trx.rollback();
-    //             trxCommitted = true;
-    //         }
-
-    //         // ====================================================================
-    //         // ERROR HANDLER: SAFE LOCK RELEASE
-    //         // Only release lock if it's currently held. The lockHeld flag tracks
-    //         // whether the lock is currently acquired, preventing double-release
-    //         // errors and ensuring proper cleanup in all error scenarios.
-    //         // ====================================================================
-    //         if (lockHeld) {
-    //             await lock.release();
-    //             lockHeld = false;
-    //         }
-
-    //         return response.status(201).json({
-    //             status: "Failed",
-    //             message: "Something went wrong",
-    //             account: account,
-    //             amount: amount,
-    //             liveId: null,
-    //             responseId: null
-    //         });
-    //     }
-    // }
-
-    //-- very new
-    // async callRechargeApis(apiId, account, amount, opCode, tid) {
-    //     const t1 = performance.now();
-    //     let liveId = null;
-    //     let vendorId = null;
-    //     let status;
-    //     let finalUri;
-    //     let res;
-    //     let msg = '';
-    //     let rawData;
-
-    //     try {
-    //         const api = await RechargeApi.query()
-    //             .where('id', apiId)
-    //             .select([
-    //                 'id', 'name', 'api_method', 'recharge_request_url', 'status_key',
-    //                 'liveid_key', 'response_id_key', 'message_key', 'success_codes', 'failed_codes'
-    //             ])
-    //             .first();
-
-    //         if (!api) {
-    //             msg = "API not found";
-    //             throw new Error(msg);
-    //         }
-
-    //         if (opCode === undefined) {
-    //             msg = "Operator code is missing";
-    //             throw new Error(msg);
-    //         }
-
-    //         const apiOperatorCode = await RechargeApiOperator.query()
-    //             .where('recharge_api', api.id)
-    //             .andWhere('operator_id', opCode)
-    //             .first();
-
-    //         if (!apiOperatorCode) {
-    //             msg = "Operator code is wrong or not found";
-    //             throw new Error(msg);
-    //         }
-
-    //         // ── Amount validation ──────────────────────────────────────────────────
-    //         const rules = apiOperatorCode.transcation_rules;
-    //         let fit = false;
-
-    //         if (rules === transcation_rule_choices[0]) {
-    //             // Range-based rule
-    //             if (amount > apiOperatorCode.min_range && amount < apiOperatorCode.max_range) {
-    //                 fit = true;
-    //             }
-    //         } else {
-    //             // Fixed-amount rule
-    //             const amountStr = amount.toString();
-    //             if (apiOperatorCode.amount_accepted.includes(amountStr)) {
-    //                 fit = true;
-    //             }
-    //         }
-
-    //         if (!fit) {
-    //             msg = "Amount cannot be accepted by chosen API";
-    //             throw new Error(msg);
-    //         }
-
-    //         // ── Build & fire the recharge URL ──────────────────────────────────────
-    //         finalUri = api.recharge_request_url
-    //             .replace('{MOBILE}',   account.toString())
-    //             .replace('{AMOUNT}',   amount.toString())
-    //             .replace('{OPERATOR}', apiOperatorCode.operator_code)
-    //             .replace('{TID}',      tid);
-
-    //         const data = api.api_method === 'POST'
-    //             ? await axios.post(finalUri)
-    //             : await axios.get(finalUri);
-
-    //         rawData = JSON.stringify(data.data);
-    //         res     = typeof data.data === 'string' ? JSON.parse(data.data) : data.data;
-
-    //         liveId   = res[api.liveid_key];
-    //         vendorId = res[api.response_id_key];
-
-    //         const statusKey        = res[api.status_key];
-    //         const successCodes     = api.success_codes ?? [];
-    //         const failedCodes      = api.failed_codes  ?? [];
-    //         const successKeywords  = ['success', 'Success'];
-    //         const failedKeywords   = ['failed', 'Failed', 'fail', 'Fail'];
-
-    //         if (successCodes.includes(statusKey) || successKeywords.includes(statusKey)) {
-    //             status = recharge_status[1];
-    //         } else if (failedCodes.includes(statusKey) || failedKeywords.includes(statusKey)) {
-    //             status = recharge_status[2];
-    //         } else {
-    //             status = recharge_status[0]; // Pending
-    //         }
-
-    //         msg = "Recharge request submitted successfully.";
-
-    //     } catch (err) {
-    //         // Keep whatever msg was set before the throw; fall through to build jsonRes
-    //         if (!msg) msg = err.message ?? 'Unknown error';
-    //         status   = status   ?? recharge_status[2];
-    //         liveId   = liveId   ?? null;
-    //         vendorId = vendorId ?? null;
-    //     }
-
-    //     const t2 = performance.now();
-    //     const t  = await handleTimeTakenInSec(t1, t2);
-
-    //     // Build a proper JSON string (was using unquoted keys before)
-    //     const jsonRes = JSON.stringify({ url: finalUri, response: rawData, time: t, msg });
-
-    //     return { liveId, vendorId, status, msg, jsonRes };
-    // }
-
-    // ─────────────────────────────────────────────────────────────────────────────
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // @app-lock-v1 (commented 2026-03-24) — Old handleRecharge with @adonisjs/lock
-    // Replaced by @row-lock-v2 below using SELECT ... FOR UPDATE
-    // ═══════════════════════════════════════════════════════════════════════
-
-    // //-- very new
-    // async handleRecharge({ request, response }) {
-    //
-    //     // ── 1. Parse query-string params (GET request)
-    //     // const qs      = request.qs();
-    //     // const id      = qs.uid;
-    //     // const account = qs.accountNumber;
-    //     // const amount  = Number(qs.amount);
-    //     // const op      = qs.operator;
-    //     // const tid     = qs.tid;
-    //
-    //         const { id } = request.body();
-    //     const { accountNumber: account, amount, operator: op, reqId: tid } = request.only(['accountNumber', 'amount', 'operator', 'reqId']);
-    //
-    //     if (!id || !account || account.length !== 10 || !amount || !op || !tid || tid.length < 1) {
-    //         return response.status(403).json({
-    //             account, amount, op, tid,
-    //             msg: "Insufficient data provided - 1",
-    //             status: "Failed"
-    //         });
-    //     }
-    //
-    //     const lockKey = `user.wallet.${id}`;
-    //     const lock    = locks.createLock(lockKey);
-    //     const t1      = performance.now();
-    //     let trxCommitted = false;
-    //     let lockHeld     = false;
-    //     const trx        = await db.transaction();
-    //
-    //     try {
-    //         await lock.acquire();
-    //         lockHeld = true;
-    //         const user = await User.query()
-    //             .where('id', id)
-    //             .select(['id', 'outlet', 'role', 'ip', 'slab_id', 'is_Active'])
-    //             .preload('wallet', wq => wq.select(['id', 'balance', 'capping']))
-    //             .preload('user_api_switch')
-    //             .first();
-    //         if (!user || !user.is_Active) {
-    //             await lock.release(); lockHeld = false;
-    //             await trx.rollback(); trxCommitted = true;
-    //             return response.status(401).json({ response: recharge_status[2], error: "Seems you are not active!!" });
-    //         }
-    //         const slabInfo = await CommissionSlab.query()
-    //             .where('slab_master_id', user.slab_id).andWhere('operator_code', op)
-    //             .select(['id', 'commission', 'surcharge', 'operator_id'])
-    //             .preload('operator', oq => oq.select('*')).first();
-    //         if (!slabInfo?.operator?.id) {
-    //             await lock.release(); lockHeld = false;
-    //             await trx.rollback(); trxCommitted = true;
-    //             return response.status(401).json({ response: recharge_status[2], error: "Wrong operator info." });
-    //         }
-    //         let commission = slabInfo.commission - slabInfo.surcharge;
-    //         let currentStatus = 'Pending'; let message = ''; let amountToDebit = 0;
-    //         let openingBal = Number(user.wallet.balance); let closingBal = openingBal;
-    //         let liveId = null; let opId; let amountDebited = false;
-    //         const responseId = await generateUniqueResId();
-    //         const t2 = performance.now(); const t = await handleTimeTakenInSec(t1, t2);
-    //         const recharge = await Recharge.create({
-    //             user_id: user.id, outlet_name: user.outlet, mobile_number: account,
-    //             operator_id: slabInfo.operator.id, operator_name: slabInfo.operator.operator_name,
-    //             request_id: tid, live_id: liveId, response_id: responseId,
-    //             status: recharge_status[0], opening_bal: openingBal.toString(),
-    //             debited_amount: '0', amount, commission: commission.toString(),
-    //             closing_bal: closingBal.toString(), request_mode: 'api',
-    //             response_time: t, message, api_request_number: 0 });
-    //         recharge.useTransaction(trx); await recharge.save();
-    //         if (slabInfo.operator.operator_down) {
-    //             currentStatus = "Failed"; message = "Sorry, operator down";
-    //             recharge.status = "Failed"; recharge.message = message;
-    //         }
-    //         if (currentStatus !== "Failed") {
-    //             const transRule = slabInfo.operator.transcation_rules;
-    //             if (transRule === transcation_rule_choices[0]) {
-    //                 if (amount < slabInfo.operator.min_range || amount > slabInfo.operator.max_range) {
-    //                     currentStatus = "Failed"; message = "Unacceptable amount.";
-    //                 }
-    //             } else {
-    //                 if (!slabInfo.operator.amount_accepted.includes(amount.toString())) {
-    //                     currentStatus = "Failed"; message = "Unacceptable amount.";
-    //                 }
-    //             }
-    //         }
-    //         if (currentStatus !== "Failed") {
-    //             amountToDebit = amount - (amount * Number(commission)) / 100;
-    //             const restAmount = openingBal - amountToDebit;
-    //             if (restAmount < Number(user.wallet.capping)) {
-    //                 currentStatus = "Failed"; message = "Insufficient balance. Please recharge your wallet.";
-    //             } else {
-    //                 closingBal -= amountToDebit; user.wallet.balance = closingBal;
-    //                 user.wallet.useTransaction(trx); await user.wallet.save();
-    //                 amountDebited = true; recharge.commission = commission.toString();
-    //                 message = 'Recharge request accepted';
-    //             }
-    //         }
-    //         await lock.release(); lockHeld = false;
-    //         const buildResponse = () => ({ status: recharge.status, message: recharge.message,
-    //             bal: recharge.closing_bal, account: recharge.mobile_number, amount,
-    //             liveId: recharge.live_id, responseId: recharge.response_id });
-    //         const finaliseRecharge = async (extraFields = {}) => {
-    //             const tNow = performance.now();
-    //             Object.assign(recharge, { commission: commission.toString(),
-    //                 closing_bal: closingBal.toString(), debited_amount: amountToDebit.toString(),
-    //                 response_time: await handleTimeTakenInSec(t1, tNow), ...extraFields });
-    //             recharge.useTransaction(trx); await recharge.save();
-    //             await trx.commit(); trxCommitted = true;
-    //             return response.status(201).json(buildResponse());
-    //         };
-    //         const refundWallet = async () => {
-    //             if (!amountDebited) return;
-    //             await lock.acquire(); lockHeld = true;
-    //             user.wallet.balance = Number(user.wallet.balance) + amountToDebit;
-    //             user.wallet.useTransaction(trx); await user.wallet.save();
-    //             await lock.release(); lockHeld = false;
-    //         };
-    //         if (currentStatus === "Failed") {
-    //             recharge.status = "Failed"; recharge.message = message;
-    //             await refundWallet(); return await finaliseRecharge();
-    //         }
-    //         const apiSwitchRules = user.user_api_switch.transcation_rules;
-    //         if (apiSwitchRules === transcation_rule_choices[0]) {
-    //             if (amount < user.user_api_switch.min_range || amount > user.user_api_switch.max_range) {
-    //                 currentStatus = "Failed"; message = "Unacceptable amount.";
-    //             }
-    //         } else {
-    //             if (!user.user_api_switch.amount_accepted.includes(amount.toString())) {
-    //                 currentStatus = "Failed"; message = "Unacceptable amount.";
-    //             }
-    //         }
-    //         if (currentStatus === "Failed") {
-    //             recharge.status = "Failed"; recharge.message = message;
-    //             recharge.useTransaction(trx); await recharge.save();
-    //             await refundWallet(); return await finaliseRecharge();
-    //         }
-    //         opId = slabInfo.operator.id.toString();
-    //         const jsonRes = []; let nextCallable = false;
-    //         const handleRechargeHere = async (apiId) => {
-    //             nextCallable = false;
-    //             const res = await this.callRechargeApis(apiId, account, amount, opId, recharge.id.toString());
-    //             jsonRes.push(res.jsonRes);
-    //             recharge.vendor_id = res.vendorId; recharge.live_id = res.liveId;
-    //             recharge.status = res.status; recharge.api_request_number += 1;
-    //             recharge.responses = jsonRes.toString(); recharge.message = res.msg;
-    //             recharge.api_id = apiId; recharge.useTransaction(trx); await recharge.save();
-    //             if (res.status === recharge_status[2]) { nextCallable = true; }
-    //         };
-    //         const userSwitch = user.user_api_switch.user_api_switch_choices;
-    //         if (userSwitch === user_api_switch_choices[1]) {
-    //             recharge.status = "Failed"; recharge.message = "Seems you are blocked.";
-    //             await refundWallet(); return await finaliseRecharge();
-    //         } else if (userSwitch === user_api_switch_choices[2]) {
-    //             const apiId = user.user_api_switch.recharge_api_id;
-    //             if (apiId) { await handleRechargeHere(apiId); }
-    //             else { recharge.status = "Failed"; recharge.message = "Something went wrong 1";
-    //                 await refundWallet(); return await finaliseRecharge(); }
-    //         } else if (userSwitch === user_api_switch_choices[3]) {
-    //             const apiId = slabInfo.operator.recharge_api;
-    //             if (apiId) { await handleRechargeHere(apiId); }
-    //             else { recharge.status = "Failed"; recharge.message = "Something went wrong 2";
-    //                 await refundWallet(); return await finaliseRecharge(); }
-    //         } else if (userSwitch === user_api_switch_choices[4]) {
-    //             const APIs = await UserApiSwitchGroup.query()
-    //                 .where('user_api_switch_id', user.user_api_switch.id)
-    //                 .andWhere('operator_id', slabInfo.operator.id)
-    //                 .andWhere('operator_blocked', false)
-    //                 .select(['id', 'recharge_api_id']).orderBy('priority_number', 'desc');
-    //             if (APIs.length > 0) {
-    //                 for (const api of APIs) { await handleRechargeHere(api.recharge_api_id);
-    //                     if (recharge.status !== recharge_status[2]) break; }
-    //             } else { recharge.status = "Failed"; recharge.message = "Something went wrong 3";
-    //                 await refundWallet(); return await finaliseRecharge(); }
-    //         } else if (userSwitch === user_api_switch_choices[0]) {
-    //             const APIs = await RechargeApi.query().select(['id']);
-    //             if (APIs.length > 0) {
-    //                 for (const api of APIs) { await handleRechargeHere(api.id);
-    //                     if (!nextCallable) break; }
-    //             } else { recharge.status = "Failed"; recharge.message = "Something went wrong 4";
-    //                 await refundWallet(); return await finaliseRecharge(); }
-    //         }
-    //         if (recharge.status === recharge_status[2]) {
-    //             await refundWallet(); return await finaliseRecharge();
-    //         } else if (recharge.status === recharge_status[0]) {
-    //             return await finaliseRecharge();
-    //         } else { return await finaliseRecharge(); }
-    //     } catch (error) {
-    //         console.error("handleRecharge error:", error.message);
-    //         if (!trxCommitted) { await trx.rollback(); trxCommitted = true; }
-    //         if (lockHeld) { await lock.release(); lockHeld = false; }
-    //         return response.status(500).json({ status: "Failed", message: "Something went wrong 5",
-    //             account, amount, liveId: null, responseId: null });
-    //     }
-    // }
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // @row-lock-v2 (2026-03-24) — handleRecharge with DB row-level locking
-    // Uses SELECT ... FOR UPDATE instead of @adonisjs/lock
-    // Two short-lived transactions: Trx1 (debit) + Trx2 (refund if needed)
-    // External API calls happen with NO lock/transaction held
-    // ═══════════════════════════════════════════════════════════════════════
-
-    // async handleRecharge({ request, response }) {
-
-    // // ── 1. Parse & validate input ─────────────────────────────────────────
-    // const { id } = request.body();
-    // const { accountNumber: account, amount, operator: op, reqId: tid } = request.only(['accountNumber', 'amount', 'operator', 'reqId']);
-
-    // if (!id || !account || account.length !== 10 || !amount || !op || !tid || tid.length < 1) {
-    //     return response.status(403).json({
-    //         account, amount, op, tid,
-    //         msg: "Insufficient data provided - 1",
-    //         status: "Failed"
-    //     });
-    // }
-
-    // const t1 = performance.now();
-    // let amountDebited = false;
-    // let amountToDebit = 0;
-    // let rechargeId = null;
-    // let recharge;
-
-    // try {
-    //     // ── 2. Read-only queries (no transaction needed) ──────────────────
-    //     const user = await User.query()
-    //         .where('id', id)
-    //         .select(['id', 'outlet', 'role', 'ip', 'slab_id', 'is_Active'])
-    //         .preload('user_api_switch')
-    //         .first();
-
-    //     if (!user || !user.is_Active) {
-    //         return response.status(401).json({
-    //             response: recharge_status[2],
-    //             error: "Seems you are not active!!"
-    //         });
-    //     }
-
-    //     const slabInfo = await CommissionSlab.query()
-    //         .where('slab_master_id', user.slab_id)
-    //         .andWhere('operator_code', op)
-    //         .select(['id', 'commission', 'surcharge', 'operator_id'])
-    //         .preload('operator', oq => oq.select('*'))
-    //         .first();
-
-    //     if (!slabInfo?.operator?.id) {
-    //         return response.status(401).json({
-    //             response: recharge_status[2],
-    //             error: "Wrong operator info."
-    //         });
-    //     }
-
-    //     // ══════════════════════════════════════════════════════════════════
-    //     // PHASE 1: Short-lived transaction — wallet debit + recharge create
-    //     // ROW-LEVEL LOCK via SELECT ... FOR UPDATE on the wallet row
-    //     // Lock is automatically released when trx1 commits/rolls back
-    //     // ══════════════════════════════════════════════════════════════════
-
-    //     let commission = slabInfo.commission - slabInfo.surcharge;
-    //     let currentStatus = 'Pending';
-    //     let message = '';
-    //     let openingBal = 0;
-    //     let closingBal = 0;
-
-    //     const trx1 = await db.transaction();
-
-    //     try {
-    //         // SELECT ... FOR UPDATE — acquires exclusive row-level lock
-    //         const wallet = await Wallet.query({ client: trx1 })
-    //             .where('user_id', id)
-    //             .select(['id', 'user_id', 'balance', 'capping'])
-    //             .forUpdate()
-    //             .first();
-
-    //         if (!wallet) {
-    //             await trx1.rollback();
-    //             return response.status(401).json({
-    //                 response: recharge_status[2],
-    //                 error: "Wallet not found."
-    //             });
-    //         }
-
-    //         openingBal = Number(wallet.balance);
-    //         closingBal = openingBal;
-
-    //         // ── Operator / amount validations ─────────────────────────────
-    //         if (slabInfo.operator.operator_down) {
-    //             currentStatus = "Failed";
-    //             message = "Sorry, operator down";
-    //         }
-
-    //         if (currentStatus !== "Failed") {
-    //             const transRule = slabInfo.operator.transcation_rules;
-    //             if (transRule === transcation_rule_choices[0]) {
-    //                 if (amount < slabInfo.operator.min_range || amount > slabInfo.operator.max_range) {
-    //                     currentStatus = "Failed";
-    //                     message = "Unacceptable amount.";
-    //                 }
-    //             } else {
-    //                 if (!slabInfo.operator.amount_accepted.includes(amount.toString())) {
-    //                     currentStatus = "Failed";
-    //                     message = "Unacceptable amount.";
-    //                 }
-    //             }
-    //         }
-
-    //         // ── Wallet debit (only if all validations passed) ─────────────
-    //         if (currentStatus !== "Failed") {
-    //             amountToDebit = amount - (amount * Number(commission)) / 100;
-    //             const restAmount = openingBal - amountToDebit;
-
-    //             if (restAmount < Number(wallet.capping)) {
-    //                 currentStatus = "Failed";
-    //                 message = "Insufficient balance. Please recharge your wallet.";
-    //             } else {
-    //                 closingBal -= amountToDebit;
-    //                 wallet.balance = closingBal;
-    //                 await wallet.save();   // saves within trx1 (auto-bound via query client)
-    //                 amountDebited = true;
-    //                 message = 'Recharge request accepted';
-    //             }
-    //         }
-
-    //         // ── Create recharge record INSIDE the transaction ─────────────
-    //         const responseId = await generateUniqueResId();
-    //         const t2 = performance.now();
-    //         const t = await handleTimeTakenInSec(t1, t2);
-
-    //         recharge = new Recharge();
-    //         recharge.fill({
-    //             user_id: user.id,
-    //             outlet_name: user.outlet,
-    //             mobile_number: account,
-    //             operator_id: slabInfo.operator.id,
-    //             operator_name: slabInfo.operator.operator_name,
-    //             request_id: tid,
-    //             live_id: null,
-    //             response_id: responseId,
-    //             status: currentStatus === 'Failed' ? recharge_status[2] : recharge_status[0],
-    //             opening_bal: openingBal.toString(),
-    //             debited_amount: amountDebited ? amountToDebit.toString() : '0',
-    //             amount: amount,
-    //             commission: commission.toString(),
-    //             closing_bal: closingBal.toString(),
-    //             request_mode: 'api',
-    //             response_time: t,
-    //             message: message,
-    //             api_request_number: 0,
-    //         });
-    //         recharge.useTransaction(trx1);
-    //         await recharge.save();
-    //         rechargeId = recharge.id;
-
-    //         // COMMIT trx1 → row lock released, wallet debited, recharge created
-    //         await trx1.commit();
-
-    //     } catch (trx1Error) {
-    //         await trx1.rollback();
-    //         throw trx1Error;   // re-throw to outer catch
-    //     }
-
-    //     // Clear transaction binding so subsequent saves use default connection
-    //     recharge.$trx = undefined;
-
-    //     // ── Response helpers ──────────────────────────────────────────────
-    //     const buildResponse = () => ({
-    //         status: recharge.status,
-    //         message: recharge.message,
-    //         bal: recharge.closing_bal,
-    //         account: recharge.mobile_number,
-    //         amount,
-    //         liveId: recharge.live_id,
-    //         responseId: recharge.response_id,
-    //     });
-
-    //     // ── Refund helper: NEW short-lived transaction with row lock ──────
-    //     // Uses a fresh forUpdate() lock so no stale data is read.
-    //     // ADDs back the amount (not restore to openingBal) to preserve
-    //     // any concurrent wallet changes by other requests.
-    //     const refundWallet = async () => {
-    //         if (!amountDebited) return;
-    //         const trxRefund = await db.transaction();
-    //         try {
-    //             const walletForRefund = await Wallet.query({ client: trxRefund })
-    //                 .where('user_id', id)
-    //                 .select(['id', 'user_id', 'balance'])
-    //                 .forUpdate()
-    //                 .first();
-    //             if (walletForRefund) {
-    //                 walletForRefund.balance = Number(walletForRefund.balance) + amountToDebit;
-    //                 await walletForRefund.save();
-    //                 closingBal = Number(walletForRefund.balance);
-    //             }
-    //             await trxRefund.commit();
-    //             amountDebited = false;
-    //         } catch (refundError) {
-    //             await trxRefund.rollback();
-    //             console.error("refundWallet error:", refundError.message);
-    //             throw refundError;
-    //         }
-    //     };
-
-    //     // ── Finalise helper: update recharge record (no trx needed) ──────
-    //     const finaliseRecharge = async (extraFields = {}) => {
-    //         const tNow = performance.now();
-    //         Object.assign(recharge, {
-    //             commission: commission.toString(),
-    //             closing_bal: closingBal.toString(),
-    //             debited_amount: amountDebited ? amountToDebit.toString() : '0',
-    //             response_time: await handleTimeTakenInSec(t1, tNow),
-    //             ...extraFields,
-    //         });
-    //         await recharge.save();
-    //         return response.status(201).json(buildResponse());
-    //     };
-
-    //     // ── Early exit: validation already failed ─────────────────────────
-    //     if (currentStatus === "Failed") {
-    //         await refundWallet();          // no-op if amountDebited is false
-    //         return await finaliseRecharge();
-    //     }
-
-    //     // ══════════════════════════════════════════════════════════════════
-    //     // PHASE 2: API validation + external calls (NO lock, NO trx)
-    //     // ══════════════════════════════════════════════════════════════════
-
-    //     // API switch amount validation
-    //     const apiSwitchRules = user.user_api_switch.transcation_rules;
-    //     if (apiSwitchRules === transcation_rule_choices[0]) {
-    //         if (amount < user.user_api_switch.min_range || amount > user.user_api_switch.max_range) {
-    //             currentStatus = "Failed";
-    //             message = "Unacceptable amount.";
-    //         }
-    //     } else {
-    //         if (!user.user_api_switch.amount_accepted.includes(amount.toString())) {
-    //             currentStatus = "Failed";
-    //             message = "Unacceptable amount.";
-    //         }
-    //     }
-
-    //     if (currentStatus === "Failed") {
-    //         recharge.status = "Failed";
-    //         recharge.message = message;
-    //         await recharge.save();
-    //         await refundWallet();
-    //         return await finaliseRecharge();
-    //     }
-
-    //     // ── External API calls (lock NOT held) ────────────────────────────
-    //     const opId = slabInfo.operator.id.toString();
-    //     const jsonRes = [];
-    //     let nextCallable = false;
-
-    //     const handleRechargeHere = async (apiId, isLastAttempt = true) => {
-    //         nextCallable = false;
-    //         const res = await this.callRechargeApis(apiId, account, amount, opId,
-    //             recharge.id.toString());
-    //         jsonRes.push(res.jsonRes);
-    //         recharge.vendor_id = res.vendorId;
-    //         recharge.live_id = res.liveId;
-    //         recharge.api_request_number += 1;
-    //         recharge.responses = jsonRes.toString();
-    //         recharge.message = res.msg;
-    //         recharge.api_id = apiId;
-    //         if (res.status === recharge_status[2]) { // API actually failed
-    //             nextCallable = true; // allow trying the next API
-    //             // Keep status "Pending" unless this was the last API in the chain
-    //             recharge.status = isLastAttempt ?
-    //                 recharge_status[2] // "Failed" — no more APIs left
-    //                 :
-    //                 recharge_status[1]; // "Pending" — use your pending
-    //             index here
-    //             if (!isLastAttempt) {
-    //                 recharge.message = "Pending — trying next API"; // optional, or keep
-    //                 res.msg
-    //             }
-    //         } else {
-    //             recharge.status = res.status; // Success (or whatever the API
-    //             returned)
-    //     }
-    //     await recharge.save();
-    //     };
-
-    //     const userSwitch = user.user_api_switch.user_api_switch_choices;
-
-    //     if (userSwitch === user_api_switch_choices[1]) {
-    //         // User is blocked
-    //         recharge.status = "Failed";
-    //         recharge.message = "Seems you are blocked.";
-    //         await refundWallet();
-    //         return await finaliseRecharge();
-
-    //     } else if (userSwitch === user_api_switch_choices[2]) {
-    //         const apiId = user.user_api_switch.recharge_api_id;
-    //         if (apiId) {
-    //             await handleRechargeHere(apiId);
-    //         } else {
-    //             recharge.status = "Failed";
-    //             recharge.message = "Something went wrong 1";
-    //             await refundWallet();
-    //             return await finaliseRecharge();
-    //         }
-
-    //     } else if (userSwitch === user_api_switch_choices[3]) {
-    //         const apiId = slabInfo.operator.recharge_api;
-    //         if (apiId) {
-    //             await handleRechargeHere(apiId);
-    //         } else {
-    //             recharge.status = "Failed";
-    //             recharge.message = "Something went wrong 2";
-    //             await refundWallet();
-    //             return await finaliseRecharge();
-    //         }
-
-    //         } else if (userSwitch === user_api_switch_choices[4]) {
-    //             const APIs = await UserApiSwitchGroup.query()
-    //                 .where('user_api_switch_id', user.user_api_switch.id)
-    //                 .andWhere('operator_id', slabInfo.operator.id)
-    //                 .andWhere('operator_blocked', false)
-    //                 .select(['id', 'recharge_api_id'])
-    //                 .orderBy('priority_number', 'desc');
-    //             if (APIs.length > 0) {
-    //                 for (let i = 0; i < APIs.length; i++) {
-    //                     const isLast = (i === APIs.length - 1);
-    //                     await handleRechargeHere(APIs[i].recharge_api_id, isLast);
-    //                     if (!nextCallable) break; // success — stop
-    //                 }
-    //             } else {
-    //                 recharge.status = "Failed";
-    //                 recharge.message = "Something went wrong 3";
-    //                 await refundWallet();
-    //                 return await finaliseRecharge();
-    //             }
-    //         }
-
-    //             } else if (userSwitch === user_api_switch_choices[0]) {
-    //                 const APIs = await RechargeApi.query().select(['id']);
-    //                 if (APIs.length > 0) {
-    //                     for (let i = 0; i < APIs.length; i++) {
-    //                         const isLast = (i === APIs.length - 1);
-    //                         await handleRechargeHere(APIs[i].id, isLast);
-    //                         if (!nextCallable) break;
-    //                     }
-    //                 } else {
-    //                     recharge.status = "Failed";
-    //                     recharge.message = "Something went wrong 4";
-    //                     await refundWallet();
-    //                     return await finaliseRecharge();
-    //                 }
-    //             }
-
-    //     // ══════════════════════════════════════════════════════════════════
-    //     // PHASE 3: Final outcome — refund if failed, otherwise finalise
-    //     // If refund is needed, a new transaction with forUpdate() handles it
-    //     // ══════════════════════════════════════════════════════════════════
-
-    //     if (recharge.status === recharge_status[2]) {
-    //         // Failed — refund wallet
-    //         await refundWallet();
-    //         return await finaliseRecharge();
-    //     } else if (recharge.status === recharge_status[0]) {
-    //         // Pending — keep debit, commit as-is
-    //         return await finaliseRecharge();
-    //     } else {
-    //         // Success
-    //         return await finaliseRecharge();
-    //     }
-
-    // } catch (error) {
-    //     console.error("handleRecharge error:", error.message);
-
-    //     // ── Emergency refund: wallet was debited (trx1 committed) but ────
-    //     // ── something crashed before normal refund could run ──────────────
-    //     if (amountDebited) {
-    //         try {
-    //             const trxEmergency = await db.transaction();
-    //             try {
-    //                 const walletForRefund = await Wallet.query({ client: trxEmergency })
-    //                     .where('user_id', id)
-    //                     .select(['id', 'user_id', 'balance'])
-    //                     .forUpdate()
-    //                     .first();
-    //                 if (walletForRefund) {
-    //                     walletForRefund.balance = Number(walletForRefund.balance) + amountToDebit;
-    //                     await walletForRefund.save();
-    //                 }
-    //                 if (rechargeId) {
-    //                     await Recharge.query({ client: trxEmergency })
-    //                         .where('id', rechargeId)
-    //                         .update({ status: 'Failed', message: 'Something went wrong - auto refunded' });
-    //                 }
-    //                 await trxEmergency.commit();
-    //             } catch (innerErr) {
-    //                 await trxEmergency.rollback();
-    //                 throw innerErr;
-    //             }
-    //         } catch (refundError) {
-    //             console.error("CRITICAL: Emergency refund failed for user", id, "amount", amountToDebit, "error:", refundError.message);
-    //         }
-    //     }
-
-    //     return response.status(500).json({
-    //         status: "Failed",
-    //         message: "Something went wrong 5",
-    //         account,
-    //         amount,
-    //         liveId: null,
-    //         responseId: null,
-    //     });
-    // }}
-    
 
     async handleRecharge({ request, response }) {
         // ── 1. Parse & validate input ─────────────────────────────────────────
@@ -1750,7 +460,7 @@ export default class ApiRechargesController {
                 // [FIX #12] Logged in but not allowed → 403 (was 401 Unauthorized).
                 return response.status(403).json({
                     response: recharge_status[2],
-                    error: "Seems you are not active!!"
+                    error: "Your account is not active."
                 });
             }
             const slabInfo = await CommissionSlab.query()
@@ -1763,7 +473,7 @@ export default class ApiRechargesController {
                 // [FIX #12] Unknown operator for this user is a bad request → 400 (was 401).
                 return response.status(400).json({
                     response: recharge_status[2],
-                    error: "Wrong operator info."
+                    error: "Operator code is wrong or not in your plan."
                 });
             }
             // ══════════════════════════════════════════════════════════════════
@@ -1820,14 +530,14 @@ export default class ApiRechargesController {
                 // ── Operator / amount validations ─────────────────────────────
                 if (slabInfo.operator.operator_down) {
                     currentStatus = "Failed";
-                    message = "Sorry, operator down";
+                    message = "This operator is down. Please try later.";
                 }
                 if (currentStatus !== "Failed") {
                     // [FIX #7] exact-value match for 'choices' (was substring match).
                     // [FIX #8] empty amount_accepted no longer crashes; it just rejects the amount.
                     if (!amountFitsRule(amount, slabInfo.operator)) {
                         currentStatus = "Failed";
-                        message = "Unacceptable amount.";
+                        message = "This amount is not allowed for this operator.";
                     }
                 }
                 // ── Wallet debit (only if all validations passed) ─────────────
@@ -1934,14 +644,14 @@ export default class ApiRechargesController {
             // [FIX #8] User has no API switch row → fail cleanly and refund (used to crash with a 500).
             if (!user.user_api_switch) {
                 recharge.status = "Failed";
-                recharge.message = "API switch not configured.";
+                recharge.message = "Recharge service not set for your account.";
                 return await finaliseRecharge();
             }
             // API switch amount validation
             // [FIX #7] exact-value match for 'choices'; [FIX #8] empty amount_accepted no longer crashes.
             if (!amountFitsRule(amount, user.user_api_switch)) {
                 currentStatus = "Failed";
-                message = "Unacceptable amount.";
+                message = "This amount is not allowed for your account.";
             }
             if (currentStatus === "Failed") {
                 recharge.status = "Failed";
@@ -1952,6 +662,7 @@ export default class ApiRechargesController {
             const opId = slabInfo.operator.id.toString();
             const jsonRes = [];
             let nextCallable = false;
+            let vendorSaidFailed = false; // at least one vendor was called and answered Failed
             const handleRechargeHere = async (apiId, isLastAttempt = true) => {
                 nextCallable = false;
                 const res = await this.callRechargeApis(apiId, account, amount, opId,
@@ -1965,11 +676,15 @@ export default class ApiRechargesController {
                 recharge.vendor_id = fit(res.vendorId, 100);   // [REFUND-FIX] fit the column
                 recharge.live_id = fit(res.liveId, 100);       // [REFUND-FIX] fit the column
                 recharge.api_request_number += 1;
-                // recharge.responses = jsonRes.toString();
                 // [FIX #11] jsonRes now holds real objects, so this is valid JSON:
                 // [{ "url": ..., "response": ..., "time": ..., "msg": ... }, ...]
                 recharge.responses = formatLog(jsonRes);     // [REFUND-FIX] fit the TEXT column
-                recharge.message = fit(res.msg, 50);         // [REFUND-FIX] fit the column
+                if (res.sent && res.status === recharge_status[2]) vendorSaidFailed = true;
+                // Several vendors tried: a real "Recharge failed." is not replaced by a later
+                // vendor that was only missing a setting (that one is still in the log).
+                recharge.message = vendorSaidFailed && res.status === recharge_status[2]
+                    ? "Recharge failed."
+                    : fit(res.msg, 50);                      // [REFUND-FIX] fit the column
                 recharge.api_id = apiId;
                 if (res.status === recharge_status[2]) { // API actually failed
                     nextCallable = true; // allow trying the next API
@@ -1999,7 +714,7 @@ export default class ApiRechargesController {
             if (userSwitch === user_api_switch_choices[1]) {
                 // User is blocked
                 recharge.status = "Failed";
-                recharge.message = "Seems you are blocked.";
+                recharge.message = "Recharges are blocked for your account.";
                 return await finaliseRecharge();
             } else if (userSwitch === user_api_switch_choices[2]) {
                 const apiId = user.user_api_switch.recharge_api_id;
@@ -2007,7 +722,7 @@ export default class ApiRechargesController {
                     await handleRechargeHere(apiId);
                 } else {
                     recharge.status = "Failed";
-                    recharge.message = "Something went wrong 1";
+                    recharge.message = "Recharge service not set for your account.";
                     return await finaliseRecharge();
                 }
             } else if (userSwitch === user_api_switch_choices[3]) {
@@ -2016,7 +731,7 @@ export default class ApiRechargesController {
                     await handleRechargeHere(apiId);
                 } else {
                     recharge.status = "Failed";
-                    recharge.message = "Something went wrong 2";
+                    recharge.message = "Recharge service not set for this operator.";
                     return await finaliseRecharge();
                 }
             } else if (userSwitch === user_api_switch_choices[4]) {
@@ -2034,7 +749,7 @@ export default class ApiRechargesController {
                     }
                 } else {
                     recharge.status = "Failed";
-                    recharge.message = "Something went wrong 3";
+                    recharge.message = "Recharge service not set for this operator.";
                     return await finaliseRecharge();
                 }
             } else if (userSwitch === user_api_switch_choices[0]) {
@@ -2047,12 +762,12 @@ export default class ApiRechargesController {
                     }
                 } else {
                     recharge.status = "Failed";
-                    recharge.message = "Something went wrong 4";
+                    recharge.message = "No recharge service is available.";
                     return await finaliseRecharge();
                 }
             } else {
                 recharge.status = "Failed";
-                recharge.message = "Invalid switch configuration";
+                recharge.message = "Recharge service setting is not valid.";
                 return await finaliseRecharge();
             }
             // ══════════════════════════════════════════════════════════════════
@@ -2110,7 +825,7 @@ export default class ApiRechargesController {
             }
             return response.status(500).json({
                 status: "Failed",
-                message: "Something went wrong 5",
+                message: "Recharge failed due to a server error.",
                 account,
                 amount,
                 liveId: null,

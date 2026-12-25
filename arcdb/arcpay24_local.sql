@@ -211,7 +211,7 @@ CREATE TABLE `recharges` (
   `response_time` varchar(100) DEFAULT NULL,
   `message` varchar(50) DEFAULT NULL,
   `api_request_number` int(11) DEFAULT 0,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `amount` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

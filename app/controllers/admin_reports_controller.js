@@ -7,7 +7,10 @@ import axios from 'axios';
 import Wallet from '#models/wallet';
 import db from '@adonisjs/lucid/services/db';
 import { dayEnd, dayStart } from '../helper/dateHelper.js';
+import { pageInput, pagerFor, paginate } from '../helper/pagerHelper.js';
 import { formatLog, isInProcess, parseLog, round2 } from '../helper/rechargeHelper.js';
+import { queueWebhook } from '../helper/webhookHelper.js';
+const wantsJson = (request) => String(request.header('accept') || '').includes('application/json');
 export default class AdminReportsController {
     async rechargeReport({ request, response, view, session }) {
         try {
@@ -17,14 +20,10 @@ export default class AdminReportsController {
             const rec = reqData.rec;
             const criteria = reqData.criteria;
             const value = reqData.val;
-            const page = reqData.page ? Number(reqData.page) : 1;
-            let limit = reqData.limit ? Number(reqData.limit) : 10;
+            const { page, limit } = pageInput(request);
             const start = reqData.f;
             const end = reqData.t;
-            const limitArray = [10, 20, 30, 50, 100];
-            if (!limitArray.includes(limit)) {
-                limit = 10;
-            }
+            let filterError = null;
             const query = Recharge.query();
             if (op) {
                 query.where('operator_id', op);
@@ -62,10 +61,7 @@ export default class AdminReportsController {
             }
             if (start && end) {
                 if (end < start) {
-                    session.flash('notification', {
-                        message: 'Wrong date input',
-                        type: 'error'
-                    });
+                    filterError = 'The "to" date is before the "from" date.';
                 }
                 else {
                     const fromStart = dayStart(start);
@@ -73,27 +69,21 @@ export default class AdminReportsController {
                     query.whereBetween('created_at', [fromStart, toEnd]);
                 }
             }
-            const finalResult = await query.select(['id', 'outlet_name', 'mobile_number', 'operator_name', 'request_id', 'live_id', 'response_id', 'vendor_id', 'status', 'api_request_number', 'debited_amount', 'commission', 'api_id', 'amount', 'response_time', 'createdAt', 'updatedAt'])
+            query.select(['id', 'outlet_name', 'mobile_number', 'operator_name', 'request_id', 'live_id', 'response_id', 'vendor_id', 'status', 'api_request_number', 'debited_amount', 'commission', 'api_id', 'amount', 'response_time', 'createdAt', 'updatedAt'])
                 .preload('recharge_api', r => r.select(['id', 'name']))
                 .orderBy('updatedAt', 'desc')
-                .paginate(page, limit);
+                .orderBy('id', 'desc'); // same time → fixed order, so no row is repeated or missed between pages
+            const finalResult = await paginate(query, page, limit);
             const operators = await Operator.query().select(['id', 'operator_name']);
             const rechargeAPIs = await RechargeApi.query().select(['id', 'name']);
-            let previous = page;
-            if (page > 1) {
-                previous = page - 1;
-            }
-            let next = page;
-            if ((finalResult.total - (page * limit)) > 0) {
-                next += 1;
-            }
             return view.render('pages/admin/recharge_report_table', {
                 title: "Recharge report",
                 ops: operators,
                 recs: rechargeAPIs,
                 res: finalResult,
-                previous: previous,
-                next: next
+                pager: pagerFor(finalResult, request),
+                filterError,
+                filter: { op, status, rec, criteria, val: value, f: start, t: end }
             });
         }
         catch (error) {
@@ -111,7 +101,11 @@ export default class AdminReportsController {
     // The recharge row and the wallet row are locked (FOR UPDATE), in that order, so this can't
     // run at the same time as handleRecharge or another admin on the same recharge / wallet.
     async changeStatus({ request, response, session }) {
-        const back = (message, type = 'error') => {
+        const back = (message, type = message ? 'error' : 'success') => { // no message = saved
+            // The report page saves with fetch() and refreshes only its table.
+            if (wantsJson(request)) {
+                return response.status(type === 'error' ? 422 : 200).json({ ok: type !== 'error', message: message || 'Status changed.' });
+            }
             if (message) session.flash('notification', { message, type });
             return response.redirect().back();
         };
@@ -188,6 +182,7 @@ export default class AdminReportsController {
                 recharge.status = newStatus;
                 recharge.live_id = live;
                 await recharge.save();
+                await queueWebhook(recharge, { trx });
                 disputed = rule.action === 'dispute';
             });
             if (notice) return back(notice.message, notice.type);

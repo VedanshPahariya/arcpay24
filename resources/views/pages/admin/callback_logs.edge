@@ -1,0 +1,124 @@
+@include('pages/components/header')
+@let(box = 'mt-1 block w-full rounded-lg border-gray-300 bg-white p-2.5 text-sm text-gray-900 focus:ring-brand-500 focus:border-brand-500')
+@let(when = (d) => (d ? new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—'))
+@let(names = {
+    applied: 'Applied', needs_review: 'Needs review', duplicate: 'Repeat', no_change: 'No change', not_found: 'Recharge not found', refused: 'Refused', deferred: 'Waiting',
+    pending: 'Waiting', delivered: 'Delivered', failed: 'Not delivered', replaced: 'Replaced', cancelled: 'Cancelled',
+})
+<style>dialog::backdrop { background: rgb(4 38 26 / .45); }</style>
+<section class="mx-auto mb-10 mt-6 max-w-screen-xl px-4">
+    <h1 class="text-xl font-bold text-gray-900">Callback logs</h1>
+    <div class="mt-4 flex gap-6 border-b border-gray-200 text-sm font-semibold">
+        <a href="?tab=in" class="-mb-px border-b-2 px-1 pb-2.5 {{ tab === 'in' ? 'border-brand-600 text-brand-800' : 'border-transparent text-gray-500 hover:text-gray-800' }}">From vendors</a>
+        <a href="?tab=out" class="-mb-px border-b-2 px-1 pb-2.5 {{ tab === 'out' ? 'border-brand-600 text-brand-800' : 'border-transparent text-gray-500 hover:text-gray-800' }}">To clients</a>
+    </div>
+
+    <form action="{{ route('admin.callbacks.list') }}" method="get" data-live-form="callback-logs" class="my-5 grid grid-cols-2 items-end gap-3 md:grid-cols-5">
+        <input type="hidden" name="tab" value="{{ tab }}">
+        <label class="text-sm font-medium text-gray-700">Result
+            <select name="result" class="{{ box }}">
+                <option value="">All</option>
+                @each(name in results)
+                <option value="{{ name }}" {{ name === filter.result ? 'selected' : '' }}>{{ names[name] }}</option>
+                @end
+            </select>
+        </label>
+        @if(tab === 'in')
+        <label class="text-sm font-medium text-gray-700">API
+            <select name="api" class="{{ box }}">
+                <option value="">All</option>
+                @each(item in apis)
+                <option value="{{ item.id }}" {{ String(item.id) === filter.api ? 'selected' : '' }}>{{ item.name }}</option>
+                @end
+            </select>
+        </label>
+        @else
+        <label class="text-sm font-medium text-gray-700">User
+            <select name="user" class="{{ box }}">
+                <option value="">All</option>
+                @each(item in users)
+                <option value="{{ item.id }}" {{ String(item.id) === filter.user ? 'selected' : '' }}>{{ item.name }} ({{ item.outlet }})</option>
+                @end
+            </select>
+        </label>
+        @end
+        <label class="text-sm font-medium text-gray-700">Recharge id
+            <input type="text" name="id" inputmode="numeric" pattern="[0-9]*" value="{{ filter.id ?? '' }}" class="{{ box }}">
+        </label>
+        <button type="submit" class="w-fit rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">Show</button>
+    </form>
+
+    <div id="callback-logs" data-live-region>
+        @if(tab === 'in' && toReview > 0)
+        <p class="mb-3 rounded-lg bg-amber-50 px-4 py-2.5 text-sm text-amber-900"><span class="font-semibold">{{ toReview }}</span> {{ toReview === 1 ? 'callback needs' : 'callbacks need' }} your decision.
+            <a data-live href="?tab=in&result=needs_review" class="font-semibold underline">Show</a></p>
+        @end
+        <div class="overflow-x-auto rounded-lg shadow-lg">
+            <table class="w-full bg-white text-left text-sm text-gray-700">
+                <thead class="bg-brand-900 text-xs uppercase tracking-wide text-white">
+                    <tr class="[&>th]:whitespace-nowrap [&>th]:px-4 [&>th]:py-3.5 [&>th]:font-semibold">
+                        <th scope="col">Time</th><th scope="col">{{ tab === 'in' ? 'API' : 'User' }}</th><th scope="col">Recharge id</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    @each(row in list)
+                    <tr class="[&>td]:px-4 [&>td]:py-3 {{ row.result === 'needs_review' && !row.reviewed_at ? 'bg-amber-50' : '' }}">
+                        <td class="whitespace-nowrap">{{ when(row.created_at) }}</td>
+                        <td class="font-medium text-gray-900">{{ tab === 'in' ? row.api_name ?? 'Deleted API' : row.user_name ?? 'Deleted user' }}</td>
+                        <td>{{ row.recharge_id ?? row.our_ref ?? '—' }}</td>
+                        <td>{{ (tab === 'in' ? row.vendor_status : row.event_status) ?? '—' }}</td>
+                        <td>
+                            @if(tab === 'in')
+                            <span class="font-semibold {{ row.result === 'applied' ? 'text-brand-700' : row.result === 'refused' ? 'text-red-700' : row.result === 'needs_review' ? 'text-amber-800' : 'text-gray-700' }}">{{ names[row.result] }}{{ row.reviewed_at ? ' (checked)' : '' }}</span>
+                            <span class="block text-xs text-gray-600">{{ row.note }}</span>
+                            @else
+                            @!component('pages/components/delivery_result', { row })
+                            @end
+                        </td>
+                        <td class="whitespace-nowrap text-right">
+                            <button type="button" data-details class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 font-medium text-gray-700 hover:bg-brand-50">Details</button>
+                            <template>{{ (tab === 'in' ? `${row.method} from ${row.ip}\n\n${row.payload}` : `${row.url ?? 'Not sent yet'}\nHTTP ${row.http_status ?? '—'}, ${row.attempts} of ${maxAttempts} tries, last ${when(row.last_attempt_at)}\n\n${row.payload}`) }}</template>
+                            @if(tab === 'in' && row.result === 'needs_review' && !row.reviewed_at)
+                            <form action="{{ route('admin.callbacks.reviewed') }}" method="post" data-live-action="callback-logs" class="ml-1 inline">
+                                {{ csrfField() }}<input type="hidden" name="id" value="{{ row.id }}">
+                                <button type="submit" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 font-medium text-gray-700 hover:bg-brand-50 disabled:opacity-50">Mark checked</button>
+                            </form>
+                            @elseif(tab === 'out' && ['failed', 'delivered', 'cancelled'].includes(row.status))
+                            <form action="{{ route('admin.callbacks.resend') }}" method="post" data-live-action="callback-logs" class="ml-1 inline">
+                                {{ csrfField() }}<input type="hidden" name="id" value="{{ row.id }}">
+                                <button type="submit" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 font-medium text-gray-700 hover:bg-brand-50 disabled:opacity-50">Send again</button>
+                            </form>
+                            @end
+                        </td>
+                    </tr>
+                    @else
+                    <tr><td colspan="6" class="px-4 py-14 text-center text-gray-500">{{ tab === 'in' ? 'No callbacks received.' : 'No callbacks sent.' }}</td></tr>
+                    @end
+                </tbody>
+            </table>
+        </div>
+        @!component('pages/components/live_pager', { pager })
+    </div>
+</section>
+<dialog id="details-dialog" class="m-auto w-full max-w-2xl rounded-xl p-6 shadow-xl">
+    <div class="mb-3 flex items-center justify-between">
+        <h2 class="text-lg font-bold text-gray-900">Details</h2>
+        <button type="button" data-close class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50">Close</button>
+    </div>
+    <pre class="max-h-[60vh] overflow-auto whitespace-pre-wrap break-all rounded-lg bg-gray-50 p-4 text-xs text-gray-800"></pre>
+</dialog>
+<script>
+    (() => {
+        const dialog = document.getElementById('details-dialog');
+        document.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-details]');
+            if (button) {
+                dialog.querySelector('pre').textContent = button.nextElementSibling.content.textContent;
+                dialog.showModal();
+            }
+            if (event.target === dialog || event.target.closest('#details-dialog [data-close]')) dialog.close();
+        });
+    })();
+</script>
+@include('pages/components/live_scripts')
+@include('pages/components/footer')

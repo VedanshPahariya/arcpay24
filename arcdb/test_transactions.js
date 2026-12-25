@@ -20,7 +20,9 @@
 // this computer. It changes test settings while it runs and puts them back at
 // the end (even if a test fails). Exit code: 0 = all passed, 1 = something failed.
 // ═══════════════════════════════════════════════════════════════════════════
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mysql from 'mysql2/promise';
@@ -102,6 +104,9 @@ async function saveSettings() {
     saved.ops = await q('SELECT id, operator_down FROM operators');
     saved.user = await one('SELECT is_Active FROM users WHERE id = ?', [UID]);
     saved.api1 = await one('SELECT recharge_request_url AS url FROM recharge_apis WHERE id = 1');
+    saved.client = await one('SELECT callback_url, callback_method, callback_secret FROM users WHERE id = ?', [UID]);
+    const vendor = await one('SELECT * FROM recharge_apis WHERE id = 1');
+    saved.vendor = Object.fromEntries(Object.entries(vendor).filter(([name]) => name.startsWith('callback_') || name.startsWith('balance_') || name === 'status_check_url'));
 }
 async function restoreSettings() {
     if (!db || !saved.userSwitch) return;
@@ -110,6 +115,8 @@ async function restoreSettings() {
     for (const o of saved.ops) await q('UPDATE operators SET operator_down = ? WHERE id = ?', [o.operator_down, o.id]);
     await q('UPDATE users SET is_Active = ? WHERE id = ?', [saved.user.is_Active, UID]);
     if (saved.api1) await q('UPDATE recharge_apis SET recharge_request_url = ? WHERE id = 1', [saved.api1.url]);
+    if (saved.client) await q('UPDATE users SET ? WHERE id = ?', [saved.client, UID]);
+    if (saved.vendor) await q('UPDATE recharge_apis SET ? WHERE id = 1', [saved.vendor]);
     for (const t of ['arcpay24_test_db_error', 'arcpay24_test_refund_error', 'arcpay24_test_slow_debit']) await q(`DROP TRIGGER IF EXISTS ${t}`).catch(() => {});
     await removeFailoverApi();
 }
@@ -142,6 +149,28 @@ const adminMoney = async (balAction, balance) => adminFetch('/admin/user/wallet'
     balance, balAction, capAction: 'noAction', capping: 0, pin: ADMIN_PIN, utr: 'TEST', remark: 'test',
 });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const until = async (ready, ms, why) => { const end = Date.now() + ms; while (!(await ready())) { if (Date.now() > end) throw new Error(why); await sleep(100); } };
+
+// A small server that plays the client's callback URL (groups 10f, 10g). Needs CALLBACK_ALLOW_PRIVATE=true in .env.
+async function startReceiver() {
+    const box = { messages: [], answer: 200, delay: 0 };
+    const server = http.createServer(async (req, res) => {
+        let raw = '';
+        for await (const part of req) raw += part;
+        const url = new URL(req.url, 'http://x');
+        let body = null;
+        try { body = JSON.parse(raw); } catch { /* GET */ }
+        box.messages.push({ method: req.method, headers: req.headers, raw, json: body, query: Object.fromEntries(url.searchParams) });
+        const code = box.answer;
+        if (box.delay) await sleep(box.delay);
+        res.writeHead(code).end('ok');
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    box.url = `http://127.0.0.1:${server.address().port}`;
+    box.waitFor = async (match) => { let found; await until(() => (found = box.messages.find(match)), 9000, 'the callback did not arrive (is CALLBACK_ALLOW_PRIVATE=true in .env?)'); return found; };
+    box.close = () => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); });
+    return box;
+}
 const waitForRow = async (rid) => { for (let i = 0; i < 50; i++) { const r = await rowFor(rid); if (r) return r; await sleep(50); } throw new Error('recharge row did not appear'); };
 
 // A temporary second vendor that always fails (mock_vendor.js &force=fail), used to test failover.
@@ -262,7 +291,7 @@ async function main() {
         console.log(dim('  (test wallet topped up to ₹10,000)'));
     }
     await resetRateLimits();
-    const runStartWallet = await wallet();
+    let runStartWallet = await wallet();
     const runStart = await one('SELECT NOW() AS t');
 
     // ── 1. Sign-in and input checks ─────────────────────────────────────────
@@ -814,6 +843,448 @@ async function main() {
     } finally {
         await removeMarks();
         await q('SET time_zone = @@global.time_zone');
+    }
+
+    // ── 10f. Callbacks to clients ───────────────────────────────────────────
+    group('10f. Callbacks to our clients (webhooks)');
+    await resetRateLimits();
+    const inbox = await startReceiver();
+    const SECRET = 'test-signing-secret';
+    const setCallback = (url, method = 'POST') => q('UPDATE users SET callback_url = ?, callback_method = ?, callback_secret = ? WHERE id = ?', [url, method, SECRET, UID]);
+    const deliveriesFor = async (rid) => q('SELECT * FROM webhook_deliveries WHERE recharge_id = ? ORDER BY id', [(await rowFor(rid)).id]);
+    const dueNow = () => q("UPDATE webhook_deliveries SET next_attempt_at = NOW() - INTERVAL 1 SECOND WHERE status = 'pending'");
+    try {
+        await setSwitch('user_wise');
+        await setCallback(`${inbox.url}/cb`);
+        await check('Success → signed POST with the right values', async () => {
+            const rid = reqId('cbok');
+            const r = await recharge('AT01', 100, 'cbok', { reqId: rid });
+            const got = await inbox.waitFor((m) => m.json?.reqId === rid);
+            expect(got.method === 'POST', `sent as ${got.method}`);
+            expect(got.headers['x-signature'] === crypto.createHmac('sha256', SECRET).update(got.raw).digest('hex'), 'wrong X-Signature');
+            const { json } = got;
+            expect(json.status === 'Success' && json.responseId === r.body.responseId && json.liveId === r.body.liveId, `values: ${got.raw}`);
+            expect(json.amount === 100 && sameMoney(json.debited, expectedDebit('AT01', 100)) && json.account === ACCOUNT && json.operatorCode === 'AT01', `values: ${got.raw}`);
+            expect(/\+05:30$/.test(json.updatedAt), `time ${json.updatedAt}`);
+        });
+        await check('Failed → callback says Failed, nothing debited; Pending → no callback yet', async () => {
+            const bad = reqId('cbfail'), wait = reqId('cbpend'), refused = reqId('cbmin');
+            await recharge('AT01', 107, 'cbfail', { reqId: bad });
+            await recharge('AT01', 109, 'cbpend', { reqId: wait });
+            await recharge('RJ01', 5, 'cbmin', { reqId: refused });
+            const got = await inbox.waitFor((m) => m.json?.reqId === bad);
+            expect(got.json.status === 'Failed' && got.json.debited === 0, got.raw);
+            expect((await inbox.waitFor((m) => m.json?.reqId === refused)).json.status === 'Failed', 'no callback for a recharge below the minimum');
+            await sleep(700);
+            expect(!inbox.messages.some((m) => m.json?.reqId === wait), 'a Pending recharge was reported');
+        });
+        await check('admin refund → callback says Refunded', async () => {
+            await adminLogin();
+            const rid = reqId('cbrefund');
+            await recharge('AT01', 100, 'cbrefund', { reqId: rid });
+            await adminSetStatus((await rowFor(rid)).id, 'Refunded');
+            await inbox.waitFor((m) => m.json?.reqId === rid && m.json.status === 'Refunded' && m.json.debited === 0);
+        });
+        await check('GET: {placeholders} are filled in and encoded', async () => {
+            await setCallback(`${inbox.url}/get?ref={reqID}&rid={resId}&s={status}&op={op}`, 'GET');
+            const rid = `${reqId('cbget')} &x=1`;
+            const r = await recharge('AT01', 100, 'cbget', { reqId: rid });
+            const got = await inbox.waitFor((m) => m.method === 'GET' && m.query.ref === rid);
+            expect(got.query.s === 'Success' && got.query.op === 'AT01' && got.query.rid === r.body.responseId && !('x' in got.query), JSON.stringify(got.query));
+        });
+        await check('client server down → tried again later, then delivered', async () => {
+            await setCallback(`${inbox.url}/cb`);
+            inbox.answer = 500;
+            const rid = reqId('cbretry');
+            await recharge('AT01', 100, 'cbretry', { reqId: rid });
+            await inbox.waitFor((m) => m.json?.reqId === rid);
+            await sleep(300);
+            let [row] = await deliveriesFor(rid);
+            expect(row.status === 'pending' && row.attempts === 1 && row.http_status === 500, `after the 1st try: ${row.status}, ${row.attempts} tries, HTTP ${row.http_status}`);
+            inbox.answer = 200;
+            await dueNow();
+            await until(async () => (await deliveriesFor(rid))[0].status === 'delivered', 9000, 'not delivered on the 2nd try');
+            [row] = await deliveriesFor(rid);
+            expect(row.attempts === 2, `${row.attempts} tries`);
+        });
+        await check('old status still waiting when a newer one comes → only the newer is sent', async () => {
+            inbox.answer = 500;
+            const rid = reqId('cborder');
+            await recharge('AT01', 100, 'cborder', { reqId: rid });
+            await inbox.waitFor((m) => m.json?.reqId === rid);
+            inbox.answer = 200;
+            await adminSetStatus((await rowFor(rid)).id, 'Refunded');
+            await inbox.waitFor((m) => m.json?.reqId === rid && m.json.status === 'Refunded');
+            await dueNow();
+            await until(async () => (await deliveriesFor(rid))[0].status === 'replaced', 9000, 'the old status was not replaced');
+            const sent = inbox.messages.filter((m) => m.json?.reqId === rid).map((m) => m.json.status).join(',');
+            expect(sent === 'Success,Refunded', `sent: ${sent}`);
+        });
+        await check('a slow client server does not slow down recharges', async () => {
+            inbox.delay = 3000;
+            const r = await recharge('AT01', 100, 'cbslow');
+            inbox.delay = 0;
+            expect(r.code === 200 && r.ms < 1500, `HTTP ${r.code} after ${r.ms} ms`);
+        });
+    } catch (e) {
+        fail('group 10f could run', e.message);
+    } finally {
+        await q('UPDATE users SET callback_url = NULL WHERE id = ?', [UID]);
+    }
+
+    // ── 10g. Callbacks from vendors ─────────────────────────────────────────
+    group('10g. Callbacks from vendors');
+    await resetRateLimits();
+    const KEY = crypto.randomBytes(24).toString('hex');
+    const setVendor = (values) => q('UPDATE recharge_apis SET ? WHERE id = 1', [values]);
+    const fromVendor = async (body, { key = KEY, method = 'POST', type = 'application/json', secret, headers = {} } = {}) => {
+        const raw = method === 'POST' ? JSON.stringify(body) : undefined;
+        const url = `${APP}/vendor-callback/${key}${method === 'GET' ? `?${new URLSearchParams(body)}` : ''}`;
+        if (secret) headers = { 'X-Signature': crypto.createHmac('sha256', secret).update(raw).digest('hex'), ...headers };
+        const res = await fetch(url, { method, body: raw, headers: { ...(raw ? { 'Content-Type': type } : {}), ...headers } });
+        return res.status;
+    };
+    const lastResult = async (rechargeId) => (await one('SELECT result, note FROM vendor_callbacks WHERE recharge_id = ? ORDER BY id DESC LIMIT 1', [rechargeId]))?.result;
+    // A Pending recharge (amount ends in 9), as a vendor that answers later leaves it.
+    const pendingRecharge = async (label) => {
+        const before = await wallet();
+        const rid = reqId(label);
+        const r = await recharge('AT01', 109, label, { reqId: rid });
+        expect(r.body.status === 'Pending', `recharge is ${r.body.status}`);
+        return { rid, before, row: await rowFor(rid) };
+    };
+    const vendorUrl = saved.api1.url;
+    try {
+        await setVendor({
+            callback_enabled: 1, callback_key: KEY, callback_ref_key: 'client_ref', callback_vendor_id_key: 'order_id', callback_status_key: 'status',
+            callback_liveid_key: 'operator_ref', callback_success_codes: 'completed', callback_failed_codes: 'failed', callback_secret: null, callback_ips: null, callback_signature_header: null,
+        });
+        const message = (row, status, extra = {}) => ({ client_ref: String(row.id), order_id: row.vendor_id, status, operator_ref: 'OPCB123', amount: 109, ...extra });
+        await check('Pending + "completed" → Success with the live id, wallet not touched again', async () => {
+            const { rid, row } = await pendingRecharge('vcok');
+            const before = await wallet();
+            expect(await fromVendor(message(row, 'completed')) === 200, 'not accepted');
+            const after = await rowFor(rid);
+            expect(after.status === 'Success' && after.live_id === 'OPCB123', `${after.status}, live id ${after.live_id}`);
+            expect(sameMoney(before, await wallet()), 'the wallet moved');
+            expect(JSON.parse(after.responses).at(-1).type === 'vendor-callback', 'not in the recharge log');
+        });
+        await check('Pending + "failed", sent 8 times at once → refunded exactly once', async () => {
+            const { rid, before, row } = await pendingRecharge('vcfail');
+            await Promise.all(Array.from({ length: 8 }, () => fromVendor(message(row, 'failed'))));
+            const after = await rowFor(rid);
+            expect(after.status === 'Failed' && Number(after.debited_amount) === 0, `${after.status}, debited ${after.debited_amount}`);
+            expect(sameMoney(before, await wallet()), `wallet is ${rupee(await wallet())}, expected ${rupee(before)}`);
+        });
+        await check('GET callback, and JSON sent as text/plain, work too', async () => {
+            const a = await pendingRecharge('vcget');
+            expect(await fromVendor(message(a.row, 'COMPLETED'), { method: 'GET' }) === 200, 'GET not accepted');
+            expect((await rowFor(a.rid)).status === 'Success', 'GET did not finish it');
+            const b = await pendingRecharge('vctext');
+            await fromVendor(message(b.row, 'completed'), { type: 'text/plain' });
+            expect((await rowFor(b.rid)).status === 'Success', 'text/plain did not finish it');
+        });
+        const heard = (rid) => inbox.messages.filter((m) => m.json?.reqId === rid).map((m) => m.json.status).join(',');
+        await setCallback(`${inbox.url}/cb`);
+        await check('vendor reverses a Success (5 times at once) → Failed, refunded once, client is told', async () => {
+            const before = await wallet();
+            const rid = reqId('vcrev');
+            await recharge('AT01', 100, 'vcrev', { reqId: rid });
+            await inbox.waitFor((m) => m.json?.reqId === rid && m.json.status === 'Success');
+            const row = await rowFor(rid);
+            await Promise.all(Array.from({ length: 5 }, () => fromVendor(message(row, 'failed'))));
+            const after = await rowFor(rid);
+            expect(after.status === 'Failed' && Number(after.debited_amount) === 0 && sameMoney(before, await wallet()), `${after.status}, wallet ${rupee(await wallet())}, expected ${rupee(before)}`);
+            const got = await inbox.waitFor((m) => m.json?.reqId === rid && m.json.status === 'Failed');
+            expect(got.json.debited === 0, got.raw);
+            await sleep(700);
+            expect(heard(rid) === 'Success,Failed', `client heard ${heard(rid)}`);
+        });
+        await check('client disputes, vendor accepts → client hears Disputed, then Refunded; money back once', async () => {
+            const before = await wallet();
+            const rid = reqId('vcdisp');
+            const r = await recharge('AT01', 100, 'vcdisp', { reqId: rid });
+            await inbox.waitFor((m) => m.json?.reqId === rid);
+            expect((await api('/dispute-request', { resId: r.body.responseId })).body.status === 'Disputed', 'the dispute was refused');
+            await inbox.waitFor((m) => m.json?.reqId === rid && m.json.status === 'Disputed');
+            const row = await rowFor(rid);
+            await fromVendor(message(row, 'failed'));
+            await fromVendor(message(row, 'failed'));
+            await inbox.waitFor((m) => m.json?.reqId === rid && m.json.status === 'Refunded');
+            expect((await rowFor(rid)).status === 'Refunded' && sameMoney(before, await wallet()), 'not refunded exactly once');
+            expect(await lastResult(row.id) === 'duplicate', `the repeat gave ${await lastResult(row.id)}`);
+        });
+        await check('late Success after a refund → client not charged; admin changes it → client is told', async () => {
+            const { rid, row } = await pendingRecharge('vcflip');
+            await fromVendor(message(row, 'failed'));
+            const back = await wallet();
+            await fromVendor(message(row, 'completed'));
+            expect((await rowFor(rid)).status === 'Failed' && sameMoney(back, await wallet()), 'a refunded recharge changed');
+            expect(await lastResult(row.id) === 'needs_review', `result ${await lastResult(row.id)}`);
+            await adminLogin();
+            await adminSetStatus(row.id, 'Success', 'OPCB123');
+            await inbox.waitFor((m) => m.json?.reqId === rid && m.json.status === 'Success');
+            const charged = await wallet();
+            expect(sameMoney(back - charged, expectedDebit('AT01', 109)), 'the admin change did not charge the client');
+            // The vendor's old "failed" comes once more: the admin already decided
+            await fromVendor(message(row, 'failed'));
+            expect((await rowFor(rid)).status === 'Success' && sameMoney(charged, await wallet()), 'an old callback undid the admin decision');
+        });
+        await q('UPDATE users SET callback_url = NULL WHERE id = ?', [UID]);
+        await check('unknown status, unknown id, other vendor\'s id → nothing changes', async () => {
+            const { rid, row } = await pendingRecharge('vcodd');
+            const before = await wallet();
+            for (const body of [message(row, 'processing'), message(row, ''), message(row, 'failed', { order_id: 'SOMEONE-ELSE' }), { status: 'failed' }, { client_ref: '99999999', status: 'failed' }, { client_ref: `${row.id} OR 1=1`, status: 'failed' }]) {
+                expect(await fromVendor(body) === 200, `not answered with 200: ${JSON.stringify(body)}`);
+            }
+            expect((await rowFor(rid)).status === 'Pending' && sameMoney(before, await wallet()), 'something changed');
+            // Not from the vendor that has this recharge
+            await addFailoverApi();
+            const otherKey = crypto.randomBytes(24).toString('hex');
+            await q("UPDATE recharge_apis SET callback_enabled = 1, callback_key = ?, callback_ref_key = 'client_ref', callback_success_codes = 'completed', callback_failed_codes = 'failed' WHERE id = ?", [otherKey, failoverApiId]);
+            await fromVendor({ client_ref: String(row.id), status: 'failed' }, { key: otherKey });
+            expect((await rowFor(rid)).status === 'Pending' && sameMoney(before, await wallet()), 'another vendor could fail the recharge');
+            await removeFailoverApi();
+        });
+        await check('wrong key, callback turned off, wrong signature, wrong IP → refused', async () => {
+            const { rid, row } = await pendingRecharge('vcauth');
+            const body = message(row, 'failed');
+            expect(await fromVendor(body, { key: '0'.repeat(48) }) === 404, 'a wrong key was accepted');
+            await setVendor({ callback_secret: 'vendor-secret' });
+            expect(await fromVendor(body) === 401, 'accepted without a signature');
+            expect(await fromVendor(body, { secret: 'wrong' }) === 401, 'accepted with a wrong signature');
+            expect(await fromVendor(body, { method: 'GET' }) === 401, 'an unsigned GET was accepted');
+            await setVendor({ callback_ips: '203.0.113.9' });
+            expect(await fromVendor(body, { secret: 'vendor-secret' }) === 401, 'accepted from a wrong IP');
+            await setVendor({ callback_ips: null, callback_enabled: 0 });
+            expect(await fromVendor(body, { secret: 'vendor-secret' }) === 404, 'accepted while turned off');
+            expect((await rowFor(rid)).status === 'Pending', 'the recharge changed');
+            await setVendor({ callback_enabled: 1 });
+            expect(await fromVendor(body, { secret: 'vendor-secret' }) === 200, 'the right signature was refused');
+            expect((await rowFor(rid)).status === 'Failed', 'the signed callback did nothing');
+            await setVendor({ callback_secret: null });
+        });
+        await check('callback arrives while the vendor call is still running → waits, then refunded once', async () => {
+            await setVendor({ recharge_request_url: `${vendorUrl}&force=pending&delay=1500` });
+            const before = await wallet();
+            const rid = reqId('vcearly');
+            const running = recharge('AT01', 100, 'vcearly', { reqId: rid });
+            const row = await waitForRow(rid);
+            await sleep(300);
+            await fromVendor({ client_ref: String(row.id), status: 'failed' });
+            expect(await lastResult(row.id) === 'deferred' && (await rowFor(rid)).status === 'Pending', 'it was applied during the vendor call');
+            expect((await running).body.status === 'Pending', 'the recharge did not end as Pending');
+            await until(async () => (await rowFor(rid)).status === 'Failed', 12000, 'the waiting callback was not applied');
+            expect(sameMoney(before, await wallet()), 'not refunded exactly once');
+        });
+        await check('vendor callback → our client is told too', async () => {
+            await setVendor({ recharge_request_url: vendorUrl });
+            await setCallback(`${inbox.url}/cb`);
+            const { rid, row } = await pendingRecharge('vcchain');
+            await fromVendor(message(row, 'completed'));
+            const got = await inbox.waitFor((m) => m.json?.reqId === rid);
+            expect(got.json.status === 'Success' && got.json.liveId === 'OPCB123', got.raw);
+        });
+    } catch (e) {
+        fail('group 10g could run', e.message);
+    } finally {
+        await setVendor({ recharge_request_url: vendorUrl });
+        await q('UPDATE users SET callback_url = NULL WHERE id = ?', [UID]);
+        await inbox.close();
+    }
+
+    // ── 10h. Recharge APIs, report pages, BI dashboard ──────────────────────
+    group('10h. API balances, report pages, BI dashboard');
+    await resetRateLimits();
+    const json = async (path) => { const res = await adminFetch(path); return { status: res.status, body: await res.json().catch(() => null) }; };
+    const day = (offset) => new Date(Date.now() + 5.5 * 3600e3 + offset * 86400e3).toISOString().slice(0, 10);
+    try {
+        await q("SET time_zone = '+05:30'"); // the dates below are Indian dates
+        await adminLogin();
+        await check('balance: number shown; no URL, broken URL and wrong key each say why', async () => {
+            const original = await one('SELECT balance_check_url AS u, balance_key AS k FROM recharge_apis WHERE id = 1');
+            const get = async (u, k) => { await setVendor({ balance_check_url: u, balance_key: k }); return (await json('/admin/recharge-api/balance/1')).body; };
+            try {
+                const ok = await get(`${VENDOR}/balance`, 'balance');
+                expect(ok.state === 'ok' && ok.balance === 50000, JSON.stringify(ok));
+                expect((await get(null, 'balance')).state === 'not_set', 'no URL');
+                const wrongs = [await get('http://127.0.0.1:9/x', 'balance'), await get(`${VENDOR}/balance`, 'nothere'), await get(`${VENDOR}/recharge?http=500`, 'balance')];
+                expect(wrongs.every((w) => w.state === 'error' && w.message), JSON.stringify(wrongs));
+            } finally { await setVendor({ balance_check_url: original.u, balance_key: original.k }); }
+        });
+        await check('edit API: spaces and line breaks are removed from every URL, an emptied URL is removed', async () => {
+            const row = await one('SELECT * FROM recharge_apis WHERE id = 1');
+            const formPage = await (await adminFetch('/admin/recharge-api/edit/1')).text();
+            for (const name of ['recharge_request_url', 'status_key', 'response_id_key', 'success_codes', 'balance_key']) {
+                const shown = formPage.match(new RegExp(`name="${name}"[^>]*?value="([^"]*)"`))?.[1] ?? formPage.match(new RegExp(`name="${name}"[^>]*>([^<]*)<`))?.[1];
+                expect(shown?.replace(/&amp;/g, '&').replace(/&#x3D;/g, '=') === row[name], `the form shows "${shown}" for ${name}`);
+            }
+            const form = Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null && !(v instanceof Date)));
+            await adminFetch('/admin/recharge-api/edit', { ...form, recharge_request_url: `  ${row.recharge_request_url.replace('&op', ' \n&op')} \t`, balance_check_url: ` ${row.balance_check_url} `, status_check_url: '   ', callback_enabled: '1' });
+            const after = await one('SELECT * FROM recharge_apis WHERE id = 1');
+            expect(after.recharge_request_url === row.recharge_request_url && after.balance_check_url === row.balance_check_url && after.status_check_url === null, `${after.recharge_request_url} | ${after.balance_check_url} | ${after.status_check_url}`);
+        });
+        await check('report pages: every recharge exactly once over all pages, filters kept', async () => {
+            const total = Number((await one("SELECT COUNT(*) AS n FROM recharges WHERE status = 'Success'")).n);
+            const apiName = (await one('SELECT name FROM recharge_apis WHERE id = 1')).name;
+            const seen = [];
+            let path = '/admin/report?status=Success&limit=10';
+            for (let i = 0; path && i < 200; i++) {
+                const page = await (await adminFetch(path)).text();
+                seen.push(...[...page.matchAll(/data-show-log="(\d+)"/g)].map((m) => m[1]));
+                expect(!/@!?component|undefined/.test(page) && page.includes(`>${apiName}<`), 'the page shows raw template code or no API name');
+                const next = page.match(/href="(\?[^"]*)" rel="next"/)?.[1]?.replace(/&amp;/g, '&');
+                expect(!next || /status=Success/.test(next), 'the filter is lost on the next page');
+                path = next ? `/admin/report${next}` : null;
+            }
+            expect(seen.length === total && new Set(seen).size === total, `${seen.length} rows, ${new Set(seen).size} different, expected ${total}`);
+            const past = await (await adminFetch('/admin/report?page=99999')).text();
+            expect(/data-show-log/.test(past), 'a page after the last one is empty');
+            return `${total} recharges`;
+        });
+        await check('status change from the report page (without reload) answers ok / not ok correctly', async () => {
+            const rid = reqId('jsonstatus');
+            await recharge('AT01', 100, 'jsonstatus', { reqId: rid });
+            const { id } = await rowFor(rid);
+            const change = async (status) => {
+                const res = await fetch(`${APP}/admin/report/edit`, {
+                    method: 'POST', headers: { Accept: 'application/json', cookie: Object.entries(adminSession.cookies).map(([k, v]) => `${k}=${v}`).join('; ') },
+                    body: new URLSearchParams({ _csrf: adminSession.csrf, rec: id, status, live: '' }),
+                });
+                return { code: res.status, ...(await res.json()) };
+            };
+            const good = await change('Refunded');
+            expect(good.code === 200 && good.ok === true, JSON.stringify(good));
+            const bad = await change('Disputed');
+            expect(bad.code === 422 && bad.ok === false && /Cannot change/.test(bad.message), JSON.stringify(bad));
+        });
+        await check('BI dashboard: admin totals = database', async () => {
+            const { body } = await json(`/admin/bi-dashboard/data?range=custom&from=${day(-30)}&to=${day(0)}`);
+            const sum = await one("SELECT COUNT(*) AS n, SUM(status = 'Success') AS s, SUM(IF(status = 'Success', amount, 0)) AS a FROM recharges WHERE created_at >= ?", [`${day(-30)} 00:00:00`]);
+            expect(body.totals.total === Number(sum.n) && body.totals.success === Number(sum.s) && sameMoney(body.totals.amount, sum.a), `${JSON.stringify(body.totals)} / ${JSON.stringify(sum)}`);
+            expect(body.series.length === 31 && Array.isArray(body.apis) && Array.isArray(body.users), 'days, APIs or users are missing');
+            expect(body.series.reduce((n, d) => n + d.total, 0) === body.totals.total, 'days do not add up');
+        });
+        await check('BI dashboard: dates over 3 months back, in the future or reversed are refused', async () => {
+            for (const [from, to] of [[day(-100), day(0)], [day(0), day(1)], [day(0), day(-2)], ['x', day(0)]]) {
+                expect((await json(`/admin/bi-dashboard/data?range=custom&from=${from}&to=${to}`)).status === 422, `${from} to ${to} was accepted`);
+            }
+            for (const range of ['today', 'yesterday', '7days', 'week', 'month']) expect((await json(`/admin/bi-dashboard/data?range=${range}`)).status === 200, `${range} failed`);
+        });
+        await adminLogin('9000000002', 'Api@123', '/user/api/edit-self');
+        await check('BI dashboard: a client sees only his own data, never APIs or other users', async () => {
+            const other = await q(`INSERT INTO recharges (user_id, outlet_name, mobile_number, operator_id, operator_name, request_id, response_id, status, amount, debited_amount, api_id) VALUES (1, 'Other', '9', 2, 'Airtel', ?, ?, 'Success', 7777, 7777, 1)`, [`OTHER-${RUN}`, `OTHER-${RUN}`]);
+            try {
+                const mine = await one("SELECT SUM(IF(status = 'Success', amount, 0)) AS a FROM recharges WHERE user_id = ? AND created_at >= ?", [UID, `${day(0)} 00:00:00`]);
+                for (const trick of ['', '&user=1', '&userId=1', '&user_id=1', '&api=1']) {
+                    const { body } = await json(`/user/bi-dashboard/data?range=today${trick}`);
+                    expect(sameMoney(body.totals.amount, mine.a), `${trick}: ${body.totals.amount}, own is ${mine.a}`);
+                    expect(!('apis' in body) && !('users' in body) && !('activeUsers' in body.totals) && !JSON.stringify(body).includes('Mock Vendor'), 'admin data in the client answer');
+                }
+                for (const path of ['/admin/bi-dashboard', '/admin/bi-dashboard/data', '/admin/callback-logs', '/admin/recharge-api/balance/1']) {
+                    const res = await adminFetch(path);
+                    expect(res.status === 302 && /forbidden/.test(res.headers.get('location')), `${path} opened for a client (HTTP ${res.status})`);
+                }
+            } finally { await q('DELETE FROM recharges WHERE id = ?', [other.insertId]); }
+        });
+        await check('BI dashboard: every day balance (money added, spent, refunded on a later day)', async () => {
+            const w = await one('SELECT id, balance FROM wallets WHERE user_id = ?', [UID]);
+            const read = async () => (await json(`/user/bi-dashboard/data?range=custom&from=${day(-20)}&to=${day(-10)}`)).body.balances;
+            const before = await read();
+            const at = (n, time) => `${day(n)} ${time}`;
+            const add = (label, status, debited, created, updated) => q(`INSERT INTO recharges (user_id, outlet_name, mobile_number, operator_id, operator_name, request_id, response_id, status, amount, debited_amount, commission, created_at, updated_at) VALUES (?, 'T', '9', 2, 'Airtel', ?, ?, ?, 100, ?, 3, ?, ?)`, [UID, `BAL-${RUN}-${label}`, `BAL-${RUN}-${label}`, status, debited, created, updated]);
+            try {
+                await q("INSERT INTO wallet_transfers (wallet_id, amount, closing_amount, transcation_type, transcation_status, transcation_initiator, remark, created_at) VALUES (?, '500', '0', 'add', 'Success', 'x', ?, ?), (?, '900', '0', 'add', 'Failed', 'x', ?, ?)", [w.id, `BAL-${RUN}`, at(-15, '10:00:00'), w.id, `BAL-${RUN}`, at(-15, '10:00:00')]);
+                await add('spent', 'Success', 97, at(-14, '23:59:00'), at(-14, '23:59:01'));
+                await add('late', 'Refunded', 0, at(-13, '12:00:00'), at(-11, '09:00:00'));
+                const days = Object.fromEntries((await read()).map((d) => [d.day, d]));
+                const base = Object.fromEntries(before.map((d) => [d.day, d.closing]));
+                // Today's balance is unchanged, so the earlier days move by what happened after them.
+                const change = (n) => money(days[day(n)].closing - base[day(n)]);
+                expect(change(-10) === 0 && change(-11) === 0 && change(-12) === -97 && change(-13) === -97 && change(-14) === 0 && change(-15) === 97 && change(-16) === -403, [-16, -15, -14, -13, -12, -11, -10].map((n) => `${n}: ${change(n)}`).join(', '));
+                expect(days[day(-15)].added === 500 && days[day(-14)].spent === 97 && days[day(-13)].spent === 97 && days[day(-11)].refunded === 97, JSON.stringify(days[day(-11)]));
+            } finally {
+                await q('DELETE FROM wallet_transfers WHERE remark = ?', [`BAL-${RUN}`]);
+                await q('DELETE FROM recharges WHERE request_id LIKE ?', [`BAL-${RUN}-%`]);
+            }
+        });
+    } catch (e) {
+        fail('group 10h could run', e.message);
+    } finally {
+        await q('SET time_zone = @@global.time_zone');
+    }
+
+    // ── 10i. Banks, UPI QR codes, fund requests ─────────────────────────────
+    group('10i. Banks, UPI QR codes, fund requests');
+    const bankNo = `T${Date.now()}`;
+    const testBank = () => one('SELECT * FROM bank_masters WHERE account_number = ?', [bankNo]);
+    const bankForm = (values = {}) => ({ bank_name: 'AXIS BANK', branch_name: 'Test', account_holder_name: 'Test & Co', account_number: bankNo, ifsc_code: 'utib 0000000', upi: '1', upi_id: ' test.pay@testbank ', cdm: '1', cdm_charge: '25', ...values });
+    const requestsWith = (utr) => q('SELECT * FROM fund_requests WHERE utr = ?', [utr]);
+    try {
+        await adminLogin();
+        await readCsrf(await adminFetch('/admin/bank/add'));
+        await check('add bank: UPI ID is checked and saved, every way to pay is saved', async () => {
+            await adminFetch('/admin/bank/add', bankForm({ upi_id: '' }));
+            await adminFetch('/admin/bank/add', bankForm({ upi_id: 'not a upi id' }));
+            expect(!(await testBank()), 'saved with a missing or wrong UPI ID');
+            await adminFetch('/admin/bank/add', bankForm());
+            const bank = await testBank();
+            expect(bank?.upi_id === 'test.pay@testbank' && bank.upi === 1 && bank.cdm === 1 && bank.imps === 0 && bank.cdm_charge === 25 && bank.ifsc_code === 'UTIB0000000', JSON.stringify(bank));
+        });
+        const bank = await testBank();
+        await check('edit bank: a way to pay can be turned off, a charge can go back to 0', async () => {
+            await adminFetch('/admin/bank/modify', { ...bankForm({ cdm: '', cdm_charge: '0', imps: '1' }), id: bank.id });
+            let row = await testBank();
+            expect(row.cdm === 0 && row.cdm_charge === 0 && row.imps === 1, JSON.stringify(row));
+            await adminFetch('/admin/bank/modify', { ...bankForm(), id: bank.id });
+            row = await testBank();
+            expect(row.cdm === 1 && row.cdm_charge === 25, 'could not be turned on again');
+        });
+        await adminLogin('9000000002', 'Api@123', '/user/api/edit-self');
+        await check('client: a bank that is not his → no page, no QR code, no fund request', async () => {
+            expect((await adminFetch(`/user/bank/fundrequest/${bank.id}`)).status === 302, 'the page opened');
+            expect((await adminFetch(`/user/bank/qr/${bank.id}`)).status === 404, 'the QR code opened');
+            await adminFetch('/user/bank/fundrequest', { bank: bank.id, method: 'upi', amount: '100', utr: `${RUN}-X`, name: 'T', phone: '9876543210' });
+            expect((await requestsWith(`${RUN}-X`)).length === 0, 'the request was saved');
+        });
+        await q('INSERT INTO user_banks (user_id, bank_id) VALUES (?, ?)', [UID, bank.id]);
+        await check('client: QR code opens for his bank, not when UPI is off', async () => {
+            const res = await adminFetch(`/user/bank/qr/${bank.id}?amount=100`);
+            expect(res.status === 200 && /svg/.test(res.headers.get('content-type')) && /<path/.test(await res.text()), `HTTP ${res.status}`);
+            await q('UPDATE bank_masters SET upi = 0 WHERE id = ?', [bank.id]);
+            expect((await adminFetch(`/user/bank/qr/${bank.id}`)).status === 404, 'shown while UPI is off');
+            await q('UPDATE bank_masters SET upi = 1 WHERE id = ?', [bank.id]);
+        });
+        await check('fund request: wrong amounts and ways to pay are refused, the charge is taken off', async () => {
+            const send = (values) => adminFetch('/user/bank/fundrequest', { bank: bank.id, method: 'upi', amount: '100', utr: `${RUN}-F`, name: 'T', phone: '9876543210', ...values });
+            for (const bad of [{ amount: '-5' }, { amount: '0' }, { amount: '1e5' }, { amount: 'abc' }, { method: 'imps' }, { method: 'id' }, { method: '' }, { method: 'cdm', amount: '25' }, { utr: ' ' }, { phone: '12' }]) {
+                await send(bad);
+                expect((await requestsWith(`${RUN}-F`)).length === 0 && (await requestsWith('')).length === 0, `accepted: ${JSON.stringify(bad)}`);
+            }
+            await send({ method: 'cdm', amount: '500.50' });
+            const [row] = await requestsWith(`${RUN}-F`);
+            expect(row?.status === 'Pending' && row.requested_amount === '500.5' && row.amount_to_transfer === '475.5', JSON.stringify(row));
+        });
+        await adminLogin();
+        await check('fund request: a wrong PIN adds nothing, approving twice adds the money once, the request time stays', async () => {
+            const [row] = await requestsWith(`${RUN}-F`);
+            await q("UPDATE fund_requests SET requested_at = '2026-01-15 10:00:00' WHERE id = ?", [row.id]);
+            const before = await wallet();
+            await adminFetch('/admin/bank/fund-request', { fid: row.id, pin: '9999', status: 'Approved' });
+            expect(sameMoney(before, await wallet()), 'approved with a wrong PIN');
+            await adminFetch('/admin/bank/fund-request', { fid: row.id, pin: ADMIN_PIN, status: 'Approved' });
+            await adminFetch('/admin/bank/fund-request', { fid: row.id, pin: ADMIN_PIN, status: 'Approved' });
+            expect(sameMoney(await wallet() - before, 475.5), `wallet moved ${rupee(await wallet() - before)}`);
+            const after = await one("SELECT status, DATE_FORMAT(requested_at, '%Y-%m-%d %H:%i') AS t FROM fund_requests WHERE id = ?", [row.id]);
+            expect(after.status === 'Approved' && after.t === '2026-01-15 10:00', JSON.stringify(after));
+            runStartWallet += 475.5; // for the ledger below
+        });
+    } catch (e) {
+        fail('group 10i could run', e.message);
+    } finally {
+        await q('DELETE FROM wallet_transfers WHERE utr LIKE ?', [`${RUN}-%`]);
+        await q('DELETE FROM fund_requests WHERE utr LIKE ?', [`${RUN}-%`]);
+        await q('DELETE FROM bank_masters WHERE account_number = ?', [bankNo]);
     }
 
     // ── 11. Ledger ──────────────────────────────────────────────────────────

@@ -14,6 +14,10 @@ const bodyParserConfig = defineConfig({
             'application/csp-report',
         ],
     },
+    // Some vendors send their callback JSON as text/plain. Read as text, only through request.raw().
+    raw: {
+        types: ['text/*'],
+    },
     multipart: {
         autoProcess: true,
         convertEmptyStringsToNull: true,

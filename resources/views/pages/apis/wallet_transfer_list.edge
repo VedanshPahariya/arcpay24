@@ -46,6 +46,7 @@
     </div>
 
 
+    <div id="wallet-list" data-live-region>
     <div class="flex mx-8 mb-5 flex-row justify-between">
         <div class="order-1">
             <h1 class="text-lg font-medium text-gray-800">Wallet fund list</h1>
@@ -139,7 +140,7 @@
                 <tr>
                     <td class="px-5 py-4 text-sm font-medium whitespace-nowrap">
                         <div class=" flex justify-center content-center">
-                            <p class="font-medium text-gray-900 ">{{ index+1 }}.</p>
+                            <p class="font-medium text-gray-900 ">{{ pager.first + index + 1 }}.</p>
                         </div>
                     </td>
 
@@ -226,39 +227,11 @@
 
     </div>
 
-    <div class=" flex items-center justify-between mt-6">
-        <a href="?page={{ previous }}"
-            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 15.75L3 12m0 0l3.75-3.75M3 12h18" />
-            </svg>
+        @!component('pages/components/live_pager', { pager })
 
-            <span>
-                previous
-            </span>
-        </a>
-
-        <a href="?page={{ next }}"
-            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
-            <span>
-                Next
-            </span>
-
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 8.25L21 12m0 0l-3.75 3.75M21 12H3" />
-            </svg>
-        </a>
     </div>
-
 </section>
 
-<script>
-    document.querySelector('.rotate-svg').addEventListener('click', function () {
-        this.classList.toggle('rotate-infinite');
-    });
 
-</script>
-
+@include('pages/components/live_scripts')
 @include('pages/apis/page_footer')

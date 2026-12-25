@@ -11,6 +11,7 @@ import UserApiSwitch from "#models/user_api_switch";
 import WalletTransfer from "#models/wallet_transfer";
 import { sendSingleMsg } from "../helper/handleSMS.js";
 import { round2 } from "../helper/rechargeHelper.js";
+import { pageInput, pagerFor, paginate } from "../helper/pagerHelper.js";
 export default class UsersController {
     async getCreateUser({ view }) {
         const slabs = await SlabMaster.all();
@@ -221,8 +222,7 @@ export default class UsersController {
             const reqData = request.only(['uid', 'wid', 'limit', 'page']);
             const uid = reqData.uid;
             const wid = reqData.wid;
-            const limit = reqData.limit ? reqData.limit : 10;
-            const page = reqData.page ? reqData.page : 1;
+            const { page, limit } = pageInput(request);
             if (!uid || !wid) {
                 session.flash('notification', {
                     message: 'Wrong query parametrs passed.',
@@ -235,14 +235,15 @@ export default class UsersController {
                 .select(['name', 'outlet'])
                 .first();
             if (user) {
-                const walletTransfer = await WalletTransfer.query()
+                const walletTransfer = await paginate(WalletTransfer.query()
                     .where('wallet_id', wid)
-                    .select(['amount', 'closing_amount', 'transcation_type', 'transcation_status', 'transcation_initiator', 'utr', 'remark', 'createdAt'])
-                    .paginate(page, limit);
+                    .select(['id', 'amount', 'closing_amount', 'transcation_type', 'transcation_status', 'transcation_initiator', 'utr', 'remark', 'createdAt'])
+                    .orderBy('id', 'desc'), page, limit);
                 if (walletTransfer) {
                     return view.render('pages/admin/create_wallet_transfer', {
                         title: "Wallet Transfer",
                         data: walletTransfer,
+                        pager: pagerFor(walletTransfer, request),
                         user: user
                     });
                 }

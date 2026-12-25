@@ -1,0 +1,6 @@
+{{-- Result of one callback we sent to a client. row = webhook_deliveries --}}
+@let(names = { delivered: 'Delivered', pending: row.attempts ? 'Trying again' : 'Waiting', failed: 'Not delivered', replaced: 'Replaced by a newer status', cancelled: 'Cancelled' })
+<span class="font-semibold {{ row.status === 'delivered' ? 'text-brand-700' : row.status === 'failed' ? 'text-red-700' : 'text-gray-700' }}">{{ names[row.status] ?? row.status }}</span>
+@if(row.last_error && ['failed', 'pending'].includes(row.status))
+<span class="block text-xs text-gray-500">{{ row.last_error }}</span>
+@end

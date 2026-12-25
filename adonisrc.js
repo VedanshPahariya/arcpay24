@@ -20,7 +20,11 @@ export default defineConfig({
         () => import('@adonisjs/limiter/limiter_provider'),
         () => import('@adonisjs/cors/cors_provider')
     ],
-    preloads: [() => import('#start/routes'), () => import('#start/kernel')],
+    preloads: [
+        () => import('#start/routes'),
+        () => import('#start/kernel'),
+        { file: () => import('#start/callback_worker'), environment: ['web'] },
+    ],
     tests: {
         suites: [
             {

@@ -11,9 +11,8 @@ import db from "@adonisjs/lucid/services/db";
 import { handleTimeTakenInSec } from "../helper/handlePerformance.js";
 import UserApiSwitchGroup from "#models/user_api_switch_group";
 import RechargeApiOperator from "#models/recharge_api_operator";
-import Operator from "#models/operator";
-import { CallbackManager } from "../helper/callbackHelper.js";
-import { IN_PROCESS_MESSAGE, formatLog, parseLog, round2, settleRecharge } from "../helper/rechargeHelper.js";
+import { queueWebhook } from "../helper/webhookHelper.js";
+import { IN_PROCESS_MESSAGE, NEEDS_CHECK_MESSAGE, formatLog, parseLog, round2, settleRecharge } from "../helper/rechargeHelper.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CHANGES (Dec 2026) for GET /recharge-request → handleRecharge + callRechargeApis
@@ -164,16 +163,23 @@ export default class ApiRechargesController {
                 .select(['id', 'status', 'api_id', 'vendor_id', 'request_id', 'operator_id', 'response_id', 'responses'])
                 .first();
             if (recharge) {
-                if (recharge.status === "Success") {
-                    recharge.status = "Disputed";
-                    await recharge.save();
-                    setImmediate(() => this.processDispute(id, recharge.id).catch((error) => {
+                // Saved together with the client's callback, on a locked row that is still Success.
+                const disputed = await db.transaction(async (trx) => {
+                    const row = await Recharge.query({ client: trx }).where('id', recharge.id).forUpdate().firstOrFail();
+                    if (row.status !== "Success") return false;
+                    row.status = "Disputed";
+                    await row.save();
+                    await queueWebhook(row, { trx });
+                    return true;
+                });
+                if (disputed) {
+                    setImmediate(() => this.processDispute(recharge.id).catch((error) => {
                         console.error('[dispute] background step failed:', error.message);
                     }));
                     return response.json({
                         message: "Dispute marked successfully",
                         response: "Success",
-                        status: recharge.status
+                        status: "Disputed"
                     });
                 }
                 else {
@@ -192,8 +198,8 @@ export default class ApiRechargesController {
             return response.internalServerError({ error: "Some error occured!!" });
         }
     }
-    // [DISPUTE-FIX] Background part of a dispute: ask the vendor, log the replies, notify the client.
-    async processDispute(userId, rechargeId) {
+    // [DISPUTE-FIX] Background part of a dispute: ask the vendor, log the replies.
+    async processDispute(rechargeId) {
         const recharge = await Recharge.find(rechargeId);
         if (!recharge) return;
         const log = [];
@@ -236,19 +242,12 @@ export default class ApiRechargesController {
             await db.transaction(async (trx) => {
                 const fresh = await Recharge.query({ client: trx }).where('id', rechargeId).forUpdate().first();
                 if (!fresh) return;
-                if (vendorSaysSuccess && fresh.status === recharge_status[3]) {
-                    fresh.status = recharge_status[1];
-                }
+                const closed = vendorSaysSuccess && fresh.status === recharge_status[3];
+                if (closed) fresh.status = recharge_status[1];
                 fresh.responses = formatLog([...parseLog(fresh.responses), ...log]);
                 await fresh.save();
-                recharge.status = fresh.status;
+                if (closed) await queueWebhook(fresh, { trx });
             });
-        }
-        if (recharge.operator_id) {
-            const op = await Operator.query().where('id', recharge.operator_id).select(['operator_code']).first();
-            if (op) {
-                await CallbackManager(userId, recharge.request_id, recharge.response_id, op.operator_code, recharge.status);
-            }
         }
     }
     async callRechargeApis(apiId, account, amount, opCode, tid) {
@@ -636,6 +635,7 @@ export default class ApiRechargesController {
             };
             // ── Early exit: validation already failed ─────────────────────────
             if (currentStatus === "Failed") {
+                await queueWebhook(recharge); // this row was saved as Failed at once, so settleRecharge doesn't do it
                 return await finaliseRecharge();
             }
             // ══════════════════════════════════════════════════════════════════
@@ -802,7 +802,7 @@ export default class ApiRechargesController {
                 }
             };
             if (amountDebited && vendorMayHaveRecharged) {
-                await flagForAdmin('Error after vendor reply - needs check');
+                await flagForAdmin(NEEDS_CHECK_MESSAGE);
                 console.error("ATTENTION: recharge", rechargeId, "kept as Pending (vendor may have recharged) - no refund. Check it in admin reports.");
                 return pendingReply();
             }

@@ -138,6 +138,14 @@ __decorate([
 ], User.prototype, "callback_url", void 0);
 __decorate([
     column(),
+    __metadata("design:type", String)
+], User.prototype, "callback_method", void 0);
+__decorate([
+    column(),
+    __metadata("design:type", Object)
+], User.prototype, "callback_secret", void 0);
+__decorate([
+    column(),
     __metadata("design:type", Object)
 ], User.prototype, "api_token", void 0);
 __decorate([

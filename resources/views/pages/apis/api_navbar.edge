@@ -31,6 +31,9 @@
                 Dashboard
             </a>
 
+            <a class="px-4 py-2 mt-2 text-sm font-semibold text-brand-50 rounded-lg md:mt-0 md:ml-2 hover:bg-brand-800 hover:text-white focus:bg-brand-800 focus:outline-none transition"
+                onclick=show() href="{{ route('api.bi') }}">BI Dashboard</a>
+
 
             <div @click.away="open = false" class="relative" x-data="{ open: false }">
                 <button @click="open = !open"
@@ -46,9 +49,9 @@
                     class="absolute right-0 w-full mt-2 origin-top-right rounded-xl shadow-lg md:w-52 z-50">
                     <div class="p-1.5 bg-white rounded-xl ring-1 ring-brand-100">
                         <a class="block px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-brand-50 hover:text-brand-800 focus:bg-brand-50 focus:outline-none transition"
-                            href="{{ route('api.bank.fundRequest') }}" onclick=show()>Bank & Fund</a>
+                            href="{{ route('api.bank.fundRequest') }}" onclick=show()>Add money</a>
                         <a class="block px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-brand-50 hover:text-brand-800 focus:bg-brand-50 focus:outline-none transition"
-                            href="{{ route('api.bank.fundRequestList') }}" onclick=show()>Fund request</a>
+                            href="{{ route('api.bank.fundRequestList') }}" onclick=show()>Fund requests</a>
                         <a class="block px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-brand-50 hover:text-brand-800 focus:bg-brand-50 focus:outline-none transition"
                             href="{{ route('api.bank.wallet') }}" onclick=show()>Wallet</a>
                     </div>

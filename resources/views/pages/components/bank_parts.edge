@@ -1,0 +1,26 @@
+{{-- Shared by the bank and fund request pages: QR frame, copy buttons, pop-up background. Include once per page. --}}
+<style>
+    /* QR code inside four corner marks, like the frame of a UPI scanner */
+    .qr-plate { --c: var(--brand-600); --l: 26px; --w: 3px; display: inline-block; padding: 10px; background:
+        linear-gradient(var(--c), var(--c)) 0 0 / var(--l) var(--w), linear-gradient(var(--c), var(--c)) 0 0 / var(--w) var(--l),
+        linear-gradient(var(--c), var(--c)) 100% 0 / var(--l) var(--w), linear-gradient(var(--c), var(--c)) 100% 0 / var(--w) var(--l),
+        linear-gradient(var(--c), var(--c)) 0 100% / var(--l) var(--w), linear-gradient(var(--c), var(--c)) 0 100% / var(--w) var(--l),
+        linear-gradient(var(--c), var(--c)) 100% 100% / var(--l) var(--w), linear-gradient(var(--c), var(--c)) 100% 100% / var(--w) var(--l), #fff;
+        background-repeat: no-repeat; }
+    .qr-plate img { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+    dialog::backdrop { background: rgb(4 38 26 / .45); }
+</style>
+<script>
+    document.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-copy]');
+        if (!button) return;
+        const label = button.textContent;
+        try {
+            await navigator.clipboard.writeText(button.dataset.copy);
+            button.textContent = 'Copied';
+        } catch {
+            button.textContent = 'Select it to copy';
+        }
+        setTimeout(() => { button.textContent = label; }, 1800);
+    });
+</script>

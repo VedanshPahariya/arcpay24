@@ -16,6 +16,8 @@ import UserapikeysController from '#controllers/userapikeys_controller';
 import AdminReportsController from '#controllers/admin_reports_controller';
 import DashboardController from '#controllers/dashboard_controller';
 import UserReportsController from '#controllers/user_reports_controller';
+import CallbacksController from '#controllers/callbacks_controller';
+import BiDashboardsController from '#controllers/bi_dashboards_controller';
 router.get('/', [DashboardController, 'handleMainPage']);
 router.post('/csp-report', async ({ request }) => {
     const report = request.input('csp-report')
@@ -33,6 +35,13 @@ router.get('/logout', async ({ auth, response }) => {
     .use(middleware.auth());
 router.group(() => {
     router.get('/', [DashboardController, 'adminDashboardController']).as('dashboard');
+    router.get('/bi-dashboard', [BiDashboardsController, 'adminPage']).as('bi');
+    router.get('/bi-dashboard/data', [BiDashboardsController, 'adminData']).as('bi.data');
+    router.group(() => {
+        router.get('/', [CallbacksController, 'adminLogs']).as('list');
+        router.post('/resend', [CallbacksController, 'adminResend']).as('resend');
+        router.post('/reviewed', [CallbacksController, 'markReviewed']).as('reviewed');
+    }).prefix('/callback-logs').as('callbacks');
     router.get('/form', [DashboardController, 'changeUserProfileForm']).as('creds');
     router.post('/creds', [DashboardController, 'changeUserProfile']).as('cred');
     router.get('/get-ip', [DashboardController, 'getUserIpDetails']).as('ip');
@@ -54,7 +63,9 @@ router.group(() => {
         router.get('/', [RechargeApisController, 'RechargeApiList']).as('list');
         router.get('/create', [RechargeApisController, 'getRechargeApiForm']).as('form');
         router.post('/create', [RechargeApisController, 'postRechargeApi']).as('create');
+        router.get('/edit/:id', [RechargeApisController, 'getEditForm']).as('editForm').where('id', router.matchers.number());
         router.post('/edit', [RechargeApisController, 'modifyApi']).as('edit');
+        router.get('/balance/:id', [RechargeApisController, 'getBalance']).as('balance').where('id', router.matchers.number());
     }).prefix('/recharge-api').as('rechargeApi');
     router.group(() => {
         router.get('/', [RechargeApisController, 'getRechargeApiOperator']).as('get');
@@ -107,7 +118,9 @@ router.group(() => {
         router.post('/fund-request', [BankMastersController, 'actionOnFundRequest']).as('fund-action');
         router.get('/add', [BankMastersController, 'getBankForm']).as('form');
         router.post('/add', [BankMastersController, 'createBank']).as('create');
+        router.get('/edit/:id', [BankMastersController, 'getEditForm']).as('editForm').where('id', router.matchers.number());
         router.post('/modify', [BankMastersController, 'modifyBank']).as('modify');
+        router.get('/qr', [BankMastersController, 'previewQr']).as('qr');
     }).prefix('/bank').as('bank');
     router.group(() => {
         router.get('/', [AdminReportsController, 'rechargeReport']).as('get');
@@ -135,6 +148,8 @@ router.get('/api-document', ({ view }) => {
 ]);
 router.group(() => {
     router.get('/', [DashboardController, 'userDashboardController']).as('dashboard');
+    router.get('/bi-dashboard', [BiDashboardsController, 'userPage']).as('bi');
+    router.get('/bi-dashboard/data', [BiDashboardsController, 'userData']).as('bi.data');
     router.group(() => {
         router.get('/', [UserFundRequestsController, 'getFundRequest']).as('fundRequest');
         router.get('/fundrequest/:id', [UserFundRequestsController, 'getAddFundRequestForm'])
@@ -142,6 +157,7 @@ router.group(() => {
             .where('id', {
             match: /^[0-9]+$/,
         });
+        router.get('/qr/:id', [UserFundRequestsController, 'getQr']).as('qr').where('id', router.matchers.number());
         router.post('/fundrequest', [UserFundRequestsController, 'handleFundRequest']).as('addFund');
         router.get('/fundrequest/list', [UserFundRequestsController, 'getFundRequestList']).as('fundRequestList');
         router.get('/wallet-transcation', [UserFundRequestsController, 'getWalletTransferList']).as('wallet');
@@ -157,8 +173,10 @@ router.group(() => {
         router.post('/token', [UserapikeysController, 'getUserToken']).as('gettoken');
         router.get('/ip-address', [UserapikeysController, 'getIPAddress']).as('getIp');
         router.post('/ip-address', [UserapikeysController, 'editIpAddress']).as('addIP');
-        router.get('/get-callback', [UserapikeysController, 'getCallback']).as('get-callback');
-        router.post('/callback', [UserapikeysController, 'addCallback']).as('callback');
+        router.get('/get-callback', [CallbacksController, 'userPage']).as('get-callback');
+        router.post('/callback', [CallbacksController, 'userSave']).as('callback');
+        router.post('/callback/test', [CallbacksController, 'userTest']).as('callback-test');
+        router.post('/callback/resend', [CallbacksController, 'userResend']).as('callback-resend');
         router.get('/edit-self', [UserapikeysController, 'viewEditSelf']).as('edit-self-form');
         router.post('/edit-self', [UserapikeysController, 'edit_self']).as('edit-self');
     }).prefix('/api').as('user');
@@ -206,6 +224,9 @@ router.group(() => {
         });
     });
 });
+// Vendors call this to tell us the result of a recharge. The key is different for every recharge API
+// (Recharge APIs → Edit). See app/helper/vendorCallbackHelper.js.
+router.route('/vendor-callback/:key', ['GET', 'POST'], [CallbacksController, 'receive']).as('vendor-callback');
 router.get('/forbidden', ({ view }) => {
     return view.render('pages/forbidden_page');
 }).as('forbidden-page');

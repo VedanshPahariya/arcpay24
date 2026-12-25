@@ -56,6 +56,17 @@ export const Fund_request_options = [
     "Approved",
     "Rejected"
 ];
+// Ways to pay money into a bank account: the column in bank_masters, its name on the pages, and the
+// column with its charge (if it has one).
+export const Payment_methods = {
+    upi: { name: 'UPI' },
+    imps: { name: 'IMPS' },
+    neft: { name: 'NEFT' },
+    rtgs: { name: 'RTGS' },
+    cdm: { name: 'Cash machine (CDM)', charge: 'cdm_charge' },
+    cash_deposit: { name: 'Cash at the branch', charge: 'cash_deposite_charge' },
+    third_party_transfer: { name: 'Third party transfer', charge: 'third_party_transfer_charge' },
+};
 export const BankList = [
     "ALLAHABAD BANK",
     "ANDHRA BANK",

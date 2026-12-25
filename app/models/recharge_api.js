@@ -50,6 +50,50 @@ __decorate([
 ], RechargeApi.prototype, "callback_url", void 0);
 __decorate([
     column(),
+    __metadata("design:type", Boolean)
+], RechargeApi.prototype, "callback_enabled", void 0);
+__decorate([
+    column(),
+    __metadata("design:type", Object)
+], RechargeApi.prototype, "callback_key", void 0);
+__decorate([
+    column(),
+    __metadata("design:type", Object)
+], RechargeApi.prototype, "callback_ref_key", void 0);
+__decorate([
+    column(),
+    __metadata("design:type", Object)
+], RechargeApi.prototype, "callback_vendor_id_key", void 0);
+__decorate([
+    column(),
+    __metadata("design:type", Object)
+], RechargeApi.prototype, "callback_status_key", void 0);
+__decorate([
+    column(),
+    __metadata("design:type", Object)
+], RechargeApi.prototype, "callback_liveid_key", void 0);
+__decorate([
+    column(),
+    __metadata("design:type", Object)
+], RechargeApi.prototype, "callback_success_codes", void 0);
+__decorate([
+    column(),
+    __metadata("design:type", Object)
+], RechargeApi.prototype, "callback_failed_codes", void 0);
+__decorate([
+    column(),
+    __metadata("design:type", Object)
+], RechargeApi.prototype, "callback_secret", void 0);
+__decorate([
+    column(),
+    __metadata("design:type", Object)
+], RechargeApi.prototype, "callback_signature_header", void 0);
+__decorate([
+    column(),
+    __metadata("design:type", Object)
+], RechargeApi.prototype, "callback_ips", void 0);
+__decorate([
+    column(),
     __metadata("design:type", String)
 ], RechargeApi.prototype, "status_key", void 0);
 __decorate([

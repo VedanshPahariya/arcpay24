@@ -509,29 +509,41 @@
                     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                         <div>
                             <h2 class="text-3xl font-bold mb-2">Callback URL</h2>
-                            <p class="text-brand-100">Receive transaction updates</p>
+                            <p class="text-brand-100">We tell your server when a recharge succeeds or fails</p>
                         </div>
-                        <span class="method-badge method-get">GET</span>
+                        <span class="method-badge method-get">POST or GET</span>
                     </div>
                 </div>
 
-                <div class="p-6">
-                    <!-- Endpoint -->
-                    <div class="mb-8">
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">Your Callback URL</label>
-                        <div class="flex items-center gap-2 bg-gray-100 p-4 rounded-lg">
-                            <code class="flex-1 text-brand-600 font-mono text-sm md:text-base overflow-x-auto">
-                                http://yourdomain.com/callbackpage
-                            </code>
-                        </div>
-                        <p class="mt-2 text-sm text-gray-600">
-                            <i class="fas fa-info-circle mr-1"></i>
-                            Configure this URL in your dashboard to receive automatic transaction updates
-                        </p>
+                <div class="p-6 space-y-8">
+                    <div class="text-gray-600 space-y-2">
+                        <p>Add your address in API &amp; Settings → Callback URL. With POST you get JSON and an <code>X-Signature</code> header:
+                            the HMAC-SHA256 (hex) of the raw request body, made with your signing secret. With GET the values are put in your URL.</p>
+                        <p>Answer with HTTP 200 within 10 seconds. If not, we try again after 1, 5, 15, 60 and 360 minutes.</p>
+                        <p>The same callback can arrive more than once. Skip it if you already saved this <code>responseId</code> with this <code>status</code>.</p>
                     </div>
+                    <div class="bg-gray-900 rounded-lg p-4 overflow-x-auto">
+                        <pre class="text-gray-100 text-sm"><code>POST https://yourdomain.com/callback
+Content-Type: application/json
+X-Signature: 5f2c…
 
+{
+  "event": "recharge.status",
+  "responseId": "RecBy5201234$k3x9ab",
+  "reqId": "MYREF001",
+  "status": "Success",
+  "operator": "Airtel",
+  "operatorCode": "AT01",
+  "liveId": "OP123456789",
+  "amount": 239,
+  "account": "9876543210",
+  "debited": 231.83,
+  "updatedAt": "2026-12-26T21:30:00+05:30",
+  "timestamp": "2026-12-26T21:30:01+05:30"
+}</code></pre>
+                    </div>
                     <div>
-                        <h3 class="text-xl font-bold text-gray-800 mb-4">Callback Parameters</h3>
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Fields</h3>
                         <div class="table-responsive">
                             <table class="w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
                                 <thead class="bg-brand-900 text-white">
@@ -542,8 +554,44 @@
                                 </thead>
                                 <tbody class="divide-y divide-gray-200">
                                     <tr class="hover:bg-brand-50">
+                                        <td class="px-6 py-4 font-medium text-gray-900">event</td>
+                                        <td class="px-6 py-4 text-gray-600"><code>recharge.status</code>, or <code>test</code> when you press Send test</td>
+                                    </tr>
+                                    <tr class="hover:bg-brand-50">
+                                        <td class="px-6 py-4 font-medium text-gray-900">responseId</td>
+                                        <td class="px-6 py-4 text-gray-600">Our recharge id, the same as in the /recharge-request reply</td>
+                                    </tr>
+                                    <tr class="hover:bg-brand-50">
+                                        <td class="px-6 py-4 font-medium text-gray-900">reqId</td>
+                                        <td class="px-6 py-4 text-gray-600">Your own request id</td>
+                                    </tr>
+                                    <tr class="hover:bg-brand-50">
                                         <td class="px-6 py-4 font-medium text-gray-900">status</td>
-                                        <td class="px-6 py-4 text-gray-600">Success, Failed, Pending</td>
+                                        <td class="px-6 py-4 text-gray-600">Success, Failed, Pending, Disputed or Refunded</td>
+                                    </tr>
+                                    <tr class="hover:bg-brand-50">
+                                        <td class="px-6 py-4 font-medium text-gray-900">operator, operatorCode</td>
+                                        <td class="px-6 py-4 text-gray-600">Operator name and code</td>
+                                    </tr>
+                                    <tr class="hover:bg-brand-50">
+                                        <td class="px-6 py-4 font-medium text-gray-900">liveId</td>
+                                        <td class="px-6 py-4 text-gray-600">Operator reference. Can be null</td>
+                                    </tr>
+                                    <tr class="hover:bg-brand-50">
+                                        <td class="px-6 py-4 font-medium text-gray-900">amount</td>
+                                        <td class="px-6 py-4 text-gray-600">Recharge amount</td>
+                                    </tr>
+                                    <tr class="hover:bg-brand-50">
+                                        <td class="px-6 py-4 font-medium text-gray-900">account</td>
+                                        <td class="px-6 py-4 text-gray-600">Mobile or account number</td>
+                                    </tr>
+                                    <tr class="hover:bg-brand-50">
+                                        <td class="px-6 py-4 font-medium text-gray-900">debited</td>
+                                        <td class="px-6 py-4 text-gray-600">Amount taken from your wallet. 0 after a refund</td>
+                                    </tr>
+                                    <tr class="hover:bg-brand-50">
+                                        <td class="px-6 py-4 font-medium text-gray-900">updatedAt, timestamp</td>
+                                        <td class="px-6 py-4 text-gray-600">When the status changed, and when this message was made (Indian time)</td>
                                     </tr>
                                 </tbody>
                             </table>

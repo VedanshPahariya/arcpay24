@@ -1,4 +1,9 @@
+import axios from 'axios';
+import env from '#start/env';
 import { Api_method } from '../enums/enums.js';
+import { balanceError, readBalance } from '../helper/balanceHelper.js';
+import { pageInput, pagerFor, paginate } from '../helper/pagerHelper.js';
+import { cleanText, cleanUrl, randomKey } from '../helper/textHelper.js';
 import RechargeApi from '#models/recharge_api';
 import { createRechargeApiValidator, editRechargeApiValidator } from '#validators/recharge_api';
 import db from '@adonisjs/lucid/services/db';
@@ -17,193 +22,133 @@ const wantsJson = (request) => request.ajax() || String(request.header('accept')
 const errorMessage = (error) => (error && error.code === 'E_VALIDATION_ERROR' && Array.isArray(error.messages) && error.messages[0]?.message)
     ? `${error.messages[0].field}: ${error.messages[0].message}`
     : (error?.message || 'Something went wrong.');
+// Everything the create / edit form can set. URLs lose every space and line break; other
+// values lose extra spaces. An empty box becomes null, so a URL can also be removed.
+const URL_FIELDS = ['recharge_request_url', 'balance_check_url', 'status_check_url', 'dispute_request_url'];
+const TEXT_FIELDS = [
+    'name', 'api_method', 'status_key', 'liveid_key', 'response_id_key', 'message_key', 'balance_key',
+    'callback_ref_key', 'callback_vendor_id_key', 'callback_status_key', 'callback_liveid_key',
+    'callback_secret', 'callback_signature_header', 'callback_ips',
+];
+const CODE_FIELDS = ['success_codes', 'failed_codes', 'callback_success_codes', 'callback_failed_codes'];
+const cleanApiInput = (request) => {
+    const input = request.all();
+    const clean = { callback_enabled: Boolean(input.callback_enabled) };
+    for (const field of URL_FIELDS) clean[field] = cleanUrl(input[field]);
+    for (const field of TEXT_FIELDS) clean[field] = cleanText(input[field]);
+    for (const field of CODE_FIELDS) {
+        clean[field] = [].concat(input[field] ?? []).join(',').split(',').map(cleanText).filter(Boolean).join(',') || null;
+    }
+    return clean;
+};
+// A callback can only be matched to a recharge by our id or the vendor's id.
+const callbackProblem = (values) => (values.callback_enabled && !values.callback_ref_key && !values.callback_vendor_id_key
+    ? 'To use the vendor callback, fill "Our recharge id field" or "Vendor id field".'
+    : null);
+const publicAddress = (request) => (env.get('APP_URL') || `${request.protocol()}://${request.host()}`).replace(/\/+$/, '');
+const BALANCE_TIMEOUT_MS = 15000;
+
 export default class RechargeApisController {
     async RechargeApiList({ request, view }) {
-        const reqData = request.only(['page', 'limit']);
-        const page = reqData.page ? Number(reqData.page) : 1;
-        const limit = reqData.limit ? Number(reqData.limit) : 10;
-        const rechargeApiList = await RechargeApi.query().orderBy('id').paginate(page, limit);
-        let previous = page;
-        if (page > 1) {
-            previous = page - 1;
-        }
-        let next = page;
-        if ((rechargeApiList.total - (page * limit)) > 0) {
-            next += 1;
-        }
+        const { page, limit } = pageInput(request, { sizes: [10, 20, 50] });
+        const list = await paginate(RechargeApi.query().orderBy('id'), page, limit);
         return view.render('pages/admin/recharge_api_table', {
-            title: "Recharge Api table",
-            list: rechargeApiList,
-            previous,
-            next
+            title: 'Recharge APIs',
+            list,
+            pager: pagerFor(list, request, { sizes: [10, 20, 50] }),
+            cleanUrl,
         });
     }
+    // GET /admin/recharge-api/balance/:id → JSON. The page calls this once for every API, so one
+    // slow or broken vendor doesn't hold up the others.
+    //   state: ok | not_set (no balance URL) | error (message says why)
+    async getBalance({ params, response }) {
+        const api = await RechargeApi.find(params.id);
+        if (!api) return response.status(404).json({ state: 'error', message: 'API not found' });
+        const url = cleanUrl(api.balance_check_url);
+        if (!url) return response.json({ state: 'not_set', message: 'No balance URL' });
+        try {
+            const options = { timeout: BALANCE_TIMEOUT_MS, signal: AbortSignal.timeout(BALANCE_TIMEOUT_MS + 1000), maxContentLength: 1000000 };
+            const res = api.api_method === 'POST' ? await axios.post(url, undefined, options) : await axios.get(url, options);
+            return response.json({ ...readBalance(res.data, api.balance_key), checkedAt: new Date().toISOString() });
+        }
+        catch (error) {
+            return response.json({ state: 'error', message: balanceError(error) });
+        }
+    }
     async getRechargeApiForm({ view }) {
+        return view.render('pages/admin/add_recharge_api', { title: 'Add Recharge Api', method: Api_method, api: {}, editing: false });
+    }
+    async getEditForm({ params, request, response, session, view }) {
+        const api = await RechargeApi.find(params.id);
+        if (!api) {
+            session.flash('notification', { message: 'API not found.', type: 'error' });
+            return response.redirect().toRoute('admin.rechargeApi.list');
+        }
+        if (!api.callback_key) {
+            api.callback_key = randomKey();
+            await api.save();
+        }
+        const values = { ...api.$attributes };
+        for (const field of URL_FIELDS) values[field] = cleanUrl(values[field]);
         return view.render('pages/admin/add_recharge_api', {
-            title: 'Add Recharge Api',
-            method: Api_method
+            title: `Edit ${api.name}`, method: Api_method, api: values, editing: true,
+            callbackUrl: `${publicAddress(request)}/vendor-callback/${api.callback_key}`,
         });
     }
     async postRechargeApi({ request, response, session }) {
-        const trx = await db.transaction();
+        const back = (message) => {
+            session.flashAll();
+            session.flash('notification', { message, type: 'error' });
+            return response.redirect().toRoute('admin.rechargeApi.form');
+        };
         try {
-            const reqData = request.all();
-            const payload = await createRechargeApiValidator.validate(reqData);
-            let api;
-            api = await RechargeApi.findBy('name', payload.name);
-            if (api) {
-                session.flash('notification', {
-                    message: 'Api with this name already exists.',
-                    type: 'error'
-                });
-                return response.redirect().toRoute('admin.rechargeApi.form');
-            }
-            const name = payload.name;
-            const api_method = payload.api_method;
-            const recharge_request_url = payload.recharge_request_url.toString();
-            const balance_check_url = payload.balance_check_url?.toString();
-            const status_check_url = payload.status_check_url?.toString();
-            const dispute_request_url = payload.dispute_request_url?.toString();
-            const status_key = payload.status_key;
-            const liveid_key = payload.liveid_key;
-            const response_id_key = payload.response_id_key;
-            const message_key = payload.message_key;
-            const success_codes = payload.success_codes;
-            const failed_codes = payload.failed_codes;
-            const balance_key = payload.balance_key;
-            api = await RechargeApi.create({
-                name: name,
-                api_method: api_method,
-                recharge_request_url: recharge_request_url,
-                balance_check_url: balance_check_url,
-                status_check_url: status_check_url,
-                dispute_request_url: dispute_request_url,
-                status_key: status_key,
-                liveid_key: liveid_key,
-                response_id_key: response_id_key,
-                message_key: message_key,
-                success_codes: success_codes,
-                failed_codes: failed_codes,
-                balance_key: balance_key
-            });
-            api.useTransaction(trx);
-            const x = await api.save();
-            const operators = await Operator.all();
-            operators.forEach(async (op) => {
-                const rechargeApiOperator = await RechargeApiOperator.create({
+            const payload = await createRechargeApiValidator.validate(cleanApiInput(request));
+            const problem = callbackProblem(payload);
+            if (problem) return back(problem);
+            if (await RechargeApi.findBy('name', payload.name)) return back('Api with this name already exists.');
+            // The API and its operator rows are saved together, or not at all.
+            const api = await db.transaction(async (trx) => {
+                const created = await RechargeApi.create({ ...payload, callback_key: randomKey() }, { client: trx });
+                const operators = await Operator.query({ client: trx });
+                await RechargeApiOperator.createMany(operators.map((op) => ({
                     operator_id: op.id,
                     operator_name: op.operator_name,
                     operator_code: '',
-                    recharge_api: x.id
-                });
-                rechargeApiOperator.useTransaction(trx);
-                await rechargeApiOperator.save();
+                    recharge_api: created.id,
+                })), { client: trx });
+                return created;
             });
-            await trx.commit();
+            session.flash('notification', { message: `${api.name} added. Now set its operator codes.`, type: 'success' });
             return response.redirect().toRoute('admin.rechargeApi.list');
         }
         catch (error) {
-            await trx.rollback();
-            session.flash('notification', {
-                message: error.message,
-                type: 'error'
-            });
-            return response.redirect().toRoute('admin.rechargeApi.form');
+            return back(errorMessage(error));
         }
     }
     async modifyApi({ request, response, session }) {
-        const reqData = request.all();
+        const id = request.input('id');
+        const done = (message, type) => {
+            session.flash('notification', { message, type });
+            return type === 'error' && /^\d+$/.test(String(id))
+                ? response.redirect().toRoute('admin.rechargeApi.editForm', { id })
+                : response.redirect().toRoute('admin.rechargeApi.list');
+        };
         try {
-            const payload = await editRechargeApiValidator.validate(reqData);
-            let api = await RechargeApi.find(payload.id);
-            if (!api) {
-                session.flash('notification', {
-                    message: 'Invalid info',
-                    type: 'error'
-                });
-                return response.redirect().toRoute('admin.rechargeApi.list');
-            }
-            const Name = payload.name;
-            const ApiMethod = payload.api_method;
-            const StatusKey = payload.status_key;
-            const LiveId = payload.liveid_key;
-            const MessageKey = payload.message_key;
-            const ResponseId = payload.response_id_key;
-            const SuccessCodes = payload.success_codes;
-            const FailedCodes = payload.failed_codes;
-            const BalanceKey = payload.balance_key;
-            const RechargeRequestURL = payload.recharge_request_url.toString();
-            const BalanceCheckURL = payload.balance_check_url?.toString();
-            const StatusCheckURL = payload.status_check_url?.toString();
-            const DisputeRequestURL = payload.dispute_request_url?.toString();
-            if (api.name !== Name) {
-                const checkName = await RechargeApi.findBy('name', Name);
-                if (!checkName) {
-                    api.name = Name;
-                }
-                else {
-                    session.flash('notification', {
-                        message: 'API with this name already exists!',
-                        type: 'error'
-                    });
-                    return response.redirect().toRoute('admin.rechargeApi.list');
-                }
-            }
-            if (api.api_method !== ApiMethod) {
-                if (ApiMethod === 'GET' || ApiMethod === 'POST') {
-                    api.api_method = ApiMethod;
-                }
-                else {
-                    session.flash('notification', {
-                        message: 'Wrong api method..',
-                        type: 'error'
-                    });
-                    return response.redirect().toRoute('admin.rechargeApi.list');
-                }
-            }
-            if (api.status_key !== StatusKey) {
-                api.status_key = StatusKey;
-            }
-            if (api.liveid_key !== LiveId) {
-                api.liveid_key = LiveId;
-            }
-            if (api.message_key !== MessageKey) {
-                api.message_key = MessageKey;
-            }
-            if (api.response_id_key !== ResponseId) {
-                api.response_id_key = ResponseId;
-            }
-            api.success_codes = SuccessCodes;
-            api.failed_codes = FailedCodes;
-            if (api.balance_key !== BalanceKey) {
-                api.balance_key = BalanceKey;
-            }
-            if (api.recharge_request_url !== RechargeRequestURL) {
-                api.recharge_request_url = RechargeRequestURL;
-            }
-            if (BalanceCheckURL && api.balance_check_url !== BalanceCheckURL) {
-                api.balance_check_url = BalanceCheckURL;
-            }
-            if (StatusCheckURL && api.status_check_url !== StatusCheckURL) {
-                api.status_check_url = StatusCheckURL;
-            }
-            if (DisputeRequestURL && api.dispute_request_url !== DisputeRequestURL) {
-                api.dispute_request_url = DisputeRequestURL;
-            }
+            const { id: apiId, ...payload } = await editRechargeApiValidator.validate({ id, ...cleanApiInput(request) });
+            const problem = callbackProblem(payload);
+            if (problem) return done(problem, 'error');
+            const api = await RechargeApi.find(apiId);
+            if (!api) return done('API not found.', 'error');
+            const sameName = await RechargeApi.query().where('name', payload.name).whereNot('id', api.id).first();
+            if (sameName) return done('API with this name already exists!', 'error');
+            api.merge(payload);
+            if (!api.callback_key || request.input('new_callback_key')) api.callback_key = randomKey();
             await api.save();
-            session.flash('notification', {
-                message: 'Api modified successfully..',
-                type: 'success'
-            });
-            return response.redirect().toRoute('admin.rechargeApi.list');
+            return done(`${api.name} saved.`, 'success');
         }
         catch (error) {
-            console.log(error.message);
-            session.flash('notification', {
-                message: error.message,
-                type: 'error'
-            });
-            return response.redirect().toRoute('admin.rechargeApi.list');
+            return done(errorMessage(error), 'error');
         }
     }
     async getRechargeApiOperator({ request, view, session, response }) {

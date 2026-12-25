@@ -1,6 +1,5 @@
 import User from '#models/user';
 import { UserIpValidator } from '#validators/ip';
-import { CallbackURLValidator } from '#validators/recharge_api';
 import { EditSelfValidator } from '#validators/user';
 export default class UserapikeysController {
     async viewUserApiToken({ view }) {
@@ -102,43 +101,6 @@ export default class UserapikeysController {
             }
             session.flash('notification', {
                 message: 'Something went wrong!!',
-                type: 'error'
-            });
-            return response.redirect().back();
-        }
-        catch (error) {
-            session.flash('notification', {
-                message: error.message,
-                type: 'error'
-            });
-            return response.redirect().back();
-        }
-    }
-    async getCallback({ auth, view }) {
-        const user = auth.getUserOrFail()?.callback_url;
-        return view.render('pages/apis/callback_url', {
-            title: "Callback URL",
-            url: user ? user : ""
-        });
-    }
-    async addCallback({ request, auth, session, response }) {
-        try {
-            const user = auth.getUserOrFail();
-            const reqData = request.only(['pin', 'callback']);
-            const payload = await CallbackURLValidator.validate(reqData);
-            const pin = payload.pin;
-            const callback = payload.callback;
-            if (user && user.pin === pin) {
-                user.callback_url = callback;
-                await user.save();
-                session.flash('notification', {
-                    message: 'Callback saved',
-                    type: 'success'
-                });
-                return response.redirect().back();
-            }
-            session.flash('notification', {
-                message: 'Some error happened',
                 type: 'error'
             });
             return response.redirect().back();

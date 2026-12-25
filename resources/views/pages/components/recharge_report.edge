@@ -1,0 +1,226 @@
+{{-- ═══════════════════════════════════════════════════════════════
+     Recharge report: filters + table + page buttons. Used by the admin and the client page.
+     Needs: ops, recs, res, pager, filter, filterError, reportUrl, isAdmin
+     Paging, filters and status changes replace only #recharge-report (public/js/live-list.js).
+     ═══════════════════════════════════════════════════════════════ --}}
+@let(box = 'w-full rounded-lg border-gray-300 bg-white p-2.5 text-sm text-gray-900 focus:ring-brand-500 focus:border-brand-500')
+@let(statuses = ['Pending', 'Success', 'Failed', 'Disputed', 'Refunded'])
+@let(criteriaList = isAdmin ? { 'Request Id': 'Request ID', 'Vendor Id': 'Vendor ID', 'Live Id': 'Live ID', 'Response Id': 'Response ID', Phone: "User's phone", Account: 'Account' } : { 'Request Id': 'Request ID', 'Live Id': 'Live ID', 'Response Id': 'Response ID', Account: 'Account' })
+<style>
+    #recharge-report tbody tr:nth-child(even) { background-color: #f2f4f8; }
+    #recharge-report tbody tr:hover { background-color: var(--brand-50); }
+    dialog::backdrop { background: rgb(4 38 26 / .45); }
+</style>
+<section class="mt-5 mb-5 py-3 mx-auto px-2 md:px-4">
+    @flashMessage('notification')
+    @!component('pages/components/toast', { message: $message.message, type: $message.type })
+    @end
+
+    <h1 class="mx-2 mb-4 text-xl font-bold text-gray-900">Recharge report</h1>
+
+    <form action="{{ reportUrl }}" method="get" data-live-form="recharge-report" class="mx-2 mb-5">
+        <div class="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-7">
+            <label class="text-sm font-medium text-gray-700">Operator
+                <select name="op" class="mt-1 {{ box }}">
+                    <option value="">All</option>
+                    @each(op in ops)
+                    <option value="{{ op.id }}" {{ String(op.id) === filter.op ? 'selected' : '' }}>{{ op.operator_name }}</option>
+                    @end
+                </select>
+            </label>
+            <label class="text-sm font-medium text-gray-700">Status
+                <select name="status" class="mt-1 {{ box }}">
+                    <option value="">All</option>
+                    @each(name in statuses)
+                    <option value="{{ name }}" {{ name === filter.status ? 'selected' : '' }}>{{ name }}</option>
+                    @end
+                </select>
+            </label>
+            <label class="text-sm font-medium text-gray-700">API
+                <select name="rec" class="mt-1 {{ box }}">
+                    <option value="">All</option>
+                    @each(re in recs)
+                    <option value="{{ re.id }}" {{ String(re.id) === filter.rec ? 'selected' : '' }}>{{ re.name }}</option>
+                    @end
+                </select>
+            </label>
+            <label class="text-sm font-medium text-gray-700">Search in
+                <select name="criteria" class="mt-1 {{ box }}">
+                    <option value="">Choose</option>
+                    @each((label, name) in criteriaList)
+                    <option value="{{ name }}" {{ name === filter.criteria ? 'selected' : '' }}>{{ label }}</option>
+                    @end
+                </select>
+            </label>
+            <label class="text-sm font-medium text-gray-700">Value
+                <input type="text" name="val" value="{{ filter.val ?? '' }}" placeholder="Exact value" class="mt-1 {{ box }}">
+            </label>
+            <label class="text-sm font-medium text-gray-700">From
+                <input type="date" name="f" value="{{ filter.f ?? '' }}" class="mt-1 {{ box }}">
+            </label>
+            <label class="text-sm font-medium text-gray-700">To
+                <input type="date" name="t" value="{{ filter.t ?? '' }}" class="mt-1 {{ box }}">
+            </label>
+        </div>
+        <div class="mt-3 flex gap-2">
+            <button type="submit" class="rounded-lg bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-700">Show</button>
+            <button type="button" data-live-clear="recharge-report" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-brand-50">Clear</button>
+        </div>
+    </form>
+
+    <div id="recharge-report" data-live-region>
+        @if(filterError)
+        <p class="mx-2 mb-3 rounded-lg bg-red-50 px-4 py-2 text-sm font-medium text-red-700">{{ filterError }}</p>
+        @end
+        <div class="mx-2 overflow-x-auto rounded-lg shadow-lg">
+            <table class="w-full bg-white text-left text-sm text-gray-700">
+                <thead class="bg-brand-900 text-xs uppercase tracking-wide text-white">
+                    <tr class="[&>th]:whitespace-nowrap [&>th]:px-4 [&>th]:py-3.5 [&>th]:font-semibold">
+                        <th scope="col">S. No.</th>
+                        <th scope="col">Outlet</th>
+                        <th scope="col">Account</th>
+                        <th scope="col">Operator</th>
+                        <th scope="col">Status</th>
+                        @if(isAdmin)
+                        <th scope="col">API</th>
+                        @end
+                        <th scope="col" class="text-right">Amount</th>
+                        <th scope="col" class="text-right">Debited</th>
+                        <th scope="col" class="text-right">Commission</th>
+                        <th scope="col">Request ID</th>
+                        <th scope="col">Live ID</th>
+                        <th scope="col">Response ID</th>
+                        @if(isAdmin)
+                        <th scope="col">Vendor ID</th>
+                        <th scope="col" class="text-right">API calls</th>
+                        <th scope="col">Response time</th>
+                        @end
+                        <th scope="col">Recharged at</th>
+                        <th scope="col">Last changed</th>
+                        <th scope="col">{{ isAdmin ? 'Actions' : 'Dispute' }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    @each((data, index) in res)
+                    <tr class="[&>td]:whitespace-nowrap [&>td]:px-4 [&>td]:py-3">
+                        <td class="text-gray-500">{{ pager.first + index + 1 }}</td>
+                        <td class="font-semibold text-brand-900">{{ data.outlet_name }}</td>
+                        <td class="font-medium">{{ data.mobile_number }}</td>
+                        <td class="font-semibold text-brand-700">{{ data.operator_name }}</td>
+                        <td>
+                            @!component('pages/components/status_badge', { status: data.status })
+                        </td>
+                        @if(isAdmin)
+                        <td class="font-medium">{{ data.recharge_api?.name ?? '—' }}</td>
+                        @end
+                        <td class="text-right font-semibold tabular-nums">{{ data.amount }}</td>
+                        <td class="text-right tabular-nums">{{ data.debited_amount }}</td>
+                        <td class="text-right tabular-nums">{{ data.commission }}%</td>
+                        <td>{{ data.request_id }}</td>
+                        <td>{{ data.live_id && data.live_id !== 'Null' ? data.live_id : '—' }}</td>
+                        <td>{{ data.response_id }}</td>
+                        @if(isAdmin)
+                        <td>{{ data.vendor_id && data.vendor_id !== 'Null' ? data.vendor_id : '—' }}</td>
+                        <td class="text-right tabular-nums">{{ data.api_request_number }}</td>
+                        <td>{{ Number.isFinite(parseFloat(data.response_time)) ? parseFloat(data.response_time).toFixed(2) + ' s' : '—' }}</td>
+                        @end
+                        <td>{{ data.createdAt?.toFormat('dd LLL yyyy, hh:mm:ss a') }}</td>
+                        <td class="text-gray-500">{{ data.updatedAt?.toFormat('dd LLL yyyy, hh:mm:ss a') }}</td>
+                        <td>
+                            @if(isAdmin)
+                            <button type="button" data-change-status="{{ data.id }}" data-status="{{ data.status }}" data-live-id="{{ data.live_id ?? '' }}" data-account="{{ data.mobile_number }}"
+                                class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 font-medium text-gray-700 hover:bg-brand-50">Change</button>
+                            <button type="button" data-show-log="{{ data.id }}"
+                                class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 font-medium text-gray-700 hover:bg-brand-50">Log</button>
+                            @elseif(data.status === 'Success')
+                            <form action="{{ route('api.report.edit') }}" method="post" data-live-action="recharge-report"
+                                data-confirm="Raise a dispute for {{ data.mobile_number }}, ₹{{ data.amount }}?">
+                                {{ csrfField() }}
+                                <input type="hidden" name="uid" value="{{ auth.user.id }}">
+                                <input type="hidden" name="rid" value="{{ data.id }}">
+                                <button type="submit" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 font-medium text-gray-700 hover:bg-brand-50 disabled:opacity-50">Dispute</button>
+                            </form>
+                            @end
+                        </td>
+                    </tr>
+                    @else
+                    <tr>
+                        <td colspan="20" class="px-4 py-14 text-center">
+                            <p class="text-base font-semibold text-gray-700">No recharges found</p>
+                            <p class="mt-1 text-gray-500">Try other filters or a longer date range.</p>
+                        </td>
+                    </tr>
+                    @end
+                </tbody>
+            </table>
+        </div>
+        @!component('pages/components/live_pager', { pager })
+    </div>
+</section>
+
+@if(isAdmin)
+<dialog id="status-dialog" class="m-auto w-full max-w-md rounded-xl p-0 shadow-xl">
+    <form action="{{ route('admin.report.edit') }}" method="post" data-live-action="recharge-report" class="space-y-4 p-6">
+        <h2 class="text-lg font-bold text-gray-900">Change status</h2>
+        <p class="text-sm text-gray-600"><span data-fill="account" class="font-semibold text-gray-900"></span> is now <span data-fill="status" class="font-semibold text-gray-900"></span></p>
+        <label class="block text-sm font-medium text-gray-700">New status
+            <select name="status" required class="mt-1 {{ box }}">
+                <option value="">Choose</option>
+                @each(name in statuses)
+                <option value="{{ name }}">{{ name }}</option>
+                @end
+            </select>
+        </label>
+        <label class="block text-sm font-medium text-gray-700">Live ID (needed for Success)
+            <input type="text" name="live" maxlength="100" class="mt-1 {{ box }}">
+        </label>
+        <div class="flex justify-end gap-2">
+            <button type="button" data-close class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
+            <button type="submit" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">Change status</button>
+        </div>
+        {{ csrfField() }}
+        <input type="hidden" name="rec">
+    </form>
+</dialog>
+<dialog id="log-dialog" class="m-auto w-full max-w-3xl rounded-xl p-6 shadow-xl">
+    <div class="mb-3 flex items-center justify-between">
+        <h2 class="text-lg font-bold text-gray-900">Vendor log</h2>
+        <button type="button" data-close class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50">Close</button>
+    </div>
+    <pre class="max-h-[65vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-50 p-4 text-xs text-gray-800"></pre>
+</dialog>
+<script>
+    (() => {
+        const statusDialog = document.getElementById('status-dialog');
+        const logDialog = document.getElementById('log-dialog');
+        document.addEventListener('click', async (event) => {
+            const change = event.target.closest('[data-change-status]');
+            const log = event.target.closest('[data-show-log]');
+            if (change) {
+                const form = statusDialog.querySelector('form');
+                form.reset();
+                form.elements.rec.value = change.dataset.changeStatus;
+                form.elements.live.value = change.dataset.liveId;
+                statusDialog.querySelector('[data-fill="account"]').textContent = change.dataset.account;
+                statusDialog.querySelector('[data-fill="status"]').textContent = change.dataset.status;
+                statusDialog.showModal();
+            }
+            if (log) {
+                const text = logDialog.querySelector('pre');
+                text.textContent = 'Loading…';
+                logDialog.showModal();
+                try {
+                    const res = await fetch('{{ route('admin.report.res') }}?rid=' + encodeURIComponent(log.dataset.showLog));
+                    const entries = (await res.json()).responses;
+                    text.textContent = entries.length ? JSON.stringify(entries, null, 2) : 'No vendor was called for this recharge.';
+                } catch {
+                    text.textContent = 'Could not load the log. Please try again.';
+                }
+            }
+            const dialog = event.target.closest('dialog');
+            if (dialog && (event.target === dialog || event.target.closest('[data-close]'))) dialog.close();
+        });
+    })();
+</script>
+@end
+@include('pages/components/live_scripts')

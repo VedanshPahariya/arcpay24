@@ -4,6 +4,7 @@ import User from "#models/user";
 import { Fund_request_options } from "../enums/enums.js";
 import Wallet from "#models/wallet";
 import WalletTransfer from "#models/wallet_transfer";
+import { pageInput, pagerFor, paginate } from "../helper/pagerHelper.js";
 export default class UserFundRequestsController {
     async getFundRequest({ auth, request, response, view, session }) {
         try {
@@ -184,13 +185,14 @@ export default class UserFundRequestsController {
             const reqData = request.only(['paymentMethods', 'status', 'page']);
             const methods = reqData.paymentMethods;
             const status = reqData.status;
-            const page = reqData.page ? Number(reqData.page) : 1;
+            const { page, limit } = pageInput(request, { size: 20 });
             const user = auth.getUserOrFail();
             let fundRequestList;
             if (user) {
                 fundRequestList = FundRequest.query()
                     .where('user_id', user.id)
-                    .orderBy('requested_at', 'desc');
+                    .orderBy('requested_at', 'desc')
+                    .orderBy('id', 'desc');
                 if (methods) {
                     if (methods === "UPI") {
                         fundRequestList.where('payment_method', "upi");
@@ -222,20 +224,12 @@ export default class UserFundRequestsController {
                         fundRequestList.where('status', "Rejected");
                     }
                 }
-                const results = await fundRequestList.paginate(page, 20);
-                let previous = page;
-                if (page > 1) {
-                    previous = page - 1;
-                }
-                let next = page;
-                if ((results.total - (page * 20)) > 0) {
-                    next += 1;
-                }
+                const results = await paginate(fundRequestList, page, limit);
                 return view.render('pages/apis/fund_request_list', {
                     title: "Fund request lists",
                     list: results,
-                    previous,
-                    next
+                    pager: pagerFor(results, request),
+                    filter: { paymentMethods: methods, status }
                 });
             }
         }
@@ -258,30 +252,19 @@ export default class UserFundRequestsController {
                 return response.redirect().toRoute('login.get');
             }
             const reqData = request.only(['paymentMethods', 'status', 'page']);
-            const page = reqData.page ? Number(reqData.page) : 1;
+            const { page, limit } = pageInput(request, { size: 20 });
             const wallet = await Wallet.query().where('user_id', userId)
                 .select(['id', 'balance']).first();
-            let walletTransfer;
-            let previous = page;
-            let next = page;
-            if (wallet) {
-                walletTransfer = await WalletTransfer.query().where('wallet_id', wallet.id)
-                    .select(['id', 'amount', 'closing_amount', 'transcation_type', 'transcation_status', 'transcation_initiator', 'utr', 'remark', 'updatedAt'])
-                    .orderBy('updatedAt', 'desc')
-                    .paginate(page, 20);
-                if (page > 1) {
-                    previous = page - 1;
-                }
-                if ((walletTransfer.total - (page * 20)) > 0) {
-                    next += 1;
-                }
-            }
+            // A user without a wallet gets an empty list.
+            const walletTransfer = await paginate(WalletTransfer.query().where('wallet_id', wallet?.id ?? 0)
+                .select(['id', 'amount', 'closing_amount', 'transcation_type', 'transcation_status', 'transcation_initiator', 'utr', 'remark', 'updatedAt'])
+                .orderBy('updatedAt', 'desc')
+                .orderBy('id', 'desc'), page, limit);
             return view.render('pages/apis/wallet_transfer_list', {
                 title: "Wallet Transcations",
                 list: walletTransfer,
                 bal: wallet?.balance,
-                previous,
-                next
+                pager: pagerFor(walletTransfer, request)
             });
         }
         catch (error) {

@@ -52,6 +52,7 @@
     @else
 
 
+    <div id="wallet-transfers" data-live-region>
     <div class="flex justify-center items-center m-5  shadow-lg rounded-lg mb-5">
         <div class="overflow-hidden w-full overflow-x-auto rounded-xl border border-slate-500">
             <table class="w-full text-left text-sm text-slate-700 dark:text-slate-300">
@@ -95,30 +96,7 @@
     </div>
 
 
-    <div class="flex m-5 items-center justify-between mt-6">
-        <a href="{{ previousPageUrl === undefined ? '#' : previousPageUrl }}"
-            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 15.75L3 12m0 0l3.75-3.75M3 12h18" />
-            </svg>
-
-            <span>
-                previous
-            </span>
-        </a>
-
-        <a href="{{ nextPageUrl === undefined ? '#' : nextPageUrl }}"
-            class="flex items-center px-5 py-2 text-sm text-gray-700 capitalize transition-colors duration-200 bg-white border rounded-md gap-x-2 hover:bg-brand-50">
-            <span>
-                Next
-            </span>
-
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                stroke="currentColor" class="w-5 h-5 rtl:-scale-x-100">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 8.25L21 12m0 0l-3.75 3.75M21 12H3" />
-            </svg>
-        </a>
+        @!component('pages/components/live_pager', { pager })
     </div>
 
     @end
@@ -128,4 +106,5 @@
 </main>
 
 
+@include('pages/components/live_scripts')
 @include('pages/components/footer')

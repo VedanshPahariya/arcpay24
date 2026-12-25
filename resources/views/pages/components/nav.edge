@@ -37,6 +37,12 @@
                         aria-current="page">Dashboard</a>
                 </li>
 
+                {{-- BI dashboard --}}
+                <li>
+                    <a onclick=show() href="{{ route('admin.bi') }}"
+                        class="block py-2 px-3 text-gray-900 rounded-lg hover:bg-brand-50 md:p-0 md:py-1 md:text-brand-50 md:hover:bg-transparent md:hover:text-white whitespace-nowrap">BI Dashboard</a>
+                </li>
+
                 {{-- User --}}
                 <li>
                     <button @click="openUser = !openUser" id="dropdownHoverButtonUser"
@@ -102,6 +108,12 @@
                                 <a onclick=show() href="{{ route('admin.rechargeApiOperator.get') }}"
                                     class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-800 transition">
                                     Api Operator Code
+                                </a>
+                            </li>
+                            <li>
+                                <a onclick=show() href="{{ route('admin.callbacks.list') }}"
+                                    class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-800 transition">
+                                    Callback logs
                                 </a>
                             </li>
                             <hr>

@@ -86,7 +86,8 @@ const shieldConfig = defineConfig({
     },
     csrf: {
         enabled: true,
-        exceptRoutes: [],
+        // Vendors have no login or CSRF token. This route checks its own secret key instead.
+        exceptRoutes: ['/vendor-callback/:key'],
         enableXsrfCookie: true,
         methods: ['POST', 'PUT', 'PATCH', 'DELETE'],
     },

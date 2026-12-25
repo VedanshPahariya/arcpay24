@@ -11,9 +11,8 @@ import db from "@adonisjs/lucid/services/db";
 import { handleTimeTakenInSec } from "../helper/handlePerformance.js";
 import UserApiSwitchGroup from "#models/user_api_switch_group";
 import RechargeApiOperator from "#models/recharge_api_operator";
-import Operator from "#models/operator";
-import { CallbackManager } from "../helper/callbackHelper.js";
-import { IN_PROCESS_MESSAGE, formatLog, parseLog, round2, settleRecharge } from "../helper/rechargeHelper.js";
+import { queueWebhook } from "../helper/webhookHelper.js";
+import { IN_PROCESS_MESSAGE, NEEDS_CHECK_MESSAGE, formatLog, parseLog, round2, settleRecharge } from "../helper/rechargeHelper.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CHANGES (Dec 2026) for GET /recharge-request → handleRecharge + callRechargeApis
@@ -244,12 +243,7 @@ export default class ApiRechargesController {
                 recharge.status = fresh.status;
             });
         }
-        if (recharge.operator_id) {
-            const op = await Operator.query().where('id', recharge.operator_id).select(['operator_code']).first();
-            if (op) {
-                await CallbackManager(userId, recharge.request_id, recharge.response_id, op.operator_code, recharge.status);
-            }
-        }
+        await queueWebhook(recharge);
     }
     async callRechargeApis(apiId, account, amount, opCode, tid) {
         const t1 = performance.now();
@@ -636,6 +630,7 @@ export default class ApiRechargesController {
             };
             // ── Early exit: validation already failed ─────────────────────────
             if (currentStatus === "Failed") {
+                await queueWebhook(recharge); // this row was saved as Failed at once, so settleRecharge doesn't do it
                 return await finaliseRecharge();
             }
             // ══════════════════════════════════════════════════════════════════
@@ -802,7 +797,7 @@ export default class ApiRechargesController {
                 }
             };
             if (amountDebited && vendorMayHaveRecharged) {
-                await flagForAdmin('Error after vendor reply - needs check');
+                await flagForAdmin(NEEDS_CHECK_MESSAGE);
                 console.error("ATTENTION: recharge", rechargeId, "kept as Pending (vendor may have recharged) - no refund. Check it in admin reports.");
                 return pendingReply();
             }

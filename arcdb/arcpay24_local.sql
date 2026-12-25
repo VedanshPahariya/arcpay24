@@ -55,6 +55,8 @@ DROP TABLE IF EXISTS `user_banks`;
 DROP TABLE IF EXISTS `wallets`;
 DROP TABLE IF EXISTS `wallet_transfers`;
 DROP TABLE IF EXISTS `recharge_request_ids`;
+DROP TABLE IF EXISTS `webhook_deliveries`;
+DROP TABLE IF EXISTS `vendor_callbacks`;
 
 -- ───────────────────────────────────────────────────────────────────────────
 -- 1. Tables
@@ -225,6 +227,17 @@ CREATE TABLE `recharge_apis` (
   `status_check_url` text DEFAULT NULL,
   `dispute_request_url` text DEFAULT NULL,
   `callback_url` text DEFAULT NULL,
+  `callback_enabled` TINYINT(1) NOT NULL DEFAULT 0,
+  `callback_key` VARCHAR(64) NULL DEFAULT NULL,
+  `callback_ref_key` VARCHAR(100) NULL DEFAULT NULL,
+  `callback_vendor_id_key` VARCHAR(100) NULL DEFAULT NULL,
+  `callback_status_key` VARCHAR(100) NULL DEFAULT NULL,
+  `callback_liveid_key` VARCHAR(100) NULL DEFAULT NULL,
+  `callback_success_codes` VARCHAR(255) NULL DEFAULT NULL,
+  `callback_failed_codes` VARCHAR(255) NULL DEFAULT NULL,
+  `callback_secret` VARCHAR(255) NULL DEFAULT NULL,
+  `callback_signature_header` VARCHAR(100) NULL DEFAULT NULL,
+  `callback_ips` VARCHAR(255) NULL DEFAULT NULL,
   `status_key` varchar(255) NOT NULL,
   `liveid_key` varchar(255) NOT NULL,
   `response_id_key` varchar(255) NOT NULL,
@@ -295,7 +308,9 @@ CREATE TABLE `users` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `slab_id` int(10) UNSIGNED DEFAULT NULL,
-  `callback_url` text DEFAULT NULL
+  `callback_url` text DEFAULT NULL,
+  `callback_method` VARCHAR(10) NOT NULL DEFAULT 'POST',
+  `callback_secret` VARCHAR(100) NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `user_api_switches` (
@@ -357,6 +372,52 @@ CREATE TABLE `recharge_request_ids` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `recharge_request_ids_user_request_unique` (`user_id`, `request_id`),
   KEY `recharge_request_ids_recharge_id_index` (`recharge_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- NEW (26 Dec 2026): callback queue and log. Same as changed-update/2026-12-26/upgrade.sql
+CREATE TABLE `webhook_deliveries` (
+  `id`              bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id`         bigint(20) UNSIGNED NOT NULL,
+  `recharge_id`     bigint(20) UNSIGNED DEFAULT NULL,
+  `event_status`    varchar(50) NOT NULL,
+  `payload`         text NOT NULL,
+  -- pending, delivered, failed, replaced (a newer status was sent instead), cancelled (URL removed)
+  `status`          varchar(20) NOT NULL DEFAULT 'pending',
+  `attempts`        int(11) NOT NULL DEFAULT 0,
+  `next_attempt_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `url`             text DEFAULT NULL,
+  `http_status`     int(11) DEFAULT NULL,
+  `last_error`      varchar(255) DEFAULT NULL,
+  `last_attempt_at` timestamp NULL DEFAULT NULL,
+  `created_at`      timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `webhook_deliveries_due_index` (`status`, `next_attempt_at`),
+  KEY `webhook_deliveries_user_index` (`user_id`, `id`),
+  KEY `webhook_deliveries_recharge_index` (`recharge_id`, `id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `vendor_callbacks` (
+  `id`            bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `api_id`        bigint(20) UNSIGNED NOT NULL,
+  `recharge_id`   bigint(20) UNSIGNED DEFAULT NULL,
+  `method`        varchar(10) NOT NULL,
+  `ip`            varchar(60) DEFAULT NULL,
+  `payload`       text NOT NULL,
+  `our_ref`       varchar(100) DEFAULT NULL,
+  `vendor_ref`    varchar(100) DEFAULT NULL,
+  `live_id`       varchar(100) DEFAULT NULL,
+  `vendor_status` varchar(100) DEFAULT NULL,
+  `status`        varchar(50) DEFAULT NULL,
+  -- applied, duplicate, no_change, needs_review, not_found, refused, deferred (recharge still running)
+  `result`        varchar(20) NOT NULL,
+  `note`          varchar(255) DEFAULT NULL,
+  `created_at`    timestamp NOT NULL DEFAULT current_timestamp(),
+  `processed_at`  timestamp NULL DEFAULT NULL,
+  `reviewed_at`   timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `vendor_callbacks_result_index` (`result`, `id`),
+  KEY `vendor_callbacks_recharge_index` (`recharge_id`),
+  KEY `vendor_callbacks_api_index` (`api_id`, `id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ───────────────────────────────────────────────────────────────────────────
@@ -422,11 +483,17 @@ ALTER TABLE `recharges`
   ADD KEY `recharges_user_id_foreign` (`user_id`),
   ADD KEY `recharges_operator_id_foreign` (`operator_id`),
   ADD KEY `recharges_response_id_index` (`response_id`),
-  ADD KEY `recharges_api_id_foreign` (`api_id`);
+  ADD KEY `recharges_api_id_foreign` (`api_id`),
+  ADD KEY `recharges_created_at_index` (`created_at`),
+  ADD KEY `recharges_updated_at_index` (`updated_at`),
+  ADD KEY `recharges_user_created_index` (`user_id`, `created_at`),
+  ADD KEY `recharges_user_updated_index` (`user_id`, `updated_at`),
+  ADD KEY `recharges_api_vendor_index` (`api_id`, `vendor_id`);
 
 
 ALTER TABLE `recharge_apis`
-  ADD PRIMARY KEY (`id`);
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `recharge_apis_callback_key_unique` (`callback_key`);
 
 
 ALTER TABLE `recharge_api_operators`

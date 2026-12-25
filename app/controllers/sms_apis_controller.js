@@ -1,3 +1,4 @@
+import { pageInput, pagerFor, paginate } from '../helper/pagerHelper.js';
 import { Api_method, sms_types } from "../enums/enums.js";
 import SmsApi from "#models/sms_api";
 import { addSmsApiValidator, editSmsApiValidator } from "#validators/sms_api";
@@ -127,24 +128,12 @@ export default class SmsApisController {
     }
     async sendLogs({ request, response, view }) {
         try {
-            const reqData = request.only(['page']);
-            const page = reqData.page ? Number(reqData.page) : 1;
-            const logs = await SmsLog.query()
-                            .orderBy('created_at', 'desc')
-                            .paginate(page, 20);
-            let previous = page;
-            if (page > 1) {
-                previous = page - 1;
-            }
-            let next = page;
-            if ((logs.total - (page * 20)) > 0) {
-                next += 1;
-            }
+            const { page, limit } = pageInput(request, { size: 20 });
+            const logs = await paginate(SmsLog.query().orderBy('created_at', 'desc').orderBy('id', 'desc'), page, limit);
             return view.render('pages/admin/sms_logs_table', {
                 title: "SMS logs",
                 logs: logs,
-                previous,
-                next
+                pager: pagerFor(logs, request)
             });
         }
         catch (error) {

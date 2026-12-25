@@ -1,0 +1,85 @@
+{{-- ═══════════════════════════════════════════════════════════════
+     BI dashboard: one layout for the admin and the client.
+     Needs: ranges, limits, operators, dataUrl, isAdmin  (+ apis, users for the admin)
+     The numbers come from dataUrl; the server decides what each role may see (helper/biHelper.js).
+     Charts: public/js/bi-dashboard.js
+     ═══════════════════════════════════════════════════════════════ --}}
+@let(box = 'rounded-lg border-gray-300 bg-white py-2 pl-3 pr-8 text-sm text-gray-900 focus:ring-brand-500 focus:border-brand-500')
+<style>
+    #bi [hidden] { display: none !important; }
+    .bi-card { background: #fff; border-radius: .75rem; padding: 1.25rem; box-shadow: 0 1px 3px rgb(0 0 0 / .08); min-width: 0; }
+    .bi-card h2 { font-weight: 700; color: #111827; }
+    .bi-plot { position: relative; }
+    .bi-plot svg { display: block; width: 100%; outline: none; }
+    .bi-plot svg:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; border-radius: 4px; }
+    .bi-plot text { font-size: 11px; fill: #6b7280; font-variant-numeric: tabular-nums; }
+    .bi-tip { position: absolute; top: 0; left: 0; z-index: 10; pointer-events: none; min-width: 9rem; border-radius: .5rem; background: #fff; padding: .5rem .75rem; font-size: 12px; color: #4b5563; box-shadow: 0 4px 14px rgb(0 0 0 / .16); white-space: nowrap; }
+    .bi-tip strong { color: #111827; font-variant-numeric: tabular-nums; }
+    .bi-tip i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+    .bi-table { width: 100%; font-size: .875rem; text-align: right; font-variant-numeric: tabular-nums; }
+    .bi-table th { padding: .5rem .75rem; font-size: .75rem; font-weight: 600; color: #6b7280; white-space: nowrap; border-bottom: 1px solid #e5e7eb; }
+    .bi-table td { padding: .55rem .75rem; color: #374151; white-space: nowrap; border-bottom: 1px solid #f3f4f6; }
+    .bi-table th:first-child, .bi-table td:first-child { text-align: left; color: #111827; font-weight: 600; }
+    #bi[aria-busy="true"] [data-results] { opacity: .5; transition: opacity .15s; }
+</style>
+<section id="bi" data-url="{{ dataUrl }}" data-admin="{{ isAdmin ? 1 : '' }}" class="mx-auto mb-10 mt-6 max-w-screen-xl px-4">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 class="text-xl font-bold text-gray-900">BI Dashboard</h1>
+        <p data-period class="text-sm text-gray-600"></p>
+    </div>
+
+    <form data-filters class="mt-4 flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap gap-1" role="group" aria-label="Dates">
+            @each((label, name) in ranges)
+            <button type="button" data-range="{{ name }}" aria-pressed="false"
+                class="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-brand-50 aria-pressed:border-brand-600 aria-pressed:bg-brand-600 aria-pressed:text-white">{{ label }}</button>
+            @end
+        </div>
+        <div data-custom hidden class="flex flex-wrap items-center gap-2">
+            <input type="date" name="from" aria-label="From" min="{{ limits.min }}" max="{{ limits.max }}" class="{{ box }} pr-3">
+            <span class="text-sm text-gray-500">to</span>
+            <input type="date" name="to" aria-label="To" min="{{ limits.min }}" max="{{ limits.max }}" class="{{ box }} pr-3">
+            <button type="submit" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">Show</button>
+            <span class="text-xs text-gray-500">Up to 3 months back</span>
+        </div>
+        <select name="operator" aria-label="Operator" class="{{ box }}">
+            <option value="">All operators</option>
+            @each(item in operators)
+            <option value="{{ item.id }}">{{ item.name }}</option>
+            @end
+        </select>
+        @if(isAdmin)
+        <select name="api" aria-label="API" class="{{ box }}">
+            <option value="">All APIs</option>
+            @each(item in apis)
+            <option value="{{ item.id }}">{{ item.name }}</option>
+            @end
+        </select>
+        <select name="user" aria-label="User" class="{{ box }} max-w-[16rem]">
+            <option value="">All users</option>
+            @each(item in users)
+            <option value="{{ item.id }}">{{ item.name }} ({{ item.outlet }})</option>
+            @end
+        </select>
+        @end
+    </form>
+    <p data-error role="alert" hidden class="mt-3 rounded-lg bg-red-50 px-4 py-2 text-sm font-medium text-red-700"></p>
+
+    <div data-results class="mt-5 space-y-5">
+        <div data-tiles class="grid grid-cols-2 gap-4 md:grid-cols-3 {{ isAdmin ? 'xl:grid-cols-5' : 'xl:grid-cols-6' }}"></div>
+        <div class="grid gap-5 lg:grid-cols-2">
+            <div class="bi-card"><h2>Successful recharge amount</h2><div data-chart="amount" class="bi-plot mt-3"></div></div>
+            <div class="bi-card"><h2>Recharges by result</h2><div data-chart="results" class="bi-plot mt-3"></div></div>
+            <div class="bi-card"><h2>Operators</h2><p class="text-sm text-gray-500">Successful amount</p><div data-chart="operators" class="bi-plot mt-3"></div></div>
+            <div class="bi-card"><h2>{{ isAdmin ? 'Wallet balance of all users' : 'Wallet balance' }}</h2><p class="text-sm text-gray-500">At the end of each day, for all operators{{ isAdmin ? ' and APIs' : '' }}</p><div data-chart="balance" class="bi-plot mt-3"></div></div>
+        </div>
+        @if(isAdmin)
+        <div class="bi-card overflow-x-auto"><h2>APIs</h2><div data-table="apis" class="mt-2"></div></div>
+        <div class="bi-card overflow-x-auto"><h2>Top users</h2><div data-table="users" class="mt-2"></div></div>
+        @end
+        <div class="bi-card overflow-x-auto"><h2>Operators in detail</h2><div data-table="operators" class="mt-2"></div></div>
+        <div class="bi-card overflow-x-auto"><h2 data-days-title>Day by day</h2><div data-table="days" class="mt-2"></div></div>
+        <div class="bi-card overflow-x-auto"><h2>Wallet, day by day</h2><div data-table="balances" class="mt-2"></div></div>
+    </div>
+</section>
+<script src="/js/bi-dashboard.js?v=20261226" defer></script>

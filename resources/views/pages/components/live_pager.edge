@@ -1,0 +1,55 @@
+{{-- ═══════════════════════════════════════════════════════════════
+     Page buttons for a report list. Keeps all filters and changes only the table (public/js/live-list.js).
+     Must be inside the element with data-live-region. Works as normal links without JavaScript.
+     Usage: @!component('pages/components/live_pager', { pager })      (pager: helper/pagerHelper.js)
+     ═══════════════════════════════════════════════════════════════ --}}
+<div class="mt-4 mx-2 flex flex-col gap-3 md:flex-row md:items-center md:justify-between text-sm text-gray-600">
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <p>
+            @if(pager.total > 0)
+            Showing <span class="font-semibold text-gray-900">{{ pager.from }}–{{ pager.to }}</span> of
+            <span class="font-semibold text-gray-900">{{ Number(pager.total).toLocaleString('en-IN') }}</span>
+            @else
+            Nothing to show
+            @end
+        </p>
+        <label class="flex items-center gap-2">Rows
+            <select data-live-limit autocomplete="off"
+                class="rounded-lg border-gray-300 bg-white py-1.5 pl-3 pr-8 text-sm text-gray-900 focus:ring-brand-500 focus:border-brand-500">
+                @each(size in pager.sizes)
+                <option value="{{ size }}" {{ size === pager.limit ? 'selected' : '' }}>{{ size }}</option>
+                @end
+            </select>
+        </label>
+    </div>
+    @if(pager.last > 1)
+    <nav class="flex flex-wrap items-center gap-1" aria-label="Pages">
+        @if(pager.previous)
+        <a data-live href="{{ pager.previous }}" rel="prev" class="rounded-lg border border-gray-200 bg-white px-3 py-1.5 font-medium text-gray-700 hover:bg-brand-50">Previous</a>
+        @else
+        <span class="rounded-lg border border-gray-100 px-3 py-1.5 text-gray-400">Previous</span>
+        @end
+        @each(item in pager.numbers)
+        @if(item === null)
+        <span class="px-1.5 text-gray-400">…</span>
+        @elseif(item.current)
+        <span aria-current="page" class="min-w-[2.25rem] rounded-lg bg-brand-600 px-3 py-1.5 text-center font-semibold text-white">{{ item.n }}</span>
+        @else
+        <a data-live href="{{ item.url }}" aria-label="Page {{ item.n }}" class="min-w-[2.25rem] rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-center font-medium text-gray-700 hover:bg-brand-50">{{ item.n }}</a>
+        @end
+        @end
+        @if(pager.next)
+        <a data-live href="{{ pager.next }}" rel="next" class="rounded-lg border border-gray-200 bg-white px-3 py-1.5 font-medium text-gray-700 hover:bg-brand-50">Next</a>
+        @else
+        <span class="rounded-lg border border-gray-100 px-3 py-1.5 text-gray-400">Next</span>
+        @end
+        @if(pager.last > 7)
+        <form data-live-go class="ml-2 flex items-center gap-2" method="get">
+            <label for="go-page">Go to</label>
+            <input id="go-page" name="page" type="number" min="1" max="{{ pager.last }}" required
+                class="w-20 rounded-lg border-gray-300 py-1.5 px-2 text-sm">
+        </form>
+        @end
+    </nav>
+    @end
+</div>

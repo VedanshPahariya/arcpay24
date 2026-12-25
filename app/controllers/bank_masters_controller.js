@@ -4,6 +4,7 @@ import BankMaster from "#models/bank_master";
 import FundRequest from "#models/fund_request";
 import WalletTransfer from "#models/wallet_transfer";
 import db from '@adonisjs/lucid/services/db';
+import { pageInput, pagerFor, paginate } from '../helper/pagerHelper.js';
 import Wallet from '#models/wallet';
 import { round2 } from '../helper/rechargeHelper.js';
 export default class BankMastersController {
@@ -151,16 +152,15 @@ export default class BankMastersController {
     }
     async getFundRequests({ request, view, session, response }) {
         try {
-            const reqData = request.only(['limit', 'page']);
-            const limit = reqData.limit ? reqData.limit : 10;
-            const page = reqData.page ? reqData.page : 1;
-            const fundRequests = await FundRequest.query()
+            const { page, limit } = pageInput(request);
+            const fundRequests = await paginate(FundRequest.query()
                 .orderBy('requested_at', 'desc')
-                .preload('user', u => u.select(['name']))
-                .paginate(page, limit);
+                .orderBy('id', 'desc')
+                .preload('user', u => u.select(['name'])), page, limit);
             return view.render('pages/admin/fund_request_table', {
                 title: 'Fund request table',
                 data: fundRequests,
+                pager: pagerFor(fundRequests, request),
             });
         }
         catch (error) {

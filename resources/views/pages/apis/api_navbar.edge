@@ -31,6 +31,9 @@
                 Dashboard
             </a>
 
+            <a class="px-4 py-2 mt-2 text-sm font-semibold text-brand-50 rounded-lg md:mt-0 md:ml-2 hover:bg-brand-800 hover:text-white focus:bg-brand-800 focus:outline-none transition"
+                onclick=show() href="{{ route('api.bi') }}">BI Dashboard</a>
+
 
             <div @click.away="open = false" class="relative" x-data="{ open: false }">
                 <button @click="open = !open"

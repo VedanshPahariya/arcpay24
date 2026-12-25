@@ -45,7 +45,7 @@
         @end
     </div>
 
-    <form action="{{ route('api.report.daybook') }}" method="get">
+    <form action="{{ route('api.report.daybook') }}" method="get" data-live-form="daybook">
         <div class="w-full py-4 md:mb-4 flex md:flex-row flex-col justify-center items-center">
             <label class="block mx-1 px-2 py-1 mb-2 text-md font-medium text-gray-900" for="lang">
                 <u> Choose date </u>
@@ -73,7 +73,7 @@
         </div>
     </form>
 
-    <div class="mx-2 my-2">
+    <div class="mx-2 my-2" id="daybook" data-live-region>
         <div class="relative mx-2 overflow-x-auto shadow-lg shadow-white rounded-lg mb-5">
             <table class="w-full text-sm text-left rtl:text-right bg-white text-gray-700 overflow-x-auto">
                 <thead class="text-xs text-white uppercase tracking-wide bg-brand-900">
@@ -203,10 +203,5 @@
 
 </section>
 
-<script>
-    document.querySelector('.rotate-svg').addEventListener('click', function () {
-        this.classList.toggle('rotate-infinite');
-    });
-
-</script>
+@include('pages/components/live_scripts')
 @include('pages/apis/page_footer')

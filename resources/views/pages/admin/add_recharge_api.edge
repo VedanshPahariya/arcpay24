@@ -1,153 +1,128 @@
 @include('pages/components/header')
-<div class="bg-white mt-5 mx-3 my-3 rounded-lg shadow relative m-10">
+{{-- Add and edit a recharge API. api = saved values (empty when adding), editing = true on the edit page --}}
+@let(box = 'mt-1 block w-full rounded-lg border-gray-300 bg-white p-2.5 text-sm text-gray-900 focus:ring-brand-500 focus:border-brand-500')
+@let(val = (name) => old(name) ?? api[name] ?? '')
+@let(codes = (name) => [].concat(old(name) ?? api[name] ?? '').join(','))
+@let(callbackOn = old('name') !== undefined ? Boolean(old('callback_enabled')) : Boolean(api.callback_enabled))
+<section class="mx-auto mb-10 mt-6 max-w-4xl px-4">
+    @flashMessage('notification')
+    @!component('pages/components/toast', { message: $message.message, type: $message.type })
+    @end
 
-    <div class="container mt-1 py-1">
-        @flashMessage('notification')
-        @!component('pages/components/toast', { message: $message.message, type: $message.type })
+    <a href="{{ route('admin.rechargeApi.list') }}" class="text-sm font-medium text-brand-700 hover:underline">← Recharge APIs</a>
+    <h1 class="mb-5 mt-1 text-xl font-bold text-gray-900">{{ editing ? 'Edit ' + api.name : 'Add recharge API' }}</h1>
+
+    <form action="{{ editing ? route('admin.rechargeApi.edit') : route('admin.rechargeApi.create') }}" method="post" class="space-y-6 rounded-xl bg-white p-6 shadow">
+        <div class="grid gap-4 sm:grid-cols-2">
+            <label class="text-sm font-medium text-gray-700">Name
+                <input type="text" name="name" value="{{ val('name') }}" required minlength="2" class="{{ box }}">
+            </label>
+            <label class="text-sm font-medium text-gray-700">Method
+                <select name="api_method" class="{{ box }}">
+                    @each(m in method)
+                    <option value="{{ m }}" {{ m === val('api_method') ? 'selected' : '' }}>{{ m }}</option>
+                    @end
+                </select>
+            </label>
+        </div>
+
+        <fieldset class="space-y-4">
+            <legend class="text-base font-bold text-gray-900">URLs</legend>
+            <p class="text-sm text-gray-600">Spaces and line breaks are removed automatically. In the recharge URL use
+                <code class="text-gray-900">{MOBILE}</code> <code class="text-gray-900">{AMOUNT}</code>
+                <code class="text-gray-900">{OPERATOR}</code> <code class="text-gray-900">{TID}</code> (our recharge id).
+                In the status and dispute URLs <code class="text-gray-900">{TID}</code> is the vendor's id and <code class="text-gray-900">{ReID}</code> is our recharge id.</p>
+            @let(urls = { recharge_request_url: 'Recharge request URL', balance_check_url: 'Balance check URL (optional)', status_check_url: 'Status check URL (optional)', dispute_request_url: 'Dispute URL (optional)' })
+            @each((label, name) in urls)
+            <label class="block text-sm font-medium text-gray-700">{{ label }}
+                <textarea name="{{ name }}" rows="2" data-url spellcheck="false" {{ name === 'recharge_request_url' ? 'required' : '' }} class="{{ box }} break-all font-mono">{{ val(name) }}</textarea>
+            </label>
+            @end
+        </fieldset>
+
+        <fieldset>
+            <legend class="text-base font-bold text-gray-900">Field names in the vendor's reply</legend>
+            <p class="mb-3 mt-1 text-sm text-gray-600">Separate several codes with a comma. For the balance, a dot goes one level down: <code class="text-gray-900">data.balance</code></p>
+            <div class="grid gap-4 sm:grid-cols-2">
+                @let(replyFields = { status_key: 'Status', message_key: 'Message', liveid_key: 'Live ID (operator reference)', response_id_key: "Vendor's recharge id" })
+                @each((label, name) in replyFields)
+                <label class="text-sm font-medium text-gray-700">{{ label }}
+                    <input type="text" name="{{ name }}" value="{{ val(name) }}" required class="{{ box }}">
+                </label>
+                @end
+                <label class="text-sm font-medium text-gray-700">Success codes
+                    <input type="text" name="success_codes" value="{{ codes('success_codes') }}" required class="{{ box }}">
+                </label>
+                <label class="text-sm font-medium text-gray-700">Failed codes
+                    <input type="text" name="failed_codes" value="{{ codes('failed_codes') }}" required class="{{ box }}">
+                </label>
+                <label class="text-sm font-medium text-gray-700">Balance (optional)
+                    <input type="text" name="balance_key" value="{{ val('balance_key') }}" class="{{ box }}">
+                </label>
+            </div>
+        </fieldset>
+
+        <fieldset class="rounded-xl border border-gray-200 p-5">
+            <legend class="px-2 text-base font-bold text-gray-900">Vendor callback</legend>
+            <label class="flex items-center gap-2 text-sm font-semibold text-gray-900">
+                <input type="checkbox" name="callback_enabled" value="1" {{ callbackOn ? 'checked' : '' }} class="rounded border-gray-300 text-brand-600">
+                This vendor tells us the result by callback
+            </label>
+            <p class="mt-1 text-sm text-gray-600">A callback finishes a Pending recharge: Success, or Failed with an automatic refund. It never changes a finished recharge.</p>
+
+            @if(editing)
+            <div class="mt-4">
+                <p class="text-sm font-medium text-gray-700">Give this address to the vendor</p>
+                <p class="mt-1 break-all rounded-lg bg-gray-50 p-3 font-mono text-xs text-gray-800" id="callback-address">{{ callbackUrl }}</p>
+                <p class="mt-2 text-sm text-gray-600">If the vendor wants the values in the URL, add your field names and the vendor's own placeholders, for example
+                    <code class="break-all text-gray-900">?{{ api.callback_ref_key || 'ref' }}=…&amp;{{ api.callback_status_key || api.status_key }}=…</code>.
+                    Keep this address secret.</p>
+                <label class="mt-2 flex items-center gap-2 text-sm text-gray-700">
+                    <input type="checkbox" name="new_callback_key" value="1" class="rounded border-gray-300 text-brand-600">
+                    Make a new address when saving (the old one stops working)
+                </label>
+            </div>
+            @else
+            <p class="mt-3 text-sm text-gray-600">The address for the vendor is shown on the edit page after you save.</p>
+            @end
+
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                @let(callbackFields = {
+                    callback_ref_key: ['Our recharge id field', 'The {TID} we sent, e.g. client_ref'],
+                    callback_vendor_id_key: ['Vendor id field', 'e.g. order_id'],
+                    callback_status_key: ['Status field', 'Empty = same as in the reply'],
+                    callback_liveid_key: ['Live ID field', 'e.g. operator_ref'],
+                    callback_success_codes: ['Success codes', 'e.g. completed. Empty = same as in the reply'],
+                    callback_failed_codes: ['Failed codes', 'e.g. failed. Empty = same as in the reply'],
+                    callback_secret: ['Signing secret (HMAC-SHA256)', 'If the vendor signs its callbacks'],
+                    callback_signature_header: ['Signature header', 'Empty = X-Signature'],
+                    callback_ips: ['Allowed IP addresses', 'Separate with a comma. Empty = any'],
+                })
+                @each((info, name) in callbackFields)
+                <label class="text-sm font-medium text-gray-700">{{ info[0] }}
+                    <input type="text" name="{{ name }}" value="{{ codes(name) }}" placeholder="{{ info[1] }}" autocomplete="off" class="{{ box }}">
+                </label>
+                @end
+            </div>
+        </fieldset>
+
+        <div class="flex justify-end gap-2">
+            <a href="{{ route('admin.rechargeApi.list') }}" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</a>
+            <button type="submit" class="rounded-lg bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-700">Save</button>
+        </div>
+        {{ csrfField() }}
+        @if(editing)
+        <input type="hidden" name="id" value="{{ api.id }}">
         @end
-    </div>
-
-    <div class="flex items-start justify-between p-5 border-b rounded-t">
-        <p class="text-xl font-bold text-gray-700">
-            Add Recharge API
-        </p>
-    </div>
-
-    <div class="p-6 space-y-6">
-        <form action="{{ route('admin.rechargeApi.create') }}" method="post" id="add_recharge_api">
-            {{ csrfField() }}
-            <div class="grid grid-cols-6 gap-6">
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="product-name" class="text-sm font-medium text-gray-900 block mb-2">
-                        Name
-                    </label>
-                    <input type="text" name="name" id="name"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        placeholder="Recharge Api name" required="">
-                </div>
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="category" class="text-sm font-medium text-gray-900 block mb-2">
-                        Api method
-                    </label>
-                    <select name="api_method" id="api_method"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        required form="add_recharge_api">
-                        @each(m in method)
-                        <option class="px-5" value="{{ m }}">{{ m }}</option>
-                        @end
-                    </select>
-                </div>
-
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="brand" class="text-sm font-medium text-gray-900 block mb-2">
-                        Status Key
-                    </label>
-                    <input type="text" name="status_key" id="status_key"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        placeholder="Status Key" required>
-                </div>
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="price" class="text-sm font-medium text-gray-900 block mb-2">
-                        Live Id
-                    </label>
-                    <input type="text" name="liveid_key" id="liveid_key"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        placeholder="Live Id" required>
-                </div>
-
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="brand" class="text-sm font-medium text-gray-900 block mb-2">
-                        Response Id
-                    </label>
-                    <input type="text" name="response_id_key" id="response_id_key"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        placeholder="Response Id" required>
-                </div>
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="price" class="text-sm font-medium text-gray-900 block mb-2">
-                        Message Key
-                    </label>
-                    <input type="text" name="message_key" id="message_key"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        placeholder="Message Key" required>
-                </div>
-
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="brand" class="text-sm font-medium text-gray-900 block mb-2">
-                        Success Keys
-                    </label>
-                    <input type="text" name="success_codes[]" id="success_codes"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        placeholder="Success Codes" required>
-                </div>
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="price" class="text-sm font-medium text-gray-900 block mb-2">
-                        Failed Codes
-                    </label>
-                    <input type="text" name="failed_codes[]" id="failed_codes"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        placeholder="Failed Codes" required>
-                </div>
-
-                <div class="col-span-6 sm:col-span-3">
-                    <label for="price" class="text-sm font-medium text-gray-900 block mb-2">
-                        Balance Key
-                    </label>
-                    <input type="text" name="balance_key" id="balance_key"
-                        class="shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-2.5"
-                        placeholder="Balance Key">
-                </div>
-
-
-                <div class="col-span-full">
-                    <label for="product-details" class="text-sm font-medium text-gray-900 block mb-2">
-                        Recharge request url
-                    </label>
-                    <textarea id="recharge_request_url" rows="3" name="recharge_request_url"
-                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-4"
-                        placeholder="Recharge request url" required></textarea>
-                </div>
-
-                <div class="col-span-full">
-                    <label for="product-details" class="text-sm font-medium text-gray-900 block mb-2">
-                        Balance Check Url
-                    </label>
-                    <textarea id="balance_check_url" rows="3" name="balance_check_url"
-                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-4"
-                        placeholder="Balance check url"></textarea>
-                </div>
-
-                <div class="col-span-full">
-                    <label for="product-details" class="text-sm font-medium text-gray-900 block mb-2">
-                        Status Check Url
-                    </label>
-                    <textarea id="status_check_url" rows="3" name="status_check_url"
-                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-4"
-                        placeholder="Status check url"></textarea>
-                </div>
-
-                <div class="col-span-full">
-                    <label for="product-details" class="text-sm font-medium text-gray-900 block mb-2">
-                        Dispute Request Url
-                    </label>
-                    <textarea id="dispute_request_url" rows="3" name="dispute_request_url"
-                        class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-brand-600 focus:border-brand-600 block w-full p-4"
-                        placeholder="Dispute request url"></textarea>
-                </div>
-
-            </div>
-            <div class="border-t mt-5 border-gray-200 rounded-b">
-                <button
-                    class="text-white my-5 bg-brand-600 hover:bg-brand-900 focus:ring-4 focus:ring-brand-400 font-medium rounded-lg text-sm px-5 py-2.5 text-center"
-                    type="submit">Save</button>
-            </div>
-        </form>
-    </div>
-
-
-
-</div>
-<div class="mt-5 h-2 bg-gray-100">
-
-</div>
+    </form>
+</section>
+<script>
+    // A URL has no spaces: remove them as soon as the box is left (or on paste)
+    document.querySelectorAll('[data-url]').forEach((box) => {
+        const clean = () => { box.value = box.value.replace(/[\s\u200B-\u200D\u2060\uFEFF]+/g, ''); };
+        box.addEventListener('change', clean);
+        box.addEventListener('paste', () => setTimeout(clean));
+        clean();
+    });
+</script>
 @include('pages/components/footer')

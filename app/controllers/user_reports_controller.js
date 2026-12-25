@@ -2,9 +2,11 @@ import Operator from "#models/operator";
 import Recharge from "#models/recharge";
 import RechargeApi from "#models/recharge_api";
 import { recharge_status } from "../enums/enums.js";
+import { queueWebhook } from "../helper/webhookHelper.js";
 import axios from "axios";
 import db from "@adonisjs/lucid/services/db";
 import { dayEnd, dayStart } from '../helper/dateHelper.js';
+import { pageInput, pagerFor, paginate } from '../helper/pagerHelper.js';
 export default class UserReportsController {
     async rechargeReport({ request, response, view, session, auth }) {
         try {
@@ -14,14 +16,10 @@ export default class UserReportsController {
             const rec = reqData.rec;
             const criteria = reqData.criteria;
             const value = reqData.val;
-            const page = reqData.page ? Number(reqData.page) : 1;
-            let limit = reqData.limit ? Number(reqData.limit) : 10;
+            const { page, limit } = pageInput(request);
             const start = reqData.f;
             const end = reqData.t;
-            const limitArray = [10, 20, 30, 50, 100];
-            if (!limitArray.includes(limit)) {
-                limit = 10;
-            }
+            let filterError = null;
             const user = auth.getUserOrFail();
             if (!user) {
                 session.flash('notification', {
@@ -61,10 +59,7 @@ export default class UserReportsController {
             }
             if (start && end) {
                 if (end < start) {
-                    session.flash('notification', {
-                        message: 'Wrong date input',
-                        type: 'error'
-                    });
+                    filterError = 'The "to" date is before the "from" date.';
                 }
                 else {
                     const fromStart = dayStart(start);
@@ -72,26 +67,20 @@ export default class UserReportsController {
                     query.whereBetween('created_at', [fromStart, toEnd]);
                 }
             }
-            const finalResult = await query.select(['id', 'outlet_name', 'mobile_number', 'operator_name', 'request_id', 'live_id', 'response_id', 'status', 'debited_amount', 'amount', 'commission', 'createdAt', 'updatedAt'])
+            query.select(['id', 'outlet_name', 'mobile_number', 'operator_name', 'request_id', 'live_id', 'response_id', 'status', 'debited_amount', 'amount', 'commission', 'createdAt', 'updatedAt'])
                 .orderBy('updatedAt', 'desc')
-                .paginate(page, limit);
+                .orderBy('id', 'desc'); // same time → fixed order, so no row is repeated or missed between pages
+            const finalResult = await paginate(query, page, limit);
             const operators = await Operator.query().select(['id', 'operator_name']);
             const rechargeAPIs = await RechargeApi.query().select(['id', 'name']);
-            let previous = page;
-            if (page > 1) {
-                previous = page - 1;
-            }
-            let next = page;
-            if ((finalResult.total - (page * limit)) > 0) {
-                next += 1;
-            }
             return view.render('pages/apis/user_report_controller', {
                 title: "Recharge report",
                 ops: operators,
                 recs: rechargeAPIs,
                 res: finalResult,
-                previous: previous,
-                next: next
+                pager: pagerFor(finalResult, request),
+                filterError,
+                filter: { op, status, rec, criteria, val: value, f: start, t: end }
             });
         }
         catch (error) {
@@ -99,72 +88,41 @@ export default class UserReportsController {
         }
     }
     async changeStatus({ request, response, session, auth }) {
-        try {
-            const reqData = request.only(['uid', 'rid']);
-            const rec = reqData.rid;
-            const u = reqData.uid;
-            const i = auth.getUserOrFail()?.id;
-            if (!rec || !u) {
-                session.flash('notification', {
-                    message: 'Wrong input data.',
-                    type: 'error'
-                });
-                return response.redirect().back();
+        const done = (message, type) => {
+            // The report page saves with fetch() and refreshes only its table.
+            if (String(request.header('accept') || '').includes('application/json')) {
+                return response.status(type === 'error' ? 422 : 200).json({ ok: type !== 'error', message });
             }
-            if (u != i) {
-                session.flash('notification', {
-                    message: 'Wrong input data.',
-                    type: 'error'
-                });
-                return response.redirect().back();
-            }
-            const recharge = await Recharge.query()
-                .where('id', rec)
-                .select(['id', 'status', 'live_id', 'api_id', 'vendor_id', 'response_id'])
-                .where('user_id', i)
-                .first();
-            if (recharge && recharge.status === "Success") {
-                recharge.status = "Disputed";
-                if (recharge.status === "Disputed") {
-                    if (recharge.api_id) {
-                        const api = await RechargeApi.query()
-                            .where('id', recharge.api_id)
-                            .select(['id', 'api_method', 'dispute_request_url'])
-                            .first();
-                        if (api && api.dispute_request_url && recharge.vendor_id) {
-                            if (api.api_method === 'POST') {
-                                const url = api.dispute_request_url
-                                    .replace('{TID}', recharge.response_id);
-                                await axios.post(url);
-                            }
-                            else {
-                                const url = api.dispute_request_url
-                                    .replace('{TID}', recharge.vendor_id);
-                                await axios.get(url);
-                            }
-                        }
-                    }
-                }
-                await recharge.save();
-                session.flash('notification', {
-                    message: 'Recharge modified successfully.',
-                    type: 'success'
-                });
-                return response.redirect().back();
-            }
-            session.flash('notification', {
-                message: 'Recharge must be success to mark dispute.',
-                type: 'error'
-            });
+            session.flash('notification', { message, type });
             return response.redirect().back();
+        };
+        try {
+            const { uid, rid } = request.only(['uid', 'rid']);
+            const userId = auth.getUserOrFail().id;
+            if (!rid || !uid || Number(uid) !== Number(userId)) return done('Wrong input data.', 'error');
+            const recharge = await Recharge.query().where('id', rid).where('user_id', userId).first();
+            if (!recharge || recharge.status !== 'Success') return done('Recharge must be success to mark dispute.', 'error');
+            const api = recharge.api_id ? await RechargeApi.find(recharge.api_id) : null;
+            if (api?.dispute_request_url && recharge.vendor_id) {
+                const reference = api.api_method === 'POST' ? recharge.response_id : recharge.vendor_id;
+                const url = api.dispute_request_url.replace('{TID}', () => reference).replace('{ReID}', () => String(recharge.id));
+                if (api.api_method === 'POST') await axios.post(url, undefined, { timeout: 30000 });
+                else await axios.get(url, { timeout: 30000 });
+            }
+            // Only if it is still Success: an admin may have changed it while the vendor was answering.
+            const saved = await db.transaction(async (trx) => {
+                const row = await Recharge.query({ client: trx }).where('id', recharge.id).forUpdate().firstOrFail();
+                if (row.status !== 'Success') return false;
+                row.status = 'Disputed';
+                await row.save();
+                await queueWebhook(row, { trx });
+                return true;
+            });
+            return saved ? done('Dispute sent.', 'success') : done('This recharge was changed in the meantime.', 'error');
         }
         catch (error) {
             console.log(error.message);
-            session.flash('notification', {
-                message: error.message,
-                type: 'error'
-            });
-            return response.redirect().back();
+            return done('The dispute could not be sent. Please try again.', 'error');
         }
     }
     async daybookReport({ request, response, view, auth }) {
